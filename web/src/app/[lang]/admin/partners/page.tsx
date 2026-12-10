@@ -24,7 +24,7 @@ export default async function AdminPartners({ params, searchParams }: PageProps<
   const rows = db().prepare("SELECT * FROM partners ORDER BY sort, name_en").all() as Partner[];
   const editing = rows.find((r) => r.id === Number(first(sp.edit)));
   const memberRows = editing ? db().prepare("SELECT u.id, u.name, u.email FROM partner_members pm JOIN users u ON u.id = pm.user_id WHERE pm.partner_id = ? ORDER BY u.name").all(editing.id) as { id: number; name: string; email: string }[] : [];
-  const userChoices = db().prepare("SELECT id, name, email FROM users ORDER BY name LIMIT 500").all() as { id: number; name: string; email: string }[];
+  const userChoices = db().prepare("SELECT id, name, email FROM users WHERE email_verified_at IS NOT NULL ORDER BY name LIMIT 500").all() as { id: number; name: string; email: string }[];
   const base = `/${lang}/admin/partners`;
   const code = first(sp.error);
   const error = formMessage(code, lang);
