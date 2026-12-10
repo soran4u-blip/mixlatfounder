@@ -13,16 +13,16 @@ export function Honeypot() {
 }
 
 export function Field({
-  label, name, type = "text", required, defaultValue, placeholder, hint, autoComplete, dir,
+  label, name, id = name, type = "text", required, defaultValue, placeholder, hint, autoComplete, dir,
 }: {
-  label: string; name: string; type?: string; required?: boolean; defaultValue?: string | number | null;
+  label: string; name: string; id?: string; type?: string; required?: boolean; defaultValue?: string | number | null;
   placeholder?: string; hint?: string; autoComplete?: string; dir?: "ltr" | "rtl";
 }) {
   return (
     <div>
-      <label htmlFor={name} className="label">{label}{required && <span className="text-coral-text"> *</span>}</label>
+      <label htmlFor={id} className="label">{label}{required && <span className="text-coral-text"> *</span>}</label>
       <input
-        id={name} name={name} type={type} required={required} defaultValue={defaultValue ?? undefined}
+        id={id} name={name} type={type} required={required} defaultValue={defaultValue ?? undefined}
         placeholder={placeholder} autoComplete={autoComplete} dir={dir} className="field"
       />
       {hint && <p className="mt-xs text-label-md text-on-surface-subtle">{hint}</p>}
@@ -31,26 +31,26 @@ export function Field({
 }
 
 export function TextArea({
-  label, name, required, defaultValue, rows = 4, dir,
-}: { label: string; name: string; required?: boolean; defaultValue?: string | null; rows?: number; dir?: "ltr" | "rtl" }) {
+  label, name, id = name, required, defaultValue, rows = 4, dir,
+}: { label: string; name: string; id?: string; required?: boolean; defaultValue?: string | null; rows?: number; dir?: "ltr" | "rtl" }) {
   return (
     <div>
-      <label htmlFor={name} className="label">{label}{required && <span className="text-coral-text"> *</span>}</label>
-      <textarea id={name} name={name} required={required} rows={rows} defaultValue={defaultValue ?? undefined} dir={dir} className="field" />
+      <label htmlFor={id} className="label">{label}{required && <span className="text-coral-text"> *</span>}</label>
+      <textarea id={id} name={name} required={required} rows={rows} defaultValue={defaultValue ?? undefined} dir={dir} className="field" />
     </div>
   );
 }
 
 export function Select({
-  label, name, options, lang, required, defaultValue, includeEmpty, emptyLabel,
+  label, name, id = name, options, lang, required, defaultValue, includeEmpty, emptyLabel,
 }: {
-  label: string; name: string; options: Record<string, Bilingual>; lang: Locale; required?: boolean;
+  label: string; name: string; id?: string; options: Record<string, Bilingual>; lang: Locale; required?: boolean;
   defaultValue?: string | null; includeEmpty?: boolean; emptyLabel?: string;
 }) {
   return (
     <div>
-      <label htmlFor={name} className="label">{label}{required && <span className="text-coral-text"> *</span>}</label>
-      <select id={name} name={name} required={required} defaultValue={defaultValue ?? ""} className="field">
+      <label htmlFor={id} className="label">{label}{required && <span className="text-coral-text"> *</span>}</label>
+      <select id={id} name={name} required={required} defaultValue={defaultValue ?? ""} className="field">
         {includeEmpty && <option value="">{emptyLabel ?? "—"}</option>}
         {Object.entries(options).map(([k, v]) => (
           <option key={k} value={k}>{v[lang]}</option>
