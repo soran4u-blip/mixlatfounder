@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Building2, Download, MonitorSmartphone, Plus, Ticket } from "lucide-react";
+import { BadgeCheck, Building2, Download, LayoutDashboard, MonitorSmartphone, Plus, Ticket } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { currentSessionHash, requireUser } from "@/lib/auth";
@@ -37,6 +37,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const fv = db().prepare("SELECT founder_verification AS status, founder_evidence AS evidence, founder_note AS note FROM users WHERE id = ?")
     .get(user.id) as { status: string; evidence: string | null; note: string | null };
   const isFounder = hasRole(user, "founder") || !!db().prepare("SELECT 1 FROM startups WHERE owner_id = ?").get(user.id);
+  const hasPartnerWorkspace = user.roles.includes("partner") && !!db().prepare("SELECT 1 FROM partner_members pm JOIN partners p ON p.id = pm.partner_id WHERE pm.user_id = ? AND p.status = 'published' AND p.logo_consent = 1").get(user.id);
   const current = await currentSessionHash();
   const sessions = db()
     .prepare("SELECT token_hash, created_at, user_agent FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC")
@@ -70,6 +71,10 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <p className="text-body-md text-on-surface-subtle">
             {t.account.roles}: {user.roles.map((r) => label(ROLES, r, lang)).join(" · ")}
           </p>
+        </div>
+        <div className="flex flex-wrap gap-sm">
+          {isFounder && <Link href={`/${lang}/account/founder`} className="btn-primary"><LayoutDashboard className="size-4" aria-hidden />{t.founderWorkspace.title}</Link>}
+          {hasPartnerWorkspace && <Link href={`/${lang}/account/partner`} className="btn-ghost"><Building2 className="size-4" aria-hidden />{t.partnerWorkspace.title}</Link>}
         </div>
       </div>
       {first(sp.welcome) && <div className="mb-base"><Notice kind="success">{t.home.founderBody}</Notice></div>}
@@ -133,7 +138,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             )}
           </section>
 
-          <section className="card">
+          <section id="intro-inbox" className="card scroll-mt-24">
             <h2 className="section-title">{t.account.intros}</h2>
             {intros.length ? (
               <ul className="mt-base flex flex-col gap-sm">
@@ -185,7 +190,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           </section>
 
           {partnerIntros.length > 0 && (
-            <section className="card">
+            <section id="partner-inbox" className="card scroll-mt-24">
               <h2 className="section-title flex items-center gap-sm"><Building2 className="size-5" aria-hidden />{t.pintro.mine}</h2>
               <ul className="mt-base flex flex-col gap-sm">
                 {partnerIntros.map((i) => (
