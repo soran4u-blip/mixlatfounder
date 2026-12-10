@@ -1,3 +1,4 @@
+import { isOpenOpportunity, isUpcomingEvent } from "../utils/format";
 import React, { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
@@ -29,16 +30,18 @@ export function HomeView({
     () => startups.filter((s) => s.featured || s.verification === "verified").slice(0, 3),
     [startups]
   );
-  const upcomingEvents = events.slice(0, 2);
-  const activeOpps = opportunities.filter((o) => o.status === "published").slice(0, 3);
+  const futureEvents = [...events].filter(isUpcomingEvent).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const upcomingEvents = futureEvents.slice(0, 2);
+  const openOpps = opportunities.filter(isOpenOpportunity).sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const activeOpps = openOpps.slice(0, 3);
   const verifiedCount = startups.filter((s) => s.verification === "verified").length;
 
   const stats = [
     { value: startups.length, label: t.home.stats.startups },
     { value: verifiedCount, label: t.home.stats.verified },
-    { value: events.length, label: t.home.stats.events },
+    { value: futureEvents.length, label: t.home.stats.events },
     {
-      value: opportunities.filter((o) => o.status === "published").length,
+      value: openOpps.length,
       label: t.home.stats.opportunities,
     },
   ];
@@ -54,7 +57,7 @@ export function HomeView({
       />
 
       {/* Full-width 4-column Key Numbers Strip */}
-      <section aria-label="Ecosystem metrics" className="border-b border-outline bg-surface-subtle">
+      <section aria-label={t.ui.metrics} className="border-b border-outline bg-surface-subtle">
         <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-y-8 px-4 py-12 text-center sm:px-8 lg:grid-cols-4">
           {stats.map((item, idx) => (
             <TolanReveal key={item.label} delay={idx * 0.06}>
@@ -107,8 +110,10 @@ export function HomeView({
             <div className="h-full min-h-[280px] overflow-hidden rounded-3xl border border-outline bg-surface">
               {!collabImgErr ? (
                 <img
-                  src="/src/assets/images/mixlat_founders_collaboration_1796931696307.jpg"
-                  alt="Iraqi startup founders collaborating around a wooden table"
+                  loading="lazy"
+                  decoding="async"
+                  src="/src/assets/images/mixlat_founders_collaboration_1796931696307.webp"
+                  alt={t.ui.collabAlt}
                   referrerPolicy="no-referrer"
                   onError={() => setCollabImgErr(true)}
                   className="h-full w-full object-cover"
@@ -269,10 +274,10 @@ export function DirectoryView({
 }: {
   onSelectStartup: (s: Startup) => void;
 }) {
-  const { lang, startups, directoryCityFilter, setDirectoryCityFilter } = useEcosystem();
+  const { lang, startups, directoryCityFilter, setDirectoryCityFilter, directoryQuery } = useEcosystem();
   const t = getDict(lang);
 
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(directoryQuery);
   const [sector, setSector] = useState("all");
   const [stage, setStage] = useState("all");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
@@ -350,6 +355,7 @@ export function DirectoryView({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder={t.directory.searchLabel}
+            aria-label={t.directory.searchLabel}
             className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface ps-10 pe-3 text-sm text-ink"
           />
         </div>

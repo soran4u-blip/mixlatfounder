@@ -358,7 +358,7 @@ export const SEED_EVENTS: EventItem[] = [
     endsAt: "2027-01-21T21:00:00",
     capacity: 120,
     registered: 88,
-    coverImage: "/src/assets/images/mixlat_event_meetup_1796931696368.jpg",
+    coverImage: "/src/assets/images/mixlat_event_meetup_1796931696368.webp",
     isSample: true,
     agenda: [
       { time: "18:00", en: "Doors open & QR check-in", ar: "الاستقبال ومسح تذاكر QR" },
@@ -386,7 +386,7 @@ export const SEED_EVENTS: EventItem[] = [
     endsAt: "2027-02-04T19:30:00",
     capacity: 60,
     registered: 44,
-    coverImage: "/src/assets/images/mixlat_erbil_workshop_1796931697059.jpg",
+    coverImage: "/src/assets/images/mixlat_erbil_workshop_1796931697059.webp",
     isSample: true,
     agenda: [
       { time: "17:00", en: "Checklist: what regional investors audit first", ar: "أبرز ما يدققه المستثمرون في المرحلة المبكرة" },
@@ -413,7 +413,7 @@ export const SEED_EVENTS: EventItem[] = [
     endsAt: "2027-02-18T20:30:00",
     capacity: 80,
     registered: 51,
-    coverImage: "/src/assets/images/mixlat_founders_collaboration_1796931696307.jpg",
+    coverImage: "/src/assets/images/mixlat_founders_collaboration_1796931696307.webp",
     isSample: true,
     agenda: [
       { time: "18:00", en: "Networking & cold-chain showcase", ar: "تعارف وعرض حلول سلاسل الإمداد" },
@@ -688,7 +688,7 @@ export const SEED_MEDIA: MediaEpisode[] = [
     durationOrRead: "28 min listen",
     publishedAt: "2026-12-03",
     sponsored: false,
-    coverImage: "/src/assets/images/mixlat_founders_collaboration_1796931696307.jpg",
+    coverImage: "/src/assets/images/mixlat_founders_collaboration_1796931696307.webp",
   },
   {
     id: "med-2",
@@ -701,7 +701,7 @@ export const SEED_MEDIA: MediaEpisode[] = [
     durationOrRead: "7 min read",
     publishedAt: "2026-11-25",
     sponsored: false,
-    coverImage: "/src/assets/images/mixlat_hub_architecture_1796931697258.jpg",
+    coverImage: "/src/assets/images/mixlat_hub_architecture_1796931697258.webp",
   },
   {
     id: "med-3",
@@ -714,7 +714,7 @@ export const SEED_MEDIA: MediaEpisode[] = [
     durationOrRead: "5 min read",
     publishedAt: "2026-11-12",
     sponsored: true,
-    coverImage: "/src/assets/images/mixlat_erbil_workshop_1796931697059.jpg",
+    coverImage: "/src/assets/images/mixlat_erbil_workshop_1796931697059.webp",
   },
 ];
 

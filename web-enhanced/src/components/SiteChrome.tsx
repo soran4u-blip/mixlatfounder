@@ -52,7 +52,7 @@ export function SiteHeader() {
         </button>
 
         <nav
-          aria-label="Main navigation"
+          aria-label={t.ui.mainNav}
           className="hidden items-center gap-6 md:flex"
         >
           {navItems.map((item) => {
@@ -86,7 +86,7 @@ export function SiteHeader() {
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
             className="inline-flex size-11 items-center justify-center rounded-full border border-outline bg-surface text-ink md:hidden"
-            aria-label="Menu"
+            aria-label={t.ui.menu}
             aria-expanded={mobileOpen}
           >
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -171,7 +171,7 @@ export function SiteFooter() {
           <span className="text-coral">.</span>
         </button>
         <p className="text-sm font-medium text-ink-muted">{t.brand.tagline}</p>
-        <nav aria-label="Footer links" className="flex flex-wrap justify-center gap-x-7 gap-y-2">
+        <nav aria-label={t.ui.footerNav} className="flex flex-wrap justify-center gap-x-7 gap-y-2">
           {links.map((l) => (
             <button
               key={l.key}

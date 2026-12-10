@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
+import { isOpenOpportunity, isUpcomingEvent } from "../utils/format";
 import {
   AnimatePresence,
   motion,
@@ -41,7 +42,7 @@ export function LivingEcosystemHero({
     startups,
     events,
     opportunities,
-    setActiveTab,
+    setActiveTab, setDirectoryQuery,
     setDirectoryCityFilter,
   } = useEcosystem();
   const t = getDict(lang);
@@ -105,15 +106,15 @@ export function LivingEcosystemHero({
     const matchedEvents = events
       .filter(
         (e) =>
-          e.titleEn.toLowerCase().includes(q) ||
+          isUpcomingEvent(e) && (e.titleEn.toLowerCase().includes(q) ||
           e.titleAr.includes(q) ||
-          e.city.toLowerCase().includes(q)
+          e.city.toLowerCase().includes(q))
       )
       .slice(0, 2);
     const matchedOpps = opportunities
       .filter(
         (o) =>
-          o.status === "published" &&
+          isOpenOpportunity(o) &&
           (o.titleEn.toLowerCase().includes(q) ||
             o.titleAr.includes(q) ||
             o.orgName.toLowerCase().includes(q))
@@ -186,6 +187,7 @@ export function LivingEcosystemHero({
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
+                  setDirectoryQuery(query.trim());
                   setActiveTab("startups");
                 }}
                 className="flex flex-col gap-3 sm:flex-row"
@@ -334,7 +336,7 @@ export function LivingEcosystemHero({
                   onClick={() => handleJumpToCity(activeCity)}
                   className="text-xs font-semibold text-coral-text underline-offset-4 hover:underline whitespace-nowrap shrink-0"
                 >
-                  {citySummary.cityName} →
+                  {citySummary.cityName} <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
                 </button>
               </div>
 

@@ -17,7 +17,7 @@ import {
   txLabel,
 } from "../data/taxonomy";
 import type { EventItem, Opportunity } from "../types/mixlat";
-import { daysUntilDeadline, downloadTextFile } from "../utils/format";
+import { daysUntilDeadline, downloadTextFile, isOpenOpportunity, isUpcomingEvent } from "../utils/format";
 import { EventCard, OpportunityCard } from "./EcosystemCards";
 import { QrMatrix } from "./QrPass";
 import { TOLAN_EASE, TolanReveal } from "./TolansMotion";
@@ -30,7 +30,8 @@ export function EventsView({ onSelectEvent }: { onSelectEvent: (e: EventItem) =>
   const [formatFilter, setFormatFilter] = useState("all");
 
   const filtered = useMemo(() => {
-    return events.filter((ev) => {
+    return [...events].sort((a, b) => a.startsAt.localeCompare(b.startsAt)).filter((ev) => {
+      if (!isUpcomingEvent(ev)) return false;
       if (typeFilter !== "all" && ev.type !== typeFilter) return false;
       if (formatFilter !== "all" && ev.format !== formatFilter) return false;
       return true;
@@ -113,12 +114,9 @@ export function OpportunitiesView({
 
   const filtered = useMemo(() => {
     return opportunities.filter((op) => {
-      if (op.status !== "published") return false;
+      if (!isOpenOpportunity(op)) return false;
       if (cat !== "all" && op.category !== cat) return false;
-      if (windowDays !== "all") {
-        const d = daysUntilDeadline(op.deadline);
-        if (d < 0 || d > Number(windowDays)) return false;
-      }
+      if (windowDays !== "all" && daysUntilDeadline(op.deadline) > Number(windowDays)) return false;
       return true;
     });
   }, [opportunities, cat, windowDays]);
@@ -174,6 +172,7 @@ export function OpportunitiesView({
 
         <select
           value={windowDays}
+          aria-label={t.ui.sel.windowDays}
           onChange={(e) => setWindowDays(e.target.value as "all" | "7" | "30")}
           className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
         >
@@ -236,8 +235,10 @@ export function PartnersView() {
           <div className="aspect-[16/9] overflow-hidden rounded-3xl border border-outline bg-panel">
             {!hubImgErr ? (
               <img
-                src="/src/assets/images/mixlat_hub_architecture_1796931697258.jpg"
-                alt="Minimalist limestone courtyard of a contemporary Iraqi innovation hub"
+                loading="lazy"
+                decoding="async"
+                src="/src/assets/images/mixlat_hub_architecture_1796931697258.webp"
+                alt={t.ui.hubAlt}
                 referrerPolicy="no-referrer"
                 onError={() => setHubImgErr(true)}
                 className="h-full w-full object-cover"
@@ -252,7 +253,8 @@ export function PartnersView() {
       </div>
 
       <div className="mt-12 grid gap-6 md:grid-cols-2">
-        {partners.map((pt, idx) => (
+        {/* Partners appear publicly only after written consent (plan §4.1). */}
+        {partners.filter((pt) => pt.consentSigned).map((pt, idx) => (
           <TolanReveal key={pt.id} delay={idx * 0.06}>
             <div className="flex h-full flex-col justify-between rounded-2xl border border-outline bg-surface p-6">
               <div>
@@ -305,6 +307,7 @@ export function PartnersView() {
               value={orgName}
               onChange={(e) => setOrgName(e.target.value)}
               placeholder={t.partners.orgName}
+              aria-label={t.partners.orgName}
               className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
             />
             <input
@@ -312,6 +315,7 @@ export function PartnersView() {
               value={contactName}
               onChange={(e) => setContactName(e.target.value)}
               placeholder={t.partners.contactName}
+              aria-label={t.partners.contactName}
               className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
             />
             <input
@@ -320,6 +324,7 @@ export function PartnersView() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t.partners.email}
+              aria-label={t.partners.email}
               className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
             />
             <select
@@ -340,6 +345,7 @@ export function PartnersView() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder={t.partners.message}
+              aria-label={t.partners.message}
               className="rounded-xl border border-outline-strong/60 bg-surface p-4 text-sm text-ink sm:col-span-2"
             />
             <div className="sm:col-span-2">
@@ -421,7 +427,10 @@ export function WorkspaceView() {
     updateMentorshipStatus,
     checkInTicket,
     checkInByCode,
-    clearSampleLabels,
+    deleteSampleData,
+    eraseMyData,
+    applications,
+    deckLinks,
   } = useEcosystem();
   const t = getDict(lang);
 
@@ -491,7 +500,13 @@ export function WorkspaceView() {
         tk.createdAt,
       ]),
     ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    // Prefix cells starting with = + - @ so spreadsheets don't run them as formulas.
+    const cell = (v: unknown) => {
+      let s = String(v ?? "");
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    const csv = "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n");
     downloadTextFile("mixlat-attendees.csv", csv, "text/csv;charset=utf-8");
   };
 
@@ -502,6 +517,9 @@ export function WorkspaceView() {
         tickets,
         intros,
         mentorshipRequests,
+        applications,
+        partnerInquiries: inquiries,
+        deckLinks,
       },
       null,
       2
@@ -530,6 +548,10 @@ export function WorkspaceView() {
             {t.workspace.title}
           </h1>
           <p className="mt-3 text-base text-ink-muted">{t.workspace.intro}</p>
+          <div role="note" className="mt-4 rounded-xl border border-warning/40 bg-warning-tint p-4 text-sm text-warning">
+            <p className="font-semibold">{t.workspace.demoTitle}</p>
+            <p className="mt-1">{t.workspace.demoBody}</p>
+          </div>
         </div>
         <button
           type="button"
@@ -538,6 +560,18 @@ export function WorkspaceView() {
         >
           <Download className="size-3.5" aria-hidden="true" />
           {t.workspace.exportJson}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm(t.workspace.eraseConfirm)) {
+              eraseMyData();
+              window.alert(t.workspace.erased);
+            }
+          }}
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-coral-border bg-surface px-4 text-xs font-semibold text-coral-text hover:border-coral-text whitespace-nowrap"
+        >
+          {t.workspace.eraseMyData}
         </button>
       </div>
 
@@ -578,37 +612,43 @@ export function WorkspaceView() {
               required
               value={nameEn}
               onChange={(e) => setNameEn(e.target.value)}
-              placeholder="Startup name (English)"
+              placeholder={t.ui.startupNameEnPh}
+              aria-label={t.ui.startupNameEnPh}
               className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink"
             />
             <input
               value={nameAr}
               onChange={(e) => setNameAr(e.target.value)}
-              placeholder="اسم الشركة (بالعربية)"
+              placeholder={t.ui.startupNameArPh}
+              aria-label={t.ui.startupNameArPh}
               className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink"
             />
             <input
               required
               value={founderName}
               onChange={(e) => setFounderName(e.target.value)}
-              placeholder="Founder full name"
+              placeholder={t.ui.founderNamePh}
+              aria-label={t.ui.founderNamePh}
               className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink"
             />
             <input
               value={website}
               onChange={(e) => setWebsite(e.target.value)}
-              placeholder="Website URL (https://...)"
+              placeholder={t.ui.websitePh}
+              aria-label={t.ui.websitePh}
               className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink"
             />
             <input
               required
               value={taglineEn}
               onChange={(e) => setTaglineEn(e.target.value)}
-              placeholder="One-line summary of what your startup builds"
+              placeholder={t.ui.summaryPh}
+              aria-label={t.ui.summaryPh}
               className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink sm:col-span-2"
             />
             <select
               value={sector}
+              aria-label={t.ui.sel.sector}
               onChange={(e) => setSector(e.target.value)}
               className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
             >
@@ -620,6 +660,7 @@ export function WorkspaceView() {
             </select>
             <select
               value={city}
+              aria-label={t.ui.sel.city}
               onChange={(e) => setCity(e.target.value)}
               className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
             >
@@ -633,6 +674,7 @@ export function WorkspaceView() {
             </select>
             <select
               value={stage}
+              aria-label={t.ui.sel.stage}
               onChange={(e) => setStage(e.target.value)}
               className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
             >
@@ -647,6 +689,7 @@ export function WorkspaceView() {
             <div className="grid grid-cols-2 gap-3">
               <select
                 value={model}
+                aria-label={t.ui.sel.model}
                 onChange={(e) => setModel(e.target.value)}
                 className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
               >
@@ -658,6 +701,7 @@ export function WorkspaceView() {
               </select>
               <select
                 value={teamSize}
+                aria-label={t.ui.sel.teamSize}
                 onChange={(e) => setTeamSize(e.target.value)}
                 className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
               >
@@ -672,7 +716,8 @@ export function WorkspaceView() {
               rows={3}
               value={aboutEn}
               onChange={(e) => setAboutEn(e.target.value)}
-              placeholder="Product overview, traction, or program affiliation..."
+              placeholder={t.ui.detailsPh}
+              aria-label={t.ui.detailsPh}
               className="rounded-xl border border-outline-strong/60 bg-cream/40 p-4 text-sm text-ink sm:col-span-2"
             />
             <div className="sm:col-span-2">
@@ -779,7 +824,7 @@ export function WorkspaceView() {
                       </>
                     ) : (
                       <span className="text-xs font-semibold text-ink-subtle uppercase">
-                        {item.status}
+                        {t.ui.status[item.status as keyof typeof t.ui.status] ?? item.status}
                       </span>
                     )}
                   </div>
@@ -816,11 +861,11 @@ export function WorkspaceView() {
                             onClick={() => updateMentorshipStatus(req.id, "completed")}
                             className="rounded-full border border-ink px-3.5 py-1 text-xs font-semibold text-ink hover:bg-ink hover:text-cream"
                           >
-                            Mark Completed
+                            {t.ui.markCompleted}
                           </button>
                         ) : (
                           <span className="text-xs font-semibold text-success uppercase">
-                            {req.status}
+                            {t.ui.status[req.status as keyof typeof t.ui.status] ?? req.status}
                           </span>
                         )}
                       </div>
@@ -853,7 +898,9 @@ export function WorkspaceView() {
                 </button>
                 <button
                   type="button"
-                  onClick={clearSampleLabels}
+                  onClick={() => {
+                    if (window.confirm(t.workspace.clearSamplesConfirm)) deleteSampleData();
+                  }}
                   className="rounded-full border border-outline-strong bg-surface px-4 py-1.5 text-xs font-semibold text-ink hover:border-ink"
                 >
                   {t.workspace.clearSamples}
@@ -866,6 +913,7 @@ export function WorkspaceView() {
                 value={doorCode}
                 onChange={(e) => setDoorCode(e.target.value)}
                 placeholder={t.workspace.doorPlaceholder}
+                aria-label={t.workspace.doorPlaceholder}
                 className="h-11 flex-1 rounded-xl border border-outline-strong/60 bg-surface px-4 font-mono text-sm text-ink"
               />
               <button
@@ -885,10 +933,10 @@ export function WorkspaceView() {
                 }`}
               >
                 {doorResult === "ok"
-                  ? "Checked in successfully."
+                  ? t.ui.doorOk
                   : doorResult === "duplicate"
-                  ? "Ticket already checked in."
-                  : "Ticket code not found."}
+                  ? t.ui.doorDup
+                  : t.ui.doorMissing}
               </div>
             )}
           </div>
@@ -900,7 +948,7 @@ export function WorkspaceView() {
               </h2>
               <div className="mt-4 space-y-3">
                 {pendingStartups.length === 0 ? (
-                  <p className="text-sm text-ink-subtle">All startups verified.</p>
+                  <p className="text-sm text-ink-subtle">{t.ui.allVerified}</p>
                 ) : (
                   pendingStartups.map((st) => (
                     <div
@@ -932,7 +980,7 @@ export function WorkspaceView() {
               </h2>
               <div className="mt-4 space-y-3">
                 {pendingOpps.length === 0 ? (
-                  <p className="text-sm text-ink-subtle">No pending opportunities in queue.</p>
+                  <p className="text-sm text-ink-subtle">{t.ui.noPendingOpps}</p>
                 ) : (
                   pendingOpps.map((op) => (
                     <div
@@ -974,7 +1022,7 @@ export function WorkspaceView() {
                     <div>
                       <p className="font-semibold text-ink">
                         {msg.subject}{" "}
-                        <span className="font-normal text-ink-subtle">→ {msg.recipient}</span>
+                        <span className="font-normal text-ink-subtle"><span aria-hidden="true" className="rtl:inline-block rtl:-scale-x-100">→</span> <span dir="ltr">{msg.recipient}</span></span>
                       </p>
                       <p className="mt-0.5 text-xs text-ink-muted">{msg.preview}</p>
                     </div>
@@ -1011,10 +1059,10 @@ export function WorkspaceView() {
               <table className="w-full text-start text-sm">
                 <thead>
                   <tr className="border-b border-outline text-xs text-ink-subtle">
-                    <th className="pb-2 text-start font-medium">Timestamp</th>
-                    <th className="pb-2 text-start font-medium">Actor</th>
-                    <th className="pb-2 text-start font-medium">Action</th>
-                    <th className="pb-2 text-start font-medium">Target</th>
+                    <th className="pb-2 text-start font-medium">{t.ui.auditTime}</th>
+                    <th className="pb-2 text-start font-medium">{t.ui.auditActor}</th>
+                    <th className="pb-2 text-start font-medium">{t.ui.auditAction}</th>
+                    <th className="pb-2 text-start font-medium">{t.ui.auditTarget}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline">

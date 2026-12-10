@@ -16,6 +16,17 @@ import type { EventItem, Opportunity, Startup } from "../types/mixlat";
 import { daysUntilDeadline, formatLocalizedDate } from "../utils/format";
 import { MagneticSurface } from "./TolansMotion";
 
+/** Marks made-up records so nobody mistakes them for real companies or events (plan §19: no dummy listings). */
+export function SampleBadge({ show }: { show?: boolean }) {
+  const { lang } = useEcosystem();
+  if (!show) return null;
+  return (
+    <span className="ms-2 inline-flex shrink-0 items-center rounded-full border border-dashed border-outline-strong px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-muted">
+      {getDict(lang).directory.sampleBadge}
+    </span>
+  );
+}
+
 export function StartupMonogram({ s, large = false }: { s: Startup; large?: boolean }) {
   const initials = s.nameEn
     .split(" ")
@@ -60,18 +71,11 @@ export function StartupCard({
             <div className="min-w-0">
               <h3 className="truncate text-lg font-semibold text-ink">
                 {lang === "ar" ? startup.nameAr : startup.nameEn}
+                <SampleBadge show={startup.isSample} />
               </h3>
               <p className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-subtle">
                 <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{txLabel(CITIES, startup.city, lang)}</span>
-                {startup.fundraising === "raising" && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-medium text-coral-text">
-                      {t.directory.raisingLabel}
-                    </span>
-                  </>
-                )}
               </p>
             </div>
           </div>
@@ -143,6 +147,8 @@ export function EventCard({
           <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-outline bg-panel">
             {!imgErr ? (
               <img
+                loading="lazy"
+                decoding="async"
                 src={event.coverImage}
                 alt={lang === "ar" ? event.titleAr : event.titleEn}
                 referrerPolicy="no-referrer"
@@ -170,6 +176,7 @@ export function EventCard({
             </p>
             <h3 className="mt-1 text-lg font-semibold leading-snug text-ink group-hover:underline group-hover:underline-offset-4">
               {lang === "ar" ? event.titleAr : event.titleEn}
+              <SampleBadge show={event.isSample} />
             </h3>
             <p className="mt-2 line-clamp-2 text-sm text-ink-muted">
               {lang === "ar" ? event.summaryAr : event.summaryEn}
@@ -228,6 +235,7 @@ export function OpportunityCard({
 
           <h3 className="mt-2.5 text-lg font-semibold leading-snug text-ink">
             {lang === "ar" ? opp.titleAr : opp.titleEn}
+            <SampleBadge show={opp.isSample} />
           </h3>
           <p className="mt-1 text-xs font-medium text-ink-subtle">
             {opp.orgName} · {txLabel(CITIES, opp.city, lang)} · {txLabel(STAGES, opp.stage, lang)}

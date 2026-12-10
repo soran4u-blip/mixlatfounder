@@ -23,10 +23,20 @@ import {
   SubmitOpportunityModal,
 } from "./components/DetailModals";
 import { TOLAN_EASE } from "./components/TolansMotion";
+import { getDict } from "./data/i18n";
 import type { EventItem, Opportunity, Startup } from "./types/mixlat";
 
+/** Removes a deep-link parameter (?startup=, ?event=, ?opp=) once its dialog closes, so shared links stay clean. */
+function clearParam(key: string) {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has(key)) return;
+  url.searchParams.delete(key);
+  window.history.replaceState({}, "", url.toString());
+}
+
 function MixlatShell() {
-  const { activeTab, startups, events, opportunities } = useEcosystem();
+  const { activeTab, startups, events, opportunities, lang } = useEcosystem();
+  const ui = getDict(lang).ui;
   const reduced = useReducedMotion();
 
   const [selectedStartup, setSelectedStartup] = useState<Startup | null>(null);
@@ -60,7 +70,7 @@ function MixlatShell() {
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-cream"
       >
-        Skip to content
+        {ui.skip}
       </a>
 
       <SiteHeader />
@@ -105,15 +115,15 @@ function MixlatShell() {
 
       <StartupDetailModal
         startup={selectedStartup}
-        onClose={() => setSelectedStartup(null)}
+        onClose={() => { setSelectedStartup(null); clearParam("startup"); }}
       />
       <EventDetailModal
         event={selectedEvent}
-        onClose={() => setSelectedEvent(null)}
+        onClose={() => { setSelectedEvent(null); clearParam("event"); }}
       />
       <OpportunityDetailModal
         opportunity={selectedOpp}
-        onClose={() => setSelectedOpp(null)}
+        onClose={() => { setSelectedOpp(null); clearParam("opp"); }}
       />
       <SubmitOpportunityModal
         open={submitOppOpen}

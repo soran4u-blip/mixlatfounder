@@ -1,8 +1,11 @@
 import React from "react";
 import { buildTicketMatrix } from "../utils/format";
+import { useEcosystem } from "../context/EcosystemContext";
+import { getDict } from "../data/i18n";
 
 export function QrMatrix({ code, size = 96 }: { code: string; size?: number }) {
   const grid = buildTicketMatrix(code);
+  const label = getDict(useEcosystem().lang).ui.qrLabel;
   const cell = 10;
   const pad = 10;
   const total = grid.length * cell + pad * 2;
@@ -14,7 +17,7 @@ export function QrMatrix({ code, size = 96 }: { code: string; size?: number }) {
       viewBox={`0 0 ${total} ${total}`}
       className="rounded-xl border border-outline bg-white p-1"
       role="img"
-      aria-label={`QR ticket code ${code}`}
+      aria-label={`${label} ${code}`}
     >
       <rect width={total} height={total} fill="#FFFFFF" rx="8" />
       {grid.map((row, r) =>

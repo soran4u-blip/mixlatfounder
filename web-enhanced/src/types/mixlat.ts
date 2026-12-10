@@ -139,6 +139,7 @@ export interface MentorshipRequest {
   id: string;
   mentorId: string;
   founderName: string;
+  founderEmail?: string;
   startupName: string;
   topic: string;
   status: "active" | "completed" | "cancelled";

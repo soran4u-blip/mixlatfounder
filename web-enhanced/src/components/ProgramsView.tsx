@@ -23,6 +23,7 @@ export function ProgramsView() {
   const [openMentorId, setOpenMentorId] = useState<string | null>(null);
   const [founderName, setFounderName] = useState("");
   const [startupName, setStartupName] = useState("");
+  const [founderEmail, setFounderEmail] = useState("");
   const [topic, setTopic] = useState("");
   const [mentorMsg, setMentorMsg] = useState<string | null>(null);
 
@@ -36,10 +37,11 @@ export function ProgramsView() {
 
   const handleRequestMentor = (e: React.FormEvent, mentorId: string) => {
     e.preventDefault();
-    if (!founderName.trim() || !topic.trim()) return;
+    if (!founderName.trim() || !topic.trim() || !founderEmail.includes("@")) return;
     const ok = requestMentorship({
       mentorId,
       founderName: founderName.trim(),
+      founderEmail: founderEmail.trim(),
       startupName: startupName.trim() || "Independent",
       topic: topic.trim(),
     });
@@ -48,6 +50,7 @@ export function ProgramsView() {
       setOpenMentorId(null);
       setFounderName("");
       setStartupName("");
+      setFounderEmail("");
       setTopic("");
     }
   };
@@ -188,20 +191,32 @@ export function ProgramsView() {
                             value={founderName}
                             onChange={(e) => setFounderName(e.target.value)}
                             placeholder={t.directory.introFormName}
+                            aria-label={t.directory.introFormName}
                             className="h-10 rounded-xl border border-outline-strong/60 bg-surface px-3 text-sm text-ink"
                           />
                           <input
                             value={startupName}
                             onChange={(e) => setStartupName(e.target.value)}
-                            placeholder="Startup name"
+                            placeholder={t.ui.startupNamePh}
+                            aria-label={t.ui.startupNamePh}
                             className="h-10 rounded-xl border border-outline-strong/60 bg-surface px-3 text-sm text-ink"
                           />
                         </div>
                         <input
                           required
+                          type="email"
+                          value={founderEmail}
+                          onChange={(e) => setFounderEmail(e.target.value)}
+                          placeholder={t.directory.introFormEmail}
+                          aria-label={t.directory.introFormEmail}
+                          className="h-10 w-full rounded-xl border border-outline-strong/60 bg-surface px-3 text-sm text-ink"
+                        />
+                        <input
+                          required
                           value={topic}
                           onChange={(e) => setTopic(e.target.value)}
-                          placeholder="Specific question or challenge for this session"
+                          placeholder={t.ui.topicPh}
+                          aria-label={t.ui.topicPh}
                           className="h-10 w-full rounded-xl border border-outline-strong/60 bg-surface px-3 text-sm text-ink"
                         />
                         <button
@@ -228,6 +243,8 @@ export function ProgramsView() {
               <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-outline bg-surface">
                 <div className="aspect-[16/9] w-full overflow-hidden border-b border-outline bg-panel">
                   <img
+                    loading="lazy"
+                    decoding="async"
                     src={ep.coverImage}
                     alt={lang === "ar" ? ep.titleAr : ep.titleEn}
                     referrerPolicy="no-referrer"

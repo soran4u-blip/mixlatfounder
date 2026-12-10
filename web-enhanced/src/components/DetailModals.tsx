@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   CalendarPlus,
@@ -26,8 +26,8 @@ import {
   txLabel,
 } from "../data/taxonomy";
 import type { EventItem, Opportunity, Startup, TicketRegistration } from "../types/mixlat";
-import { buildIcsFile, downloadIcs, formatLocalizedDate } from "../utils/format";
-import { StartupMonogram } from "./EcosystemCards";
+import { buildIcsFile, downloadIcs, formatLocalizedDate, todayIso } from "../utils/format";
+import { StartupMonogram, SampleBadge } from "./EcosystemCards";
 import { QrMatrix } from "./QrPass";
 import { TOLAN_EASE } from "./TolansMotion";
 
@@ -43,15 +43,51 @@ function ModalFrame({
   children: React.ReactNode;
 }) {
   const reduced = useReducedMotion();
+  const ui = getDict(useEcosystem().lang).ui;
 
+  const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Dialog keyboard behaviour (WAI-ARIA modal pattern): move focus in, keep Tab inside,
+  // close on Escape, and return focus to whatever opened the dialog.
   useEffect(() => {
     if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const focusables = () =>
+      Array.from(
+        panelRef.current?.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        ) ?? []
+      );
+    const id = window.setTimeout(() => panelRef.current?.focus(), 0);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = focusables();
+      if (!items.length) return;
+      const firstEl = items[0];
+      const lastEl = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === firstEl || active === panelRef.current)) {
+        e.preventDefault();
+        lastEl.focus();
+      } else if (!e.shiftKey && active === lastEl) {
+        e.preventDefault();
+        firstEl.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
+  }, [open]);
 
   return (
     <AnimatePresence>
@@ -75,12 +111,14 @@ function ModalFrame({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.26, ease: TOLAN_EASE }}
-            className="relative z-10 max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-outline bg-surface p-6 shadow-2xl sm:p-8"
+            ref={panelRef}
+            tabIndex={-1}
+            className="relative z-10 max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-outline bg-surface p-6 shadow-2xl outline-none sm:p-8"
           >
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={ui.close}
               className="absolute end-5 top-5 inline-flex size-10 items-center justify-center rounded-full border border-outline bg-cream text-ink transition-colors hover:bg-ink hover:text-cream"
             >
               <X className="size-4" aria-hidden="true" />
@@ -99,8 +137,10 @@ function CopyShareButton({ paramKey, paramVal }: { paramKey: string; paramVal: s
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
-    const url = new URL(window.location.href);
+    // Build from scratch so links never carry other open dialogs' parameters.
+    const url = new URL(window.location.pathname, window.location.origin);
     url.searchParams.set(paramKey, paramVal);
+    url.searchParams.set("lang", lang);
     try {
       await navigator.clipboard.writeText(url.toString());
       setCopied(true);
@@ -196,6 +236,7 @@ export function StartupDetailModal({
               <div>
                 <h2 className="text-2xl font-bold text-ink">
                   {lang === "ar" ? startup.nameAr : startup.nameEn}
+                  <SampleBadge show={startup.isSample} />
                 </h2>
                 <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-subtle">
                   <span className="inline-flex items-center gap-1">
@@ -232,15 +273,15 @@ export function StartupDetailModal({
           <div className="grid grid-cols-3 gap-4 rounded-2xl border border-outline bg-cream/60 p-4 text-sm">
             <div>
               <p className="text-xs text-ink-subtle">{txLabel(BUSINESS_MODELS, startup.model, lang)}</p>
-              <p className="mt-0.5 font-semibold text-ink">Model</p>
+              <p className="mt-0.5 font-semibold text-ink">{t.ui.model}</p>
             </div>
             <div>
               <p className="text-xs text-ink-subtle">{txLabel(TEAM_SIZES, startup.teamSize, lang)}</p>
-              <p className="mt-0.5 font-semibold text-ink">Team</p>
+              <p className="mt-0.5 font-semibold text-ink">{t.ui.team}</p>
             </div>
             <div>
               <p className="text-xs text-ink-subtle tabular-nums">{startup.foundedYear}</p>
-              <p className="mt-0.5 font-semibold text-ink">Founded</p>
+              <p className="mt-0.5 font-semibold text-ink">{t.ui.founded}</p>
             </div>
           </div>
 
@@ -323,6 +364,7 @@ export function StartupDetailModal({
                 value={investorEmail}
                 onChange={(e) => setInvestorEmail(e.target.value)}
                 placeholder={t.directory.deckEmailPlaceholder}
+                aria-label={t.directory.deckEmailPlaceholder}
                 className="h-10 flex-1 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
               />
               <button
@@ -341,7 +383,7 @@ export function StartupDetailModal({
                   >
                     <span className="font-mono font-semibold text-ink">{dl.token}</span>
                     <span className="text-ink-muted">
-                      Watermark: {dl.recipientEmail} · Exp: {dl.expiresAt}
+                      {t.ui.watermark}: <span dir="ltr">{dl.recipientEmail}</span> · {t.ui.expires}: {formatLocalizedDate(dl.expiresAt, lang)}
                     </span>
                   </div>
                 ))}
@@ -365,6 +407,7 @@ export function StartupDetailModal({
                     value={reqName}
                     onChange={(e) => setReqName(e.target.value)}
                     placeholder={t.directory.introFormName}
+                    aria-label={t.directory.introFormName}
                     className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink"
                   />
                   <input
@@ -372,6 +415,7 @@ export function StartupDetailModal({
                     value={reqOrg}
                     onChange={(e) => setReqOrg(e.target.value)}
                     placeholder={t.directory.introFormOrg}
+                    aria-label={t.directory.introFormOrg}
                     className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink"
                   />
                 </div>
@@ -381,6 +425,7 @@ export function StartupDetailModal({
                   value={reqEmail}
                   onChange={(e) => setReqEmail(e.target.value)}
                   placeholder={t.directory.introFormEmail}
+                  aria-label={t.directory.introFormEmail}
                   className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink"
                 />
                 <textarea
@@ -389,6 +434,7 @@ export function StartupDetailModal({
                   value={reqNote}
                   onChange={(e) => setReqNote(e.target.value)}
                   placeholder={t.directory.introFormNote}
+                  aria-label={t.directory.introFormNote}
                   className="w-full rounded-xl border border-outline-strong/60 bg-surface p-3.5 text-sm text-ink"
                 />
                 <button
@@ -418,18 +464,20 @@ export function EventDetailModal({
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [ticket, setTicket] = useState<TicketRegistration | null>(null);
 
   useEffect(() => {
     setTicket(null);
     setName("");
     setEmail("");
+    setPhone("");
   }, [event?.id]);
 
   const handleRsvp = (e: React.FormEvent) => {
     e.preventDefault();
     if (!event || !name.trim() || !email.includes("@")) return;
-    const issued = registerForEvent(event.id, name.trim(), email.trim());
+    const issued = registerForEvent(event.id, name.trim(), email.trim(), phone.trim() || undefined);
     setTicket(issued);
   };
 
@@ -461,6 +509,7 @@ export function EventDetailModal({
               </p>
               <h2 className="mt-1 text-2xl font-bold text-ink">
                 {lang === "ar" ? event.titleAr : event.titleEn}
+                <SampleBadge show={event.isSample} />
               </h2>
               <p className="mt-2 text-sm text-ink-muted">
                 {lang === "ar" ? event.venueAr : event.venueEn} ·{" "}
@@ -543,6 +592,7 @@ export function EventDetailModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t.events.rsvpName}
+                    aria-label={t.events.rsvpName}
                     className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink"
                   />
                   <input
@@ -551,7 +601,18 @@ export function EventDetailModal({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t.events.rsvpEmail}
+                    aria-label={t.events.rsvpEmail}
                     className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink"
+                  />
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    dir="ltr"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder={t.events.rsvpPhone}
+                    aria-label={t.events.rsvpPhone}
+                    className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink sm:col-span-2"
                   />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
@@ -670,6 +731,7 @@ export function OpportunityDetailModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={t.directory.introFormName}
+                    aria-label={t.directory.introFormName}
                     className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink"
                   />
                   <input
@@ -678,6 +740,7 @@ export function OpportunityDetailModal({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder={t.directory.introFormEmail}
+                    aria-label={t.directory.introFormEmail}
                     className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink"
                   />
                 </div>
@@ -685,6 +748,7 @@ export function OpportunityDetailModal({
                   value={portfolio}
                   onChange={(e) => setPortfolio(e.target.value)}
                   placeholder={t.opportunities.applyPortfolio}
+                  aria-label={t.opportunities.applyPortfolio}
                   className="h-11 w-full rounded-xl border border-outline-strong/60 bg-surface px-3.5 text-sm text-ink"
                 />
                 <textarea
@@ -693,6 +757,7 @@ export function OpportunityDetailModal({
                   value={pitch}
                   onChange={(e) => setPitch(e.target.value)}
                   placeholder={t.opportunities.applyPitch}
+                  aria-label={t.opportunities.applyPitch}
                   className="w-full rounded-xl border border-outline-strong/60 bg-surface p-3.5 text-sm text-ink"
                 />
                 <button
@@ -725,9 +790,18 @@ export function SubmitOpportunityModal({
   const [category, setCategory] = useState<Opportunity["category"]>("grant");
   const [city, setCity] = useState("baghdad");
   const [stage, setStage] = useState("any");
-  const [deadline, setDeadline] = useState("2027-03-15");
+  const [deadline, setDeadline] = useState(() => todayIso(new Date(Date.now() + 30 * 86_400_000)));
   const [descriptionEn, setDescriptionEn] = useState("");
   const [done, setDone] = useState(false);
+
+  // Each time the dialog opens, show the empty form (not the last success message).
+  useEffect(() => {
+    if (!open) return;
+    setDone(false);
+    setTitleEn("");
+    setOrgName("");
+    setDescriptionEn("");
+  }, [open]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -767,7 +841,7 @@ export function SubmitOpportunityModal({
               }}
               className="rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-cream"
             >
-              OK
+              {t.ui.ok}
             </button>
           </div>
         ) : (
@@ -776,7 +850,8 @@ export function SubmitOpportunityModal({
               required
               value={titleEn}
               onChange={(e) => setTitleEn(e.target.value)}
-              placeholder="Opportunity title"
+              placeholder={t.ui.oppTitlePh}
+              aria-label={t.ui.oppTitlePh}
               className="h-11 w-full rounded-xl border border-outline-strong/60 bg-cream/40 px-3.5 text-sm text-ink"
             />
             <div className="grid gap-3 sm:grid-cols-2">
@@ -784,11 +859,13 @@ export function SubmitOpportunityModal({
                 required
                 value={orgName}
                 onChange={(e) => setOrgName(e.target.value)}
-                placeholder="Organization name"
+                placeholder={t.ui.orgPh}
+                aria-label={t.ui.orgPh}
                 className="h-11 w-full rounded-xl border border-outline-strong/60 bg-cream/40 px-3.5 text-sm text-ink"
               />
               <select
                 value={category}
+                aria-label={t.ui.sel.category}
                 onChange={(e) => setCategory(e.target.value as Opportunity["category"])}
                 className="h-11 w-full rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
               >
@@ -802,6 +879,7 @@ export function SubmitOpportunityModal({
             <div className="grid gap-3 sm:grid-cols-3">
               <select
                 value={city}
+                aria-label={t.ui.sel.city}
                 onChange={(e) => setCity(e.target.value)}
                 className="h-11 w-full rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
               >
@@ -813,6 +891,7 @@ export function SubmitOpportunityModal({
               </select>
               <select
                 value={stage}
+                aria-label={t.ui.sel.stage}
                 onChange={(e) => setStage(e.target.value)}
                 className="h-11 w-full rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
               >
@@ -835,7 +914,8 @@ export function SubmitOpportunityModal({
               rows={3}
               value={descriptionEn}
               onChange={(e) => setDescriptionEn(e.target.value)}
-              placeholder="Eligibility, reward or role details..."
+              placeholder={t.ui.oppDetailsPh}
+              aria-label={t.ui.oppDetailsPh}
               className="w-full rounded-xl border border-outline-strong/60 bg-cream/40 p-3.5 text-sm text-ink"
             />
             <button
