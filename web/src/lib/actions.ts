@@ -465,6 +465,8 @@ export async function managePartnerMemberAction(form: FormData) {
     db().prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, 'partner')").run(userId);
   } else {
     db().prepare("DELETE FROM partner_members WHERE partner_id = ? AND user_id = ?").run(partnerId, userId);
+    const stillAssigned = db().prepare("SELECT 1 FROM partner_members WHERE user_id = ? LIMIT 1").get(userId);
+    if (!stillAssigned) db().prepare("DELETE FROM user_roles WHERE user_id = ? AND role = 'partner'").run(userId);
   }
   audit(admin.id, `partner.member.${op}`, "partner", partnerId, String(userId));
   revalidatePath(`/${lang}/account/partner`);
