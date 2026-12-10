@@ -112,7 +112,7 @@ const en = {
     titleEn: "Opportunity title (English)", titleAr: "Opportunity title (Arabic)", category: "Opportunity type", city: "Relevant city",
     stage: "Startup stage", deadline: "Application deadline", applyUrl: "Application URL", descriptionEn: "Description (English)",
     descriptionAr: "Description (Arabic)", submit: "Submit for review", submitted: "Your opportunity has been submitted for review.",
-    verifyEmail: "Verify your email address before submitting opportunities.",
+    verifyEmail: "Verify your email address before submitting opportunities.",\n    accessTitle: "Workspace access", accessIntro: "Assign trusted organisation representatives. Assigned users receive the Partner role and can manage opportunity submissions for this organisation.", assignUser: "Assign user", selectAccount: "Select an account", grantAccess: "Grant workspace access", removeAccess: "Remove access", noMembers: "No users have access to this organisation workspace yet.",
   },
   startupForm: {
     title: "Add your startup", editTitle: "Edit startup", nameEn: "Startup name (English)", nameAr: "Startup name (Arabic)",
@@ -376,7 +376,7 @@ const ar: Dictionary = {
     titleEn: "عنوان الفرصة (بالإنجليزية)", titleAr: "عنوان الفرصة (بالعربية)", category: "نوع الفرصة", city: "المدينة المعنية",
     stage: "مرحلة الشركة الناشئة", deadline: "آخر موعد للتقديم", applyUrl: "رابط التقديم", descriptionEn: "الوصف (بالإنجليزية)",
     descriptionAr: "الوصف (بالعربية)", submit: "إرسال للمراجعة", submitted: "تم إرسال الفرصة للمراجعة.",
-    verifyEmail: "يرجى تأكيد بريدك الإلكتروني قبل تقديم الفرص.",
+    verifyEmail: "يرجى تأكيد بريدك الإلكتروني قبل تقديم الفرص.",\n    accessTitle: "صلاحيات مساحة الشريك", accessIntro: "عيّن ممثلي المؤسسة الموثوقين. يحصل المستخدم المعيّن على دور الشريك ويمكنه إدارة الفرص المقدّمة باسم المؤسسة.", assignUser: "تعيين مستخدم", selectAccount: "اختر حسابًا", grantAccess: "منح صلاحية الدخول", removeAccess: "إزالة الصلاحية", noMembers: "لم يتم منح أي مستخدم صلاحية الوصول إلى مساحة هذه المؤسسة بعد.",
   },
   startupForm: {
     title: "أضف شركتك الناشئة", editTitle: "تعديل الشركة", nameEn: "اسم الشركة (بالإنجليزية)", nameAr: "اسم الشركة (بالعربية)",
