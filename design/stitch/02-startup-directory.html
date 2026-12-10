@@ -1,0 +1,454 @@
+﻿<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Startup Directory — Mixlat</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b78debaccf207504===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'vibrant-coral': '#FF5733',
+        'on-vibrant-coral': '#171C21',
+        'coral-tint': '#FFEDE9',
+        'coral-text': '#B72301',
+        'coral-border': '#FFB4A4',
+        'deep-teal': '#0D3B43',
+        'on-deep-teal': '#FFFFFF',
+        'teal-tint': '#E1F2F5',
+        'teal-mid': '#234C55',
+        'soft-blue-grey': '#EEF3F9',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F6F9FC',
+        'on-surface': '#171C21',
+        'on-surface-muted': '#42474C',
+        'on-surface-subtle': '#595F64',
+        'outline': '#DEE3E9',
+        'outline-strong': '#C2C7CD',
+        'success': '#14532D',
+        'success-tint': '#DCFCE7',
+        'warning': '#78350F',
+        'warning-tint': '#FEF3C7',
+        'error': '#BA1A1A',
+        'error-tint': '#FFEDEA',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.02em', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.005em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '600' }],
+        'ar-display-lg': ['44px', { lineHeight: '58px', letterSpacing: '0em', fontWeight: '700' }],
+        'ar-display-lg-mobile': ['30px', { lineHeight: '42px', letterSpacing: '0em', fontWeight: '700' }],
+        'ar-headline-md': ['24px', { lineHeight: '34px', letterSpacing: '0em', fontWeight: '700' }],
+        'ar-title-lg': ['20px', { lineHeight: '30px', letterSpacing: '0em', fontWeight: '700' }],
+        'ar-body-lg': ['16px', { lineHeight: '28px', letterSpacing: '0em', fontWeight: '400' }],
+        'ar-body-md': ['14px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '400' }],
+        'ar-label-lg': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-hover': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="min-h-[1024px] bg-soft-blue-grey text-on-surface font-headline antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Shared Top Navigation -->
+  <header class="sticky top-0 z-30 bg-surface border-b border-outline">
+    <div class="max-w-[1280px] mx-auto px-xl h-20 flex items-center justify-between gap-lg">
+      <a href="#top" class="flex items-center gap-md shrink-0">
+        <div class="w-10 h-10 rounded-md bg-deep-teal flex items-center justify-center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="8" height="8" rx="2" fill="#FF5733"></rect>
+            <rect x="13" y="3" width="8" height="8" rx="4" fill="#FFFFFF"></rect>
+            <rect x="3" y="13" width="8" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.7"></rect>
+            <rect x="13" y="13" width="8" height="8" rx="2" fill="#FF5733"></rect>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-lg text-deep-teal leading-none">Mixlat</span>
+          <span class="font-display text-label-md text-on-surface-subtle leading-tight">ميكسلات</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary" class="hidden lg:flex items-center gap-xl">
+        <a href="#startups" class="font-label text-label-lg text-deep-teal border-b-2 border-vibrant-coral pb-xs">Startups</a>
+        <a href="#events" class="font-label text-label-lg text-on-surface-muted hover:text-deep-teal transition-colors duration-state-change">Events</a>
+        <a href="#opportunities" class="font-label text-label-lg text-on-surface-muted hover:text-deep-teal transition-colors duration-state-change">Opportunities</a>
+        <a href="#partners" class="font-label text-label-lg text-on-surface-muted hover:text-deep-teal transition-colors duration-state-change">Partners</a>
+        <a href="#stories" class="font-label text-label-lg text-on-surface-muted hover:text-deep-teal transition-colors duration-state-change">Stories</a>
+      </nav>
+
+      <div class="flex items-center gap-md shrink-0">
+        <button type="button" class="inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-subtle border border-outline text-deep-teal font-label text-label-md hover:bg-teal-tint transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">language</span>
+          <span data-design-text-token="label-md">AR / EN</span>
+        </button>
+        <button type="button" class="inline-flex items-center justify-center px-base py-sm rounded-md bg-surface border border-outline-strong text-deep-teal font-label text-label-lg hover:bg-surface-subtle">
+          <span data-design-text-token="label-lg">Sign in</span>
+        </button>
+        <button type="button" class="inline-flex items-center justify-center px-lg py-sm rounded-md bg-vibrant-coral text-on-vibrant-coral font-label text-label-lg hover:bg-coral-border">
+          <span data-design-text-token="label-lg">Join free</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1280px] mx-auto px-xl py-2xl flex flex-col gap-xl">
+
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-base">
+      <div>
+        <h1 class="font-headline text-headline-lg text-deep-teal">Iraq Startup Directory</h1>
+        <p class="font-headline text-body-lg text-on-surface-muted">Explore verified ventures, emerging teams, and ecosystem builders across Iraq.</p>
+      </div>
+      <div class="flex items-center gap-sm bg-surface rounded-md px-base py-sm shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)]">
+        <span class="material-symbols-outlined text-on-surface-subtle" aria-hidden="true">search</span>
+        <input id="dirSearch" type="text" placeholder="Filter by name or keyword..." class="bg-transparent border-0 focus:ring-0 font-headline text-body-md text-on-surface w-64">
+      </div>
+    </div>
+
+    <!-- Directory Grid: Left Filter Panel + Right Cards -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+
+      <!-- Left Filter Panel -->
+      <aside class="lg:col-span-3 bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col gap-lg">
+        <div class="flex items-center justify-between border-b border-outline pb-md">
+          <h2 class="font-title text-title-md text-deep-teal">Filters</h2>
+          <button type="button" onclick="resetFilters()" class="font-label text-label-md text-coral-text hover:underline">Reset all</button>
+        </div>
+
+        <!-- Verified Only Toggle -->
+        <label class="flex items-center justify-between gap-sm p-md rounded-md bg-teal-tint cursor-pointer">
+          <span class="inline-flex items-center gap-xs font-label text-label-lg text-deep-teal">
+            <span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+            Verified only
+          </span>
+          <input id="verifiedToggle" type="checkbox" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()">
+        </label>
+
+        <!-- Governorate / City -->
+        <fieldset class="flex flex-col gap-sm">
+          <legend class="font-label text-label-lg text-on-surface mb-xs">Governorate / City</legend>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="city" value="Baghdad" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> Baghdad
+          </label>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="city" value="Erbil" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> Erbil
+          </label>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="city" value="Basra" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> Basra
+          </label>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="city" value="Sulaymaniyah" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> Sulaymaniyah
+          </label>
+        </fieldset>
+
+        <!-- Sector -->
+        <fieldset class="flex flex-col gap-sm border-t border-outline pt-base">
+          <legend class="font-label text-label-lg text-on-surface mb-xs">Sector</legend>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="sector" value="FinTech" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> FinTech
+          </label>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="sector" value="CleanTech" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> CleanTech &amp; Energy
+          </label>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="sector" value="Logistics" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> Logistics &amp; Mobility
+          </label>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="sector" value="HealthTech" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> HealthTech
+          </label>
+          <label class="flex items-center gap-sm font-headline text-body-md text-on-surface-muted cursor-pointer">
+            <input type="checkbox" name="sector" value="EdTech" class="rounded border-outline-strong text-deep-teal focus:ring-deep-teal" onchange="filterCards()"> EdTech
+          </label>
+        </fieldset>
+
+        <!-- Stage -->
+        <fieldset class="flex flex-col gap-sm border-t border-outline pt-base">
+          <legend class="font-label text-label-lg text-on-surface mb-xs">Stage</legend>
+          <select id="stageSelect" class="rounded-md border-outline bg-surface-subtle font-headline text-body-md text-on-surface" onchange="filterCards()">
+            <option value>All stages</option>
+            <option value="Pre-Seed">Pre-Seed</option>
+            <option value="Seed">Seed</option>
+            <option value="Series A">Series A</option>
+          </select>
+        </fieldset>
+
+        <!-- Team Size -->
+        <fieldset class="flex flex-col gap-sm border-t border-outline pt-base">
+          <legend class="font-label text-label-lg text-on-surface mb-xs">Team Size</legend>
+          <select id="teamSelect" class="rounded-md border-outline bg-surface-subtle font-headline text-body-md text-on-surface" onchange="filterCards()">
+            <option value>Any size</option>
+            <option value="1-10">1–10 members</option>
+            <option value="11-25">11–25 members</option>
+            <option value="26+">26+ members</option>
+          </select>
+        </fieldset>
+      </aside>
+
+      <!-- Right Startup Grid -->
+      <section class="lg:col-span-9 flex flex-col gap-base">
+        <div class="flex items-center justify-between">
+          <p id="resultCount" class="font-label text-label-lg text-on-surface-muted tabular-nums">Showing 6 startups</p>
+          <div class="flex items-center gap-sm">
+            <span class="font-label text-label-md text-on-surface-subtle">Sort by:</span>
+            <select class="rounded-md border-outline bg-surface font-label text-label-md text-deep-teal py-xs">
+              <option>Recently verified</option>
+              <option>Team size</option>
+              <option>Alphabetical</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="startupGrid" class="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
+          <!-- Card 1 -->
+          <article class="startup-card h-full bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-4px_rgba(13,59,67,0.10)] transition-all duration-card-hover flex flex-col justify-between gap-base" data-city="Baghdad" data-sector="FinTech" data-stage="Seed" data-team="11-25" data-verified="true">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-start justify-between gap-sm">
+                <div class="flex items-center gap-md">
+                  <div class="w-12 h-12 rounded-md bg-deep-teal text-on-deep-teal flex items-center justify-center font-headline text-title-lg shrink-0">TP</div>
+                  <div>
+                    <h3 class="font-title text-title-lg text-on-surface">Tigris Pay</h3>
+                    <p class="font-headline text-body-md text-on-surface-muted">Baghdad • FinTech</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md shrink-0">
+                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                  Mixlat Verified
+                </span>
+              </header>
+              <p class="font-headline text-body-md text-on-surface-muted text-pretty">Instant QR merchant settlement and B2B invoice financing for 14,000+ Iraqi retailers.</p>
+            </div>
+            <footer class="pt-md border-t border-outline flex items-center justify-between">
+              <div class="flex items-center gap-xs">
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted">Seed</span>
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted tabular-nums">18 team</span>
+              </div>
+              <span class="font-label text-label-lg text-deep-teal">View profile →</span>
+            </footer>
+          </article>
+
+          <!-- Card 2 -->
+          <article class="startup-card h-full bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-4px_rgba(13,59,67,0.10)] transition-all duration-card-hover flex flex-col justify-between gap-base" data-city="Erbil" data-sector="CleanTech" data-stage="Series A" data-team="26+" data-verified="true">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-start justify-between gap-sm">
+                <div class="flex items-center gap-md">
+                  <div class="w-12 h-12 rounded-md bg-vibrant-coral text-on-vibrant-coral flex items-center justify-center font-headline text-title-lg shrink-0">KS</div>
+                  <div>
+                    <h3 class="font-title text-title-lg text-on-surface">KurdSolar Grid</h3>
+                    <p class="font-headline text-body-md text-on-surface-muted">Erbil • CleanTech</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md shrink-0">
+                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                  Mixlat Verified
+                </span>
+              </header>
+              <p class="font-headline text-body-md text-on-surface-muted text-pretty">Smart solar microgrid telemetry and pay-as-you-go battery storage for industrial parks.</p>
+            </div>
+            <footer class="pt-md border-t border-outline flex items-center justify-between">
+              <div class="flex items-center gap-xs">
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted">Series A</span>
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted tabular-nums">34 team</span>
+              </div>
+              <span class="font-label text-label-lg text-deep-teal">View profile →</span>
+            </footer>
+          </article>
+
+          <!-- Card 3 -->
+          <article class="startup-card h-full bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-4px_rgba(13,59,67,0.10)] transition-all duration-card-hover flex flex-col justify-between gap-base" data-city="Basra" data-sector="Logistics" data-stage="Pre-Seed" data-team="1-10" data-verified="true">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-start justify-between gap-sm">
+                <div class="flex items-center gap-md">
+                  <div class="w-12 h-12 rounded-md bg-teal-mid text-on-deep-teal flex items-center justify-center font-headline text-title-lg shrink-0">BP</div>
+                  <div>
+                    <h3 class="font-title text-title-lg text-on-surface">Basra PortLink</h3>
+                    <p class="font-headline text-body-md text-on-surface-muted">Basra • Logistics</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md shrink-0">
+                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                  Mixlat Verified
+                </span>
+              </header>
+              <p class="font-headline text-body-md text-on-surface-muted text-pretty">Digital customs pre-clearance and cold-chain fleet tracking from Umm Qasr port.</p>
+            </div>
+            <footer class="pt-md border-t border-outline flex items-center justify-between">
+              <div class="flex items-center gap-xs">
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted">Pre-Seed</span>
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted tabular-nums">9 team</span>
+              </div>
+              <span class="font-label text-label-lg text-deep-teal">View profile →</span>
+            </footer>
+          </article>
+
+          <!-- Card 4 -->
+          <article class="startup-card h-full bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-4px_rgba(13,59,67,0.10)] transition-all duration-card-hover flex flex-col justify-between gap-base" data-city="Sulaymaniyah" data-sector="HealthTech" data-stage="Seed" data-team="11-25" data-verified="true">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-start justify-between gap-sm">
+                <div class="flex items-center gap-md">
+                  <div class="w-12 h-12 rounded-md bg-coral-tint text-coral-text flex items-center justify-center font-headline text-title-lg shrink-0">SH</div>
+                  <div>
+                    <h3 class="font-title text-title-lg text-on-surface">ShifaCare Telemed</h3>
+                    <p class="font-headline text-body-md text-on-surface-muted">Sulaymaniyah • HealthTech</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md shrink-0">
+                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                  Mixlat Verified
+                </span>
+              </header>
+              <p class="font-headline text-body-md text-on-surface-muted text-pretty">Bilingual Arabic and Kurdish teleconsultation connecting rural clinics with specialists.</p>
+            </div>
+            <footer class="pt-md border-t border-outline flex items-center justify-between">
+              <div class="flex items-center gap-xs">
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted">Seed</span>
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted tabular-nums">14 team</span>
+              </div>
+              <span class="font-label text-label-lg text-deep-teal">View profile →</span>
+            </footer>
+          </article>
+
+          <!-- Card 5 -->
+          <article class="startup-card h-full bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-4px_rgba(13,59,67,0.10)] transition-all duration-card-hover flex flex-col justify-between gap-base" data-city="Baghdad" data-sector="EdTech" data-stage="Pre-Seed" data-team="1-10" data-verified="false">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-start justify-between gap-sm">
+                <div class="flex items-center gap-md">
+                  <div class="w-12 h-12 rounded-md bg-surface-subtle border border-outline text-deep-teal flex items-center justify-center font-headline text-title-lg shrink-0">MQ</div>
+                  <div>
+                    <h3 class="font-title text-title-lg text-on-surface">Midad Academy</h3>
+                    <p class="font-headline text-body-md text-on-surface-muted">Baghdad • EdTech</p>
+                  </div>
+                </div>
+                <span class="px-md py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md shrink-0">In Review</span>
+              </header>
+              <p class="font-headline text-body-md text-on-surface-muted text-pretty">Cohort-based Arabic software engineering and product design bootcamps for university graduates.</p>
+            </div>
+            <footer class="pt-md border-t border-outline flex items-center justify-between">
+              <div class="flex items-center gap-xs">
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted">Pre-Seed</span>
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted tabular-nums">7 team</span>
+              </div>
+              <span class="font-label text-label-lg text-deep-teal">View profile →</span>
+            </footer>
+          </article>
+
+          <!-- Card 6 -->
+          <article class="startup-card h-full bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] hover:-translate-y-0.5 hover:shadow-[0_10px_28px_-4px_rgba(13,59,67,0.10)] transition-all duration-card-hover flex flex-col justify-between gap-base" data-city="Erbil" data-sector="FinTech" data-stage="Seed" data-team="11-25" data-verified="true">
+            <div class="flex flex-col gap-md">
+              <header class="flex items-start justify-between gap-sm">
+                <div class="flex items-center gap-md">
+                  <div class="w-12 h-12 rounded-md bg-deep-teal text-on-deep-teal flex items-center justify-center font-headline text-title-lg shrink-0">ZL</div>
+                  <div>
+                    <h3 class="font-title text-title-lg text-on-surface">Zagros Ledger</h3>
+                    <p class="font-headline text-body-md text-on-surface-muted">Erbil • FinTech</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md shrink-0">
+                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                  Mixlat Verified
+                </span>
+              </header>
+              <p class="font-headline text-body-md text-on-surface-muted text-pretty">Automated payroll, tax compliance, and multi-currency treasury for SMEs across Kurdistan.</p>
+            </div>
+            <footer class="pt-md border-t border-outline flex items-center justify-between">
+              <div class="flex items-center gap-xs">
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted">Seed</span>
+                <span class="px-sm py-xs rounded-full bg-surface-subtle font-label text-label-md text-on-surface-muted tabular-nums">16 team</span>
+              </div>
+              <span class="font-label text-label-lg text-deep-teal">View profile →</span>
+            </footer>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    function filterCards() {
+      const verifiedOnly = document.getElementById('verifiedToggle').checked;
+      const cities = Array.from(document.querySelectorAll('input[name="city"]:checked')).map(i => i.value);
+      const sectors = Array.from(document.querySelectorAll('input[name="sector"]:checked')).map(i => i.value);
+      const stage = document.getElementById('stageSelect').value;
+      const team = document.getElementById('teamSelect').value;
+      const query = document.getElementById('dirSearch').value.toLowerCase();
+
+      const cards = document.querySelectorAll('.startup-card');
+      let visible = 0;
+      cards.forEach(card => {
+        const matchVerified = !verifiedOnly || card.dataset.verified === 'true';
+        const matchCity = cities.length === 0 || cities.includes(card.dataset.city);
+        const matchSector = sectors.length === 0 || sectors.includes(card.dataset.sector);
+        const matchStage = !stage || card.dataset.stage === stage;
+        const matchTeam = !team || card.dataset.team === team;
+        const matchQuery = !query || card.innerText.toLowerCase().includes(query);
+        const show = matchVerified && matchCity && matchSector && matchStage && matchTeam && matchQuery;
+        card.classList.toggle('hidden', !show);
+        if (show) visible++;
+      });
+      document.getElementById('resultCount').textContent = `Showing ${visible} startup${visible === 1 ? '' : 's'}`;
+    }
+
+    function resetFilters() {
+      document.getElementById('verifiedToggle').checked = false;
+      document.querySelectorAll('input[name="city"], input[name="sector"]').forEach(i => i.checked = false);
+      document.getElementById('stageSelect').value = '';
+      document.getElementById('teamSelect').value = '';
+      document.getElementById('dirSearch').value = '';
+      filterCards();
+    }
+
+    document.getElementById('dirSearch').addEventListener('input', filterCards);
+  </script>
+
+
+</body></html>

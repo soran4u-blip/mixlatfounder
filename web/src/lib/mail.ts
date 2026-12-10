@@ -1,0 +1,103 @@
+import "server-only";
+import { db, nowIso } from "./db";
+import { SITE_URL } from "./site";
+import type { Locale } from "./i18n";
+
+/**
+ * Outgoing email (plan §7: Resend/Postmark for email). With RESEND_API_KEY and MAIL_FROM set, mail goes out
+ * through Resend; without them it is only recorded in the outbox (Admin → Email outbox) so flows can be tested.
+ * Sending never throws: a failed email must not break the action that triggered it.
+ */
+export const mailConfigured = () => !!(process.env.RESEND_API_KEY && process.env.MAIL_FROM);
+
+export async function sendMail(to: string, mail: { subject: string; body: string }, kind: string) {
+  const live = mailConfigured();
+  const row = db()
+    .prepare("INSERT INTO outbox (to_email, subject, body, kind, status, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(to, mail.subject, live ? null : mail.body, kind, live ? "queued" : "logged", nowIso());
+  if (!live) return;
+  const id = Number(row.lastInsertRowid);
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject: mail.subject, text: mail.body }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    db().prepare("UPDATE outbox SET status = ?, error = ? WHERE id = ?")
+      .run(res.ok ? "sent" : "failed", res.ok ? null : `HTTP ${res.status}`, id);
+  } catch (e) {
+    db().prepare("UPDATE outbox SET status = 'failed', error = ? WHERE id = ?").run(String((e as Error).message).slice(0, 200), id);
+  }
+}
+
+const url = (path: string) => `${SITE_URL}${path}`;
+const sign = { en: "\n\n— The Mixlat team\nIdeas Meet Opportunity.", ar: "\n\n— فريق ميكسلات\nحيث تلتقي الأفكار بالفرص." };
+
+/** Plain-text bilingual templates. Each returns the message in the recipient's language. */
+export const templates = {
+  ticket: (lang: Locale, e: { title: string; when: string; venue: string; code: string; slug: string }) =>
+    lang === "ar"
+      ? { subject: `تذكرتك: ${e.title}`, body: `أنت مسجّل في «${e.title}».\n\nالموعد: ${e.when}\nالمكان: ${e.venue}\nرمز التذكرة: ${e.code}\n\nاعرض رمز QR عند الدخول:\n${url(`/ar/tickets/${e.code}`)}\n\nأضفها إلى تقويمك:\n${url(`/api/v1/events/${e.slug}/calendar.ics?lang=ar`)}${sign.ar}` }
+      : { subject: `Your ticket: ${e.title}`, body: `You're registered for "${e.title}".\n\nWhen: ${e.when}\nWhere: ${e.venue}\nTicket code: ${e.code}\n\nShow the QR code at the door:\n${url(`/en/tickets/${e.code}`)}\n\nAdd it to your calendar:\n${url(`/api/v1/events/${e.slug}/calendar.ics?lang=en`)}${sign.en}` },
+  reminder: (lang: Locale, e: { title: string; when: string; venue: string; code: string }) =>
+    lang === "ar"
+      ? { subject: `تذكير: ${e.title}`, body: `نذكّرك بفعالية «${e.title}».\n\nالموعد: ${e.when}\nالمكان: ${e.venue}\n\nتذكرتك:\n${url(`/ar/tickets/${e.code}`)}${sign.ar}` }
+      : { subject: `Reminder: ${e.title}`, body: `A reminder about "${e.title}".\n\nWhen: ${e.when}\nWhere: ${e.venue}\n\nYour ticket:\n${url(`/en/tickets/${e.code}`)}${sign.en}` },
+  reset: (lang: Locale, link: string) =>
+    lang === "ar"
+      ? { subject: "إعادة تعيين كلمة المرور في ميكسلات", body: `طلبت إعادة تعيين كلمة المرور. الرابط صالح لمدة ساعة ولمرة واحدة:\n${url(link)}\n\nإذا لم تطلب ذلك فتجاهل هذه الرسالة؛ كلمة مرورك لم تتغير.${sign.ar}` }
+      : { subject: "Reset your Mixlat password", body: `You asked to reset your password. This link works once and expires in 1 hour:\n${url(link)}\n\nIf you didn't ask for this, ignore this email — your password has not changed.${sign.en}` },
+  magic: (lang: Locale, link: string) =>
+    lang === "ar"
+      ? { subject: "رابط تسجيل الدخول إلى ميكسلات", body: `استخدم هذا الرابط لتسجيل الدخول. صالح لمدة ١٥ دقيقة ولمرة واحدة:\n${url(link)}\n\nإذا لم تطلب ذلك فتجاهل هذه الرسالة.${sign.ar}` }
+      : { subject: "Your Mixlat sign-in link", body: `Use this link to sign in. It works once and expires in 15 minutes:\n${url(link)}\n\nIf you didn't ask for this, ignore this email.${sign.en}` },
+  partnerIntro: (lang: Locale, s: { org: string; startup: string; note: string | null }) =>
+    lang === "ar"
+      ? { subject: `فرصة تعارف: ${s.org} و${s.startup}`, body: `يقترح فريق ميكسلات تعريف ${s.startup} بـ ${s.org}.${s.note ? `\n\n${s.note}` : ""}\n\nلن نشارك بياناتك إلا إذا وافقت. راجع الطلب:\n${url("/ar/account")}${sign.ar}` }
+      : { subject: `Introduction opportunity: ${s.org} and ${s.startup}`, body: `The Mixlat team suggests introducing ${s.startup} to ${s.org}.${s.note ? `\n\n${s.note}` : ""}\n\nWe share your details only if you accept. Review it here:\n${url("/en/account")}${sign.en}` },
+  partnerIntroAccepted: (lang: Locale, s: { other: string; contact: string }) =>
+    lang === "ar"
+      ? { subject: `تم التعارف مع ${s.other}`, body: `وافق الطرفان على التعارف. بيانات التواصل:\n${s.contact}\n\nنتمنى لكم تعاونًا مثمرًا.${sign.ar}` }
+      : { subject: `You're introduced: ${s.other}`, body: `Both sides agreed to the introduction. Contact details:\n${s.contact}\n\nWe hope it leads somewhere good.${sign.en}` },
+  founderVerified: (lang: Locale, s: { verified: boolean; note: string | null }) =>
+    lang === "ar"
+      ? { subject: s.verified ? "تم توثيقك كمؤسس على ميكسلات" : "طلب توثيق المؤسس", body: `${s.verified ? "تظهر الآن شارة «مؤسس موثّق» في ملفك." : "لم نتمكن من توثيقك كمؤسس حاليًا. يمكنك إرسال دليل جديد من صفحة حسابك."}${s.note ? `\n\nملاحظة الفريق: ${s.note}` : ""}\n${url("/ar/account")}${sign.ar}` }
+      : { subject: s.verified ? "You're a verified founder on Mixlat" : "Your founder verification request", body: `${s.verified ? "Your profile now shows the Verified founder badge." : "We couldn't verify you as a founder yet. You can send new evidence from your account page."}${s.note ? `\n\nNote from the team: ${s.note}` : ""}\n${url("/en/account")}${sign.en}` },
+  eventReviewed: (lang: Locale, s: { title: string; approved: boolean; note: string | null; slug: string }) =>
+    lang === "ar"
+      ? { subject: s.approved ? `نُشرت فعاليتك: ${s.title}` : `لم تُنشر فعاليتك: ${s.title}`, body: `${s.approved ? `فعاليتك منشورة الآن:\n${url(`/ar/events/${s.slug}`)}` : "راجع فريق ميكسلات فعاليتك ولم ينشرها."}${s.note ? `\n\nملاحظة الفريق: ${s.note}` : ""}${sign.ar}` }
+      : { subject: s.approved ? `Your event is live: ${s.title}` : `Your event was not published: ${s.title}`, body: `${s.approved ? `Your event is now published:\n${url(`/en/events/${s.slug}`)}` : "The Mixlat team reviewed your event and did not publish it."}${s.note ? `\n\nNote from the team: ${s.note}` : ""}${sign.en}` },
+  verifyEmail: (lang: Locale, link: string) =>
+    lang === "ar"
+      ? { subject: "أكّد بريدك الإلكتروني في ميكسلات", body: `مرحبًا بك في ميكسلات. اضغط الرابط لتأكيد أن هذا البريد لك:\n${url(link)}\n\nينتهي الرابط خلال ٢٤ ساعة. إذا لم تنشئ حسابًا، تجاهل هذه الرسالة.${sign.ar}` }
+      : { subject: "Confirm your email for Mixlat", body: `Welcome to Mixlat. Open this link to confirm this email address is yours:\n${url(link)}\n\nThe link expires in 24 hours. If you didn't create an account, ignore this email.${sign.en}` },
+  passwordChanged: (lang: Locale) =>
+    lang === "ar"
+      ? { subject: "تم تغيير كلمة مرورك في ميكسلات", body: `تم تغيير كلمة مرور حسابك وتسجيل خروجك من جميع الأجهزة.\n\nإذا لم تقم بذلك، تواصل معنا فورًا:\n${url("/ar/about?topic=support#contact")}${sign.ar}` }
+      : { subject: "Your Mixlat password was changed", body: `Your account password was just changed and you were signed out on all devices.\n\nIf this wasn't you, contact us right away:\n${url("/en/about?topic=support#contact")}${sign.en}` },
+  introNew: (lang: Locale, s: { startup: string; requester: string }) =>
+    lang === "ar"
+      ? { subject: `طلب تعارف جديد لـ ${s.startup}`, body: `طلب ${s.requester} التعارف مع ${s.startup}. لن تُشارك بيانات التواصل إلا إذا قبلت.\n\nراجع الطلب:\n${url("/ar/account")}${sign.ar}` }
+      : { subject: `New introduction request for ${s.startup}`, body: `${s.requester} asked to be introduced to ${s.startup}. Your contact details are shared only if you accept.\n\nReview the request:\n${url("/en/account")}${sign.en}` },
+  introDecided: (lang: Locale, s: { startup: string; accepted: boolean; contact?: string }) =>
+    s.accepted
+      ? lang === "ar"
+        ? { subject: `قبل ${s.startup} طلب التعارف`, body: `وافق ${s.startup} على التعارف. يمكنك التواصل عبر:\n${s.contact}${sign.ar}` }
+        : { subject: `${s.startup} accepted your introduction`, body: `${s.startup} accepted your introduction request. You can reach them at:\n${s.contact}${sign.en}` }
+      : lang === "ar"
+        ? { subject: `بخصوص طلب التعارف مع ${s.startup}`, body: `اعتذر ${s.startup} عن قبول طلب التعارف في الوقت الحالي.${sign.ar}` }
+        : { subject: `About your introduction to ${s.startup}`, body: `${s.startup} has declined the introduction for now.${sign.en}` },
+  verified: (lang: Locale, s: { startup: string; slug: string; ok: boolean; note?: string | null }) =>
+    lang === "ar"
+      ? { subject: s.ok ? `تم توثيق ${s.startup}` : `نتيجة توثيق ${s.startup}`, body: `${s.ok ? `حصل ${s.startup} على شارة «موثّق من ميكسلات».` : `لم نتمكن من توثيق ${s.startup} حاليًا.`}${s.note ? `\n\nملاحظة الفريق: ${s.note}` : ""}\n\n${url(`/ar/startups/${s.slug}`)}${sign.ar}` }
+      : { subject: s.ok ? `${s.startup} is now Mixlat Verified` : `Verification result for ${s.startup}`, body: `${s.ok ? `${s.startup} now carries the Mixlat Verified badge.` : `We couldn't verify ${s.startup} yet.`}${s.note ? `\n\nNote from the team: ${s.note}` : ""}\n\n${url(`/en/startups/${s.slug}`)}${sign.en}` },
+  oppDecided: (lang: Locale, o: { title: string; published: boolean }) =>
+    lang === "ar"
+      ? { subject: o.published ? `نُشرت فرصتك: ${o.title}` : `بخصوص الفرصة: ${o.title}`, body: `${o.published ? "راجع فريقنا الفرصة ونشرها." : "راجع فريقنا الفرصة ولم يتمكن من نشرها."}\n\n${url("/ar/opportunities")}${sign.ar}` }
+      : { subject: o.published ? `Published: ${o.title}` : `About your opportunity: ${o.title}`, body: `${o.published ? "Our team reviewed and published your opportunity." : "Our team reviewed your opportunity and could not publish it."}\n\n${url("/en/opportunities")}${sign.en}` },
+  application: (lang: Locale, a: { title: string; name: string }) =>
+    lang === "ar"
+      ? { subject: `طلب جديد على: ${a.title}`, body: `قدّم ${a.name} على «${a.title}». راجع الطلبات من حسابك:\n${url("/ar/account")}${sign.ar}` }
+      : { subject: `New application: ${a.title}`, body: `${a.name} applied to "${a.title}". Review applications from your account:\n${url("/en/account")}${sign.en}` },
+};

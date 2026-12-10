@@ -1,0 +1,317 @@
+﻿<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Opportunities Board — Mixlat</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="b78debaccf207504===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'vibrant-coral': '#FF5733',
+        'on-vibrant-coral': '#171C21',
+        'coral-tint': '#FFEDE9',
+        'coral-text': '#B72301',
+        'coral-border': '#FFB4A4',
+        'deep-teal': '#0D3B43',
+        'on-deep-teal': '#FFFFFF',
+        'teal-tint': '#E1F2F5',
+        'teal-mid': '#234C55',
+        'soft-blue-grey': '#EEF3F9',
+        'surface': '#FFFFFF',
+        'surface-subtle': '#F6F9FC',
+        'on-surface': '#171C21',
+        'on-surface-muted': '#42474C',
+        'on-surface-subtle': '#595F64',
+        'outline': '#DEE3E9',
+        'outline-strong': '#C2C7CD',
+        'success': '#14532D',
+        'success-tint': '#DCFCE7',
+        'warning': '#78350F',
+        'warning-tint': '#FEF3C7',
+        'error': '#BA1A1A',
+        'error-tint': '#FFEDEA',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'base': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        '2xl': '48px',
+        '3xl': '64px',
+      },
+      fontFamily: {
+        'display': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.02em', fontWeight: '800' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '800' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.005em', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0em', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0em', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.01em', fontWeight: '600' }],
+        'ar-display-lg': ['44px', { lineHeight: '58px', letterSpacing: '0em', fontWeight: '700' }],
+        'ar-display-lg-mobile': ['30px', { lineHeight: '42px', letterSpacing: '0em', fontWeight: '700' }],
+        'ar-headline-md': ['24px', { lineHeight: '34px', letterSpacing: '0em', fontWeight: '700' }],
+        'ar-title-lg': ['20px', { lineHeight: '30px', letterSpacing: '0em', fontWeight: '700' }],
+        'ar-body-lg': ['16px', { lineHeight: '28px', letterSpacing: '0em', fontWeight: '400' }],
+        'ar-body-md': ['14px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '400' }],
+        'ar-label-lg': ['14px', { lineHeight: '22px', letterSpacing: '0em', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'card-hover': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-hover': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-hover': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="min-h-[1024px] bg-soft-blue-grey text-on-surface font-headline antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Shared Top Navigation -->
+  <header class="sticky top-0 z-30 bg-surface border-b border-outline">
+    <div class="max-w-[1280px] mx-auto px-xl h-20 flex items-center justify-between gap-lg">
+      <a href="#top" class="flex items-center gap-md shrink-0">
+        <div class="w-10 h-10 rounded-md bg-deep-teal flex items-center justify-center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="8" height="8" rx="2" fill="#FF5733"></rect>
+            <rect x="13" y="3" width="8" height="8" rx="4" fill="#FFFFFF"></rect>
+            <rect x="3" y="13" width="8" height="8" rx="4" fill="#FFFFFF" fill-opacity="0.7"></rect>
+            <rect x="13" y="13" width="8" height="8" rx="2" fill="#FF5733"></rect>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline text-title-lg text-deep-teal leading-none">Mixlat</span>
+          <span class="font-display text-label-md text-on-surface-subtle leading-tight">ميكسلات</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary" class="hidden lg:flex items-center gap-xl">
+        <a href="#startups" class="font-label text-label-lg text-on-surface-muted hover:text-deep-teal">Startups</a>
+        <a href="#events" class="font-label text-label-lg text-on-surface-muted hover:text-deep-teal">Events</a>
+        <a href="#opportunities" class="font-label text-label-lg text-deep-teal border-b-2 border-vibrant-coral pb-xs">Opportunities</a>
+        <a href="#partners" class="font-label text-label-lg text-on-surface-muted hover:text-deep-teal">Partners</a>
+        <a href="#stories" class="font-label text-label-lg text-on-surface-muted hover:text-deep-teal">Stories</a>
+      </nav>
+
+      <div class="flex items-center gap-md shrink-0">
+        <button type="button" class="inline-flex items-center gap-xs px-md py-sm rounded-full bg-surface-subtle border border-outline text-deep-teal font-label text-label-md">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">language</span>
+          <span>AR / EN</span>
+        </button>
+        <button type="button" class="inline-flex items-center justify-center px-base py-sm rounded-md bg-surface border border-outline-strong text-deep-teal font-label text-label-lg">Sign in</button>
+        <button type="button" class="inline-flex items-center justify-center px-lg py-sm rounded-md bg-vibrant-coral text-on-vibrant-coral font-label text-label-lg">Join free</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1280px] mx-auto px-xl py-2xl flex flex-col gap-xl">
+
+    <!-- Header & Quick Filter Bar -->
+    <section class="flex flex-col gap-lg">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-base">
+        <div>
+          <h1 class="font-headline text-headline-lg text-deep-teal">Opportunities Board</h1>
+          <p class="font-headline text-body-lg text-on-surface-muted">Curated startup roles, equity-free grants, accelerators, and pitch competitions across Iraq.</p>
+        </div>
+        <button type="button" class="self-start md:self-auto px-lg py-md rounded-md bg-deep-teal text-on-deep-teal font-label text-label-lg hover:bg-teal-mid">Post an opportunity</button>
+      </div>
+
+      <!-- Tabs & Filters Container -->
+      <div class="bg-surface rounded-lg p-base shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col lg:flex-row lg:items-center justify-between gap-base">
+        <!-- Category Tabs -->
+        <div role="tablist" aria-label="Opportunity categories" class="inline-flex flex-wrap items-center gap-xs p-xs rounded-lg bg-surface-subtle border border-outline">
+          <button role="tab" id="tab-jobs" aria-selected="true" aria-controls="panel-jobs" onclick="switchTab(&#39;jobs&#39;)" class="opp-tab px-base py-sm rounded-md bg-deep-teal text-on-deep-teal font-label text-label-lg">Jobs</button>
+          <button role="tab" id="tab-grants" aria-selected="false" aria-controls="panel-grants" onclick="switchTab(&#39;grants&#39;)" class="opp-tab px-base py-sm rounded-md text-on-surface-muted font-label text-label-lg hover:bg-surface">Grants</button>
+          <button role="tab" id="tab-accelerators" aria-selected="false" aria-controls="panel-accelerators" onclick="switchTab(&#39;accelerators&#39;)" class="opp-tab px-base py-sm rounded-md text-on-surface-muted font-label text-label-lg hover:bg-surface">Accelerators</button>
+          <button role="tab" id="tab-competitions" aria-selected="false" aria-controls="panel-competitions" onclick="switchTab(&#39;competitions&#39;)" class="opp-tab px-base py-sm rounded-md text-on-surface-muted font-label text-label-lg hover:bg-surface">Competitions</button>
+        </div>
+
+        <!-- Inline Filters -->
+        <div class="flex flex-wrap items-center gap-sm">
+          <select aria-label="Filter by city" class="rounded-md border-outline bg-surface-subtle font-label text-label-md text-deep-teal">
+            <option>All Cities</option>
+            <option>Baghdad</option>
+            <option>Erbil</option>
+            <option>Basra</option>
+            <option>Sulaymaniyah</option>
+          </select>
+          <select aria-label="Filter by deadline" class="rounded-md border-outline bg-surface-subtle font-label text-label-md text-deep-teal">
+            <option>Closing soonest</option>
+            <option>Newest posted</option>
+            <option>Remote / Hybrid</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab Panels -->
+    <div id="panel-jobs" role="tabpanel" aria-labelledby="tab-jobs" class="opp-panel grid grid-cols-1 md:grid-cols-2 gap-lg">
+      <article class="bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col justify-between gap-base">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md">Full-time • Baghdad</span>
+            <span class="px-md py-xs rounded-full bg-coral-tint text-coral-text font-label text-label-md tabular-nums">5 days left</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface">Senior Payments Backend Engineer</h2>
+          <p class="font-label text-label-lg text-deep-teal">Tigris Pay • Mixlat Verified</p>
+          <p class="font-headline text-body-md text-on-surface-muted">Architect high-availability merchant settlement APIs using Go and PostgreSQL.</p>
+        </div>
+        <footer class="pt-md border-t border-outline flex items-center justify-between">
+          <span class="font-label text-label-md text-on-surface-subtle tabular-nums">$2,400 – $3,200 / mo</span>
+          <button type="button" class="px-base py-sm rounded-md bg-deep-teal text-on-deep-teal font-label text-label-lg hover:bg-teal-mid">Apply now</button>
+        </footer>
+      </article>
+
+      <article class="bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col justify-between gap-base">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md">Hybrid • Erbil</span>
+            <span class="px-md py-xs rounded-full bg-warning-tint text-warning font-label text-label-md tabular-nums">11 days left</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface">Product Designer (Bilingual AR/EN)</h2>
+          <p class="font-label text-label-lg text-deep-teal">Zagros Ledger • Mixlat Verified</p>
+          <p class="font-headline text-body-md text-on-surface-muted">Design multi-currency invoicing and payroll flows for Kurdish and Arab SMEs.</p>
+        </div>
+        <footer class="pt-md border-t border-outline flex items-center justify-between">
+          <span class="font-label text-label-md text-on-surface-subtle tabular-nums">$1,800 – $2,500 / mo</span>
+          <button type="button" class="px-base py-sm rounded-md bg-deep-teal text-on-deep-teal font-label text-label-lg hover:bg-teal-mid">Apply now</button>
+        </footer>
+      </article>
+
+      <article class="bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col justify-between gap-base">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md">On-site • Basra</span>
+            <span class="px-md py-xs rounded-full bg-success-tint text-success font-label text-label-md tabular-nums">19 days left</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface">Port Operations &amp; Fleet Coordinator</h2>
+          <p class="font-label text-label-lg text-deep-teal">Basra PortLink • Mixlat Verified</p>
+          <p class="font-headline text-body-md text-on-surface-muted">Coordinate cold-chain dispatch and customs clearance workflows at Umm Qasr.</p>
+        </div>
+        <footer class="pt-md border-t border-outline flex items-center justify-between">
+          <span class="font-label text-label-md text-on-surface-subtle tabular-nums">$1,400 – $1,900 / mo</span>
+          <button type="button" class="px-base py-sm rounded-md bg-deep-teal text-on-deep-teal font-label text-label-lg hover:bg-teal-mid">Apply now</button>
+        </footer>
+      </article>
+
+      <article class="bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col justify-between gap-base">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md">Remote • Sulaymaniyah</span>
+            <span class="px-md py-xs rounded-full bg-success-tint text-success font-label text-label-md tabular-nums">24 days left</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface">Telehealth Mobile Engineer (Flutter)</h2>
+          <p class="font-label text-label-lg text-deep-teal">ShifaCare Telemed • Mixlat Verified</p>
+          <p class="font-headline text-body-md text-on-surface-muted">Build low-bandwidth video consultation features for rural clinics.</p>
+        </div>
+        <footer class="pt-md border-t border-outline flex items-center justify-between">
+          <span class="font-label text-label-md text-on-surface-subtle tabular-nums">$2,000 – $2,700 / mo</span>
+          <button type="button" class="px-base py-sm rounded-md bg-deep-teal text-on-deep-teal font-label text-label-lg hover:bg-teal-mid">Apply now</button>
+        </footer>
+      </article>
+    </div>
+
+    <div id="panel-grants" role="tabpanel" aria-labelledby="tab-grants" class="opp-panel hidden grid grid-cols-1 md:grid-cols-2 gap-lg">
+      <article class="bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col justify-between gap-base">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md">Grant • Erbil</span>
+            <span class="px-md py-xs rounded-full bg-coral-tint text-coral-text font-label text-label-md tabular-nums">6 days left</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface">Kurdistan Climate Innovation Grant ($50,000)</h2>
+          <p class="font-headline text-body-md text-on-surface-muted">Equity-free funding for solar microgrid, water conservation, and agritech startups.</p>
+        </div>
+        <footer class="pt-md border-t border-outline flex items-center justify-between">
+          <span class="font-label text-label-md text-on-surface-subtle">Deadline: Dec 16, 2026</span>
+          <button type="button" class="px-base py-sm rounded-md bg-vibrant-coral text-on-vibrant-coral font-label text-label-lg">Apply for grant</button>
+        </footer>
+      </article>
+    </div>
+
+    <div id="panel-accelerators" role="tabpanel" aria-labelledby="tab-accelerators" class="opp-panel hidden grid grid-cols-1 md:grid-cols-2 gap-lg">
+      <article class="bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col justify-between gap-base">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md">Accelerator • Baghdad</span>
+            <span class="px-md py-xs rounded-full bg-warning-tint text-warning font-label text-label-md tabular-nums">12 days left</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface">Mesopotamia Seed Cohort IV</h2>
+          <p class="font-headline text-body-md text-on-surface-muted">12-week intensive mentorship with $25,000 SAFE investment and cloud credits.</p>
+        </div>
+        <footer class="pt-md border-t border-outline flex items-center justify-between">
+          <span class="font-label text-label-md text-on-surface-subtle">Deadline: Dec 22, 2026</span>
+          <button type="button" class="px-base py-sm rounded-md bg-deep-teal text-on-deep-teal font-label text-label-lg">Apply to cohort</button>
+        </footer>
+      </article>
+    </div>
+
+    <div id="panel-competitions" role="tabpanel" aria-labelledby="tab-competitions" class="opp-panel hidden grid grid-cols-1 md:grid-cols-2 gap-lg">
+      <article class="bg-surface rounded-lg p-lg shadow-[0_4px_20px_-2px_rgba(13,59,67,0.06)] flex flex-col justify-between gap-base">
+        <div class="flex flex-col gap-sm">
+          <div class="flex items-center justify-between gap-sm">
+            <span class="px-md py-xs rounded-full bg-teal-tint text-deep-teal font-label text-label-md">Competition • Nationwide</span>
+            <span class="px-md py-xs rounded-full bg-success-tint text-success font-label text-label-md tabular-nums">28 days left</span>
+          </div>
+          <h2 class="font-title text-title-lg text-on-surface">Iraq National Pitch Cup 2027</h2>
+          <p class="font-headline text-body-md text-on-surface-muted">$30,000 non-dilutive prize pool across Baghdad, Erbil, Basra, and Sulaymaniyah finals.</p>
+        </div>
+        <footer class="pt-md border-t border-outline flex items-center justify-between">
+          <span class="font-label text-label-md text-on-surface-subtle">Deadline: Jan 07, 2027</span>
+          <button type="button" class="px-base py-sm rounded-md bg-vibrant-coral text-on-vibrant-coral font-label text-label-lg">Submit pitch</button>
+        </footer>
+      </article>
+    </div>
+
+  </main>
+
+  <script>
+    function switchTab(name) {
+      document.querySelectorAll('.opp-tab').forEach(btn => {
+        const active = btn.id === 'tab-' + name;
+        btn.setAttribute('aria-selected', active);
+        btn.classList.toggle('bg-deep-teal', active);
+        btn.classList.toggle('text-on-deep-teal', active);
+        btn.classList.toggle('text-on-surface-muted', !active);
+      });
+      document.querySelectorAll('.opp-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== 'panel-' + name);
+      });
+    }
+  </script>
+
+
+</body></html>

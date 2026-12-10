@@ -1,0 +1,402 @@
+import "server-only";
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import path from "node:path";
+import { seedDatabase } from "./seed";
+
+/**
+ * Local development database (Node's built-in SQLite).
+ * The schema sticks to portable SQL so it can move to PostgreSQL (plan §7)
+ * by swapping this module for a Postgres client; callers only use the
+ * helpers in ./data.ts.
+ */
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const DB_FILE = process.env.MIXLAT_DB_FILE ?? path.join(DATA_DIR, "mixlat.db");
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  phone TEXT,
+  city TEXT,
+  headline TEXT,
+  bio TEXT,
+  locale TEXT NOT NULL DEFAULT 'en',
+  visibility TEXT NOT NULL DEFAULT 'members',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_roles (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL,
+  PRIMARY KEY (user_id, role)
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS consents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  granted_at TEXT NOT NULL,
+  revoked_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS startups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  name_en TEXT NOT NULL,
+  name_ar TEXT,
+  tagline_en TEXT NOT NULL,
+  tagline_ar TEXT,
+  about_en TEXT NOT NULL,
+  about_ar TEXT,
+  sector TEXT NOT NULL,
+  city TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  team_size TEXT NOT NULL,
+  business_model TEXT NOT NULL,
+  website TEXT,
+  founded_year INTEGER,
+  brand_color TEXT NOT NULL DEFAULT '#0D3B43',
+  registration_no TEXT,
+  affiliation TEXT,
+  verification TEXT NOT NULL DEFAULT 'self_reported',
+  verification_note TEXT,
+  featured INTEGER NOT NULL DEFAULT 0,
+  fundraising_status TEXT,
+  owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  is_sample INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  verified_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS startup_members (
+  startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  PRIMARY KEY (startup_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS startup_updates (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  title_en TEXT NOT NULL,
+  title_ar TEXT,
+  summary_en TEXT NOT NULL,
+  summary_ar TEXT,
+  type TEXT NOT NULL,
+  format TEXT NOT NULL,
+  city TEXT NOT NULL,
+  venue TEXT NOT NULL,
+  starts_at TEXT NOT NULL,
+  ends_at TEXT NOT NULL,
+  capacity INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'published',
+  agenda_json TEXT NOT NULL DEFAULT '[]',
+  speakers_json TEXT NOT NULL DEFAULT '[]',
+  organizer_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  is_sample INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS event_registrations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  ticket_code TEXT NOT NULL UNIQUE,
+  checked_in_at TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE (event_id, email)
+);
+
+CREATE TABLE IF NOT EXISTS opportunities (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title_en TEXT NOT NULL,
+  title_ar TEXT,
+  org_name TEXT NOT NULL,
+  category TEXT NOT NULL,
+  city TEXT NOT NULL,
+  stage TEXT NOT NULL DEFAULT 'any',
+  deadline TEXT NOT NULL,
+  apply_url TEXT NOT NULL,
+  description_en TEXT NOT NULL,
+  description_ar TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  startup_id INTEGER REFERENCES startups(id) ON DELETE SET NULL,
+  submitted_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  submitter_email TEXT,
+  is_sample INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS partner_inquiries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  org_name TEXT NOT NULL,
+  contact_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  kind TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS partners (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  name_en TEXT NOT NULL,
+  name_ar TEXT,
+  kind TEXT NOT NULL,
+  website TEXT,
+  description_en TEXT NOT NULL,
+  description_ar TEXT,
+  logo TEXT,
+  logo_consent INTEGER NOT NULL DEFAULT 0,
+  consent_ref TEXT,
+  consent_at TEXT,
+  status TEXT NOT NULL DEFAULT 'draft',
+  sort INTEGER NOT NULL DEFAULT 100,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS partner_intros (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  inquiry_id INTEGER NOT NULL REFERENCES partner_inquiries(id) ON DELETE CASCADE,
+  startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'proposed',
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  decided_at TEXT,
+  UNIQUE (inquiry_id, startup_id)
+);
+
+CREATE TABLE IF NOT EXISTS pages (
+  slug TEXT PRIMARY KEY,
+  title_en TEXT NOT NULL,
+  title_ar TEXT,
+  body_en TEXT NOT NULL,
+  body_ar TEXT,
+  is_draft INTEGER NOT NULL DEFAULT 1,
+  updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS media (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  file TEXT NOT NULL,
+  alt_en TEXT NOT NULL,
+  alt_ar TEXT,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  bytes INTEGER NOT NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS intro_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  requester_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  decided_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_id INTEGER,
+  action TEXT NOT NULL,
+  target_type TEXT NOT NULL,
+  target_id TEXT,
+  detail TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS form_drafts (
+  token TEXT PRIMARY KEY,
+  path TEXT NOT NULL,
+  data TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  topic TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS startup_invites (
+  token_hash TEXT PRIMARY KEY,
+  startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  expires_at TEXT NOT NULL,
+  used_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+-- Anonymous search log for the admin analytics (no user id, no IP).
+CREATE TABLE IF NOT EXISTS search_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  area TEXT NOT NULL,
+  q TEXT NOT NULL,
+  results INTEGER NOT NULL,
+  lang TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_search_log_time ON search_log (created_at);
+
+-- Every outgoing email. Bodies are kept only when no provider is configured (local dev), never in production.
+CREATE TABLE IF NOT EXISTS outbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_email TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  body TEXT,
+  kind TEXT NOT NULL,
+  status TEXT NOT NULL,
+  error TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS email_verifications (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS magic_links (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  used_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS announcements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title_en TEXT NOT NULL,
+  title_ar TEXT,
+  body_en TEXT NOT NULL,
+  body_ar TEXT,
+  link TEXT,
+  show_banner INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'draft',
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  published_at TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS opportunity_applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  opportunity_id INTEGER NOT NULL REFERENCES opportunities(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  link TEXT,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'new',
+  created_at TEXT NOT NULL,
+  UNIQUE (opportunity_id, email)
+);
+
+CREATE INDEX IF NOT EXISTS idx_startups_filters ON startups (verification, sector, city, stage);
+CREATE INDEX IF NOT EXISTS idx_opps_status ON opportunities (status, category, deadline);
+CREATE INDEX IF NOT EXISTS idx_events_start ON events (status, starts_at);
+`;
+
+type GlobalWithDb = typeof globalThis & { __mixlatDb?: DatabaseSync };
+
+export function db(): DatabaseSync {
+  const g = globalThis as GlobalWithDb;
+  if (g.__mixlatDb) return g.__mixlatDb;
+
+  fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
+  const conn = new DatabaseSync(DB_FILE);
+  conn.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  conn.exec(SCHEMA);
+  migrate(conn);
+
+  const row = conn.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number };
+  if (row.n === 0) seedDatabase(conn);
+
+  g.__mixlatDb = conn;
+  return conn;
+}
+
+export const nowIso = () => new Date().toISOString();
+
+/** Run several statements atomically. */
+export function tx<T>(fn: () => T): T {
+  const conn = db();
+  conn.exec("BEGIN");
+  try {
+    const out = fn();
+    conn.exec("COMMIT");
+    return out;
+  } catch (err) {
+    conn.exec("ROLLBACK");
+    throw err;
+  }
+}
+
+/** Additive column changes for databases created before the column existed. */
+function migrate(conn: DatabaseSync) {
+  const has = (table: string, col: string) =>
+    (conn.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((r) => r.name === col);
+  if (!has("sessions", "user_agent")) conn.exec("ALTER TABLE sessions ADD COLUMN user_agent TEXT");
+  if (!has("event_registrations", "remind")) conn.exec("ALTER TABLE event_registrations ADD COLUMN remind INTEGER NOT NULL DEFAULT 0");
+  if (!has("event_registrations", "lang")) conn.exec("ALTER TABLE event_registrations ADD COLUMN lang TEXT");
+  if (!has("event_registrations", "reminded_at")) conn.exec("ALTER TABLE event_registrations ADD COLUMN reminded_at TEXT");
+  if (!has("opportunities", "apply_mode")) conn.exec("ALTER TABLE opportunities ADD COLUMN apply_mode TEXT NOT NULL DEFAULT 'external'");
+  if (!has("startups", "deck_file")) conn.exec("ALTER TABLE startups ADD COLUMN deck_file TEXT");
+  if (!has("startups", "deck_visibility")) conn.exec("ALTER TABLE startups ADD COLUMN deck_visibility TEXT NOT NULL DEFAULT 'investors'");
+  if (!has("startups", "logo")) conn.exec("ALTER TABLE startups ADD COLUMN logo TEXT");
+  if (!has("users", "founder_verification")) conn.exec("ALTER TABLE users ADD COLUMN founder_verification TEXT NOT NULL DEFAULT 'none'");
+  if (!has("users", "founder_evidence")) conn.exec("ALTER TABLE users ADD COLUMN founder_evidence TEXT");
+  if (!has("users", "founder_note")) conn.exec("ALTER TABLE users ADD COLUMN founder_note TEXT");
+  if (!has("announcements", "image_id")) conn.exec("ALTER TABLE announcements ADD COLUMN image_id INTEGER REFERENCES media(id) ON DELETE SET NULL");
+  if (!has("events", "review_note")) conn.exec("ALTER TABLE events ADD COLUMN review_note TEXT");
+  if (!has("users", "email_verified_at")) {
+    conn.exec("ALTER TABLE users ADD COLUMN email_verified_at TEXT");
+    // Accounts that existed before email checks were added are treated as confirmed.
+    conn.exec("UPDATE users SET email_verified_at = created_at");
+  }
+}

@@ -1,0 +1,84 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/**
+ * Page-wide motion, modelled on tolans.com: sections rise in as they scroll into view and the
+ * header gains its hairline once the page moves. Content is visible without JS, and with
+ * prefers-reduced-motion nothing moves (WCAG 2.3.3, technique C39).
+ */
+export function MotionRoot() {
+  useEffect(() => {
+    const root = document.documentElement;
+    (window as unknown as { __motionReady?: boolean }).__motionReady = true;
+
+    const onScroll = () => root.classList.toggle("scrolled", window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    if (!root.classList.contains("motion")) return () => window.removeEventListener("scroll", onScroll);
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("is-in");
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+    );
+    const watch = () => document.querySelectorAll("[data-reveal]:not(.is-in)").forEach((el) => io.observe(el));
+    watch();
+    // Client-side navigation swaps <main>; pick up the new sections.
+    const mo = new MutationObserver(watch);
+    mo.observe(document.getElementById("main") ?? document.body, { childList: true, subtree: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      io.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+  return null;
+}
+
+/** Runs before first paint: opt in to reveal styles, with a safety net if the JS bundle never loads. */
+export const motionBootScript = `(function(){var d=document.documentElement;if(!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('motion');setTimeout(function(){if(!window.__motionReady)d.classList.remove('motion')},4000)})();`;
+
+/** Stat number that counts up once when it scrolls into view; screen readers get the final value only. */
+export function CountUp({ value, locale }: { value: number; locale: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [shown, setShown] = useState(value);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || reduced() || value < 2) return;
+    let raf = 0;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        io.disconnect();
+        const start = performance.now();
+        const tick = (now: number) => {
+          const p = Math.min(1, (now - start) / 900);
+          setShown(Math.round(value * (1 - (1 - p) ** 3))); // ease-out cubic, same curve as the CSS
+          if (p < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [value]);
+  const fmt = new Intl.NumberFormat(locale);
+  return (
+    <>
+      <span ref={ref} aria-hidden>{fmt.format(shown)}</span>
+      <span className="sr-only">{fmt.format(value)}</span>
+    </>
+  );
+}

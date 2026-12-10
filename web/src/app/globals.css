@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Visual language modelled on tolans.com (warm cream, near-black ink, one warm orange accent,
+ * airy grotesk type, 16px cards, pill buttons, hairline dividers). Token names are kept from the earlier
+ * Stitch system so components did not need renaming: "deep-teal" now means ink, "teal-tint" the deeper cream.
+ * Contrast is checked against WCAG AA (body text >= 4.5:1, input borders >= 3:1).
+ */
+@theme {
+  --color-vibrant-coral: #ff5a1f;
+  --color-on-vibrant-coral: #131313;
+  --color-coral-tint: #fde4d6;
+  --color-coral-text: #a83a0c;
+  --color-coral-border: #f7b596;
+  --color-deep-teal: #131313;
+  --color-on-deep-teal: #f4f2e7;
+  --color-teal-tint: #edece2;
+  --color-teal-mid: #474744;
+  --color-cream: #f4f2e7;
+  --color-panel: #edece2;
+  --color-surface: #faf8f3;
+  --color-surface-subtle: #f1f0e8;
+  --color-on-surface: #131313;
+  --color-on-surface-muted: #474744;
+  --color-on-surface-subtle: #66655e;
+  --color-outline: #e3e1d6;
+  --color-outline-strong: #8e8b80;
+  --color-success: #1f5132;
+  --color-success-tint: #e2ecda;
+  --color-warning: #6f430b;
+  --color-warning-tint: #f6e9c8;
+  --color-error: #8a1a1a;
+  --color-error-tint: #f8e0d9;
+
+  --radius-sm: 10px;
+  --radius: 12px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-base: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-3xl: 64px;
+  --spacing-4xl: 96px;
+
+  --font-headline: var(--font-latin), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-latin), var(--font-plex-arabic), ui-sans-serif, system-ui, sans-serif;
+
+  /* Light, large headings with slight negative tracking; body 16px. */
+  --text-display-lg: 56px;
+  --text-display-lg--line-height: 60px;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-display-lg--font-weight: 400;
+  --text-headline-lg: 40px;
+  --text-headline-lg--line-height: 46px;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 400;
+  --text-headline-md: 28px;
+  --text-headline-md--line-height: 34px;
+  --text-headline-md--letter-spacing: -0.02em;
+  --text-headline-md--font-weight: 400;
+  --text-title-lg: 22px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--letter-spacing: -0.01em;
+  --text-title-lg--font-weight: 500;
+  --text-title-md: 18px;
+  --text-title-md--line-height: 24px;
+  --text-title-md--font-weight: 500;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 24px;
+  --text-label-lg: 15px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 500;
+  --text-label-md: 13px;
+  --text-label-md--line-height: 18px;
+  --text-label-md--font-weight: 500;
+
+  /* Flat surfaces: no resting shadow, a soft lift on hover only. */
+  --shadow-card: 0 0 #0000;
+  --shadow-card-hover: 0 12px 28px -16px rgba(19, 19, 19, 0.22);
+}
+
+/* Arabic: Plex Arabic first, no negative tracking, taller lines (Stitch ar-* scale). */
+:root:lang(ar) {
+  --font-headline: var(--font-plex-arabic), var(--font-latin), ui-sans-serif, sans-serif;
+  --font-body: var(--font-plex-arabic), var(--font-latin), ui-sans-serif, sans-serif;
+  /* Arabic: no negative tracking, a little more weight on light headings, larger body and taller lines
+     (Arabic reads smaller than Latin at the same size; W3C alreq, WCAG 1.4.12). */
+  --text-display-lg: 52px;
+  --text-display-lg--line-height: 68px;
+  --text-display-lg--letter-spacing: 0;
+  --text-display-lg--font-weight: 500;
+  --text-headline-lg--line-height: 56px;
+  --text-headline-lg--letter-spacing: 0;
+  --text-headline-lg--font-weight: 500;
+  --text-headline-md--line-height: 42px;
+  --text-headline-md--letter-spacing: 0;
+  --text-headline-md--font-weight: 500;
+  --text-title-lg--line-height: 34px;
+  --text-title-lg--letter-spacing: 0;
+  --text-body-lg: 19px;
+  --text-body-lg--line-height: 32px;
+  --text-body-md: 17px;
+  --text-body-md--line-height: 28px;
+  --text-label-lg: 16px;
+  --text-label-lg--line-height: 24px;
+  --text-label-md: 14px;
+  --text-label-md--line-height: 22px;
+}
+
+html {
+  background: var(--color-cream);
+  color: var(--color-on-surface);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  min-height: 100dvh;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-coral-text); /* 5.7:1 on cream (WCAG 1.4.11 needs 3:1) */
+  outline-offset: 2px;
+}
+
+/* <main> only receives focus as a landing point (skip link, closed banner); no ring around the whole page. */
+main[tabindex="-1"]:focus {
+  outline: none;
+}
+
+@utility card {
+  @apply rounded-lg border border-outline bg-surface p-lg;
+}
+@utility card-link {
+  @apply rounded-lg border border-outline bg-surface p-lg transition-[translate,border-color,box-shadow] duration-250 ease-[var(--ease-out)] hover:-translate-y-1 hover:border-outline-strong/40 hover:shadow-card-hover;
+}
+/* Deeper-cream block for callouts (the "We're hiring" style card). */
+@utility panel {
+  @apply rounded-lg bg-panel p-lg text-on-surface;
+}
+@utility btn {
+  @apply inline-flex min-h-11 shrink-0 items-center justify-center gap-sm whitespace-nowrap rounded-full px-lg py-sm font-headline text-label-lg transition-[color,background-color,border-color,transform] duration-250 ease-[var(--ease-out)] active:scale-[0.97] disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-deep-teal text-cream hover:bg-teal-mid;
+}
+@utility btn-teal {
+  @apply btn border border-outline bg-white text-on-surface hover:border-outline-strong hover:bg-surface;
+}
+@utility btn-ghost {
+  @apply btn border border-outline-strong/50 bg-transparent text-on-surface hover:bg-panel;
+}
+@utility chip {
+  @apply inline-flex items-center gap-xs rounded-full border border-outline bg-surface-subtle px-md py-xs font-headline text-label-md text-on-surface-muted;
+}
+@utility field {
+  @apply min-h-11 w-full rounded-md border border-outline-strong bg-white px-md py-sm text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-on-surface;
+}
+@utility label {
+  @apply mb-xs block font-headline text-label-lg text-on-surface;
+}
+@utility section-title {
+  @apply font-headline text-headline-md text-on-surface;
+}
+@utility container-page {
+  @apply mx-auto w-full max-w-7xl px-base sm:px-lg;
+}
+/* Big bold wordmark, the signature of the reference site. */
+@utility wordmark {
+  @apply font-headline font-bold leading-[0.9] tracking-[-0.05em] text-on-surface;
+  font-size: clamp(64px, 16vw, 220px);
+}
+/* Arabic letters join, so never squeeze them; give the taller script more line height. */
+:lang(ar) .wordmark {
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+
+/* ---- Motion (modelled on tolans.com: ease-out cubic, short fades, gentle idle float) ---- */
+:root { --ease-out: cubic-bezier(0.215, 0.61, 0.355, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Reveal uses transform; hover lifts use translate, so the two never fight. */
+  html.motion [data-reveal]:not([data-reveal="stagger"]),
+  html.motion [data-reveal="stagger"] > * {
+    transition: opacity 500ms var(--ease-out) var(--d, 0ms), transform 500ms var(--ease-out) var(--d, 0ms),
+      translate 250ms var(--ease-out), border-color 250ms var(--ease-out), box-shadow 250ms var(--ease-out);
+  }
+  html.motion [data-reveal]:not([data-reveal="stagger"]):not(.is-in),
+  html.motion [data-reveal="stagger"]:not(.is-in) > * { opacity: 0; transform: translateY(24px); }
+  html.motion [data-reveal="stagger"] > :nth-child(2) { --d: 80ms; }
+  html.motion [data-reveal="stagger"] > :nth-child(3) { --d: 160ms; }
+  html.motion [data-reveal="stagger"] > :nth-child(4) { --d: 240ms; }
+  .float-slow { animation: mx-float 8s ease-in-out infinite; }
+  .float-fast { animation: mx-float 6s ease-in-out -2s infinite reverse; }
+  .wordmark-in { animation: mx-rise 700ms var(--ease-out) both; }
+}
+@keyframes mx-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -16px; } }
+@keyframes mx-rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
