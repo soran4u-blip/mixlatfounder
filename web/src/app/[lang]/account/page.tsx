@@ -37,7 +37,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const fv = db().prepare("SELECT founder_verification AS status, founder_evidence AS evidence, founder_note AS note FROM users WHERE id = ?")
     .get(user.id) as { status: string; evidence: string | null; note: string | null };
   const isFounder = hasRole(user, "founder") || !!db().prepare("SELECT 1 FROM startups WHERE owner_id = ?").get(user.id);
-  const hasPartnerWorkspace = !!db().prepare("SELECT 1 FROM partner_members pm JOIN partners p ON p.id = pm.partner_id WHERE pm.user_id = ? AND p.status = 'published' AND p.logo_consent = 1").get(user.id);
+  const hasPartnerWorkspace = user.roles.includes("partner") && !!db().prepare("SELECT 1 FROM partner_members pm JOIN partners p ON p.id = pm.partner_id WHERE pm.user_id = ? AND p.status = 'published' AND p.logo_consent = 1").get(user.id);
   const current = await currentSessionHash();
   const sessions = db()
     .prepare("SELECT token_hash, created_at, user_agent FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC")
