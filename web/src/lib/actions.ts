@@ -664,6 +664,47 @@ async function requireStartupOwner(lang: Locale, startupId: number) {
   return { user, s };
 }
 
+export async function publishStartupUpdateAction(form: FormData) {
+  const lang = langOf(form);
+  const startupId = Number(form.get("startup_id"));
+  const path = `/${lang}/account/startups/${startupId}`;
+  const { user, s } = await requireStartupOwner(lang, startupId);
+  await guarded(form, path, () => {
+    const body = str(form, "body", 1000);
+    if (body.length < 12) throw new FormError("missing");
+    db().prepare("INSERT INTO startup_updates (startup_id, body, created_at) VALUES (?, ?, ?)").run(startupId, body, nowIso());
+  });
+  audit(user.id, "startup.update.publish", "startup", startupId);
+  if (s) revalidatePath(`/${lang}/startups/${s.slug}`);
+  revalidatePath(`/${lang}/account/founder`);
+  back(path, { update: "published" });
+}
+
+export async function deleteStartupUpdateAction(form: FormData) {
+  const lang = langOf(form);
+  const startupId = Number(form.get("startup_id"));
+  const updateId = Number(form.get("update_id"));
+  const path = `/${lang}/account/startups/${startupId}`;
+  const { user, s } = await requireStartupOwner(lang, startupId);
+  const result = db().prepare("DELETE FROM startup_updates WHERE id = ? AND startup_id = ?").run(updateId, startupId);
+  if (Number(result.changes) > 0) audit(user.id, "startup.update.delete", "startup", startupId, String(updateId));
+  if (s) revalidatePath(`/${lang}/startups/${s.slug}`);
+  revalidatePath(`/${lang}/account/founder`);
+  back(path, { update: "deleted" });
+}
+
+export async function revokeInviteAction(form: FormData) {
+  const lang = langOf(form);
+  const startupId = Number(form.get("startup_id"));
+  const tokenHash = str(form, "token_hash", 128);
+  const path = `/${lang}/account/startups/${startupId}`;
+  const { user, s } = await requireStartupOwner(lang, startupId);
+  const result = db().prepare("DELETE FROM startup_invites WHERE token_hash = ? AND startup_id = ? AND used_at IS NULL").run(tokenHash, startupId);
+  if (Number(result.changes) > 0) audit(user.id, "team.invite.revoke", "startup", startupId);
+  if (s) revalidatePath(`/${lang}/startups/${s.slug}`);
+  back(path, { team: "1" });
+}
+
 export async function createInviteAction(form: FormData) {
   const lang = langOf(form);
   const startupId = Number(form.get("startup_id"));
