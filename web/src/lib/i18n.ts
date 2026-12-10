@@ -104,7 +104,7 @@ const en = {
     discoverCommunity: "Explore the community", account: "Account settings",
   },
   partnerWorkspace: {
-    title: "Partner workspace", intro: "Manage your organisation's Mixlat presence and submit opportunities for community review.",
+    title: "Partner workspace", intro: "Review your organisation's public profile and submit opportunities for community review.",
     accessNote: "This workspace is available only to organisation members explicitly assigned by a Mixlat administrator.",
     account: "Account", publicProfile: "View public profile", total: "Submitted", pending: "Under review", published: "Published",
     opportunityHistory: "Your opportunities", noOpportunities: "No opportunities submitted by this organisation yet.",
@@ -369,7 +369,7 @@ const ar: Dictionary = {
     discoverCommunity: "استكشف المجتمع", account: "إعدادات الحساب",
   },
   partnerWorkspace: {
-    title: "مساحة الشريك", intro: "أدر حضور مؤسستك على ميكسلات وقدّم الفرص لمراجعتها قبل نشرها للمجتمع.",
+    title: "مساحة الشريك", intro: "راجع الملف العام لمؤسستك وقدّم الفرص لمراجعتها قبل نشرها للمجتمع.",
     accessNote: "هذه المساحة متاحة فقط لأعضاء المؤسسة الذين يعيّنهم مسؤول في ميكسلات.",
     account: "الحساب", publicProfile: "عرض الملف العام", total: "إجمالي المقدّم", pending: "قيد المراجعة", published: "منشور",
     opportunityHistory: "فرص مؤسستك", noOpportunities: "لم تقدّم هذه المؤسسة أي فرص بعد.",
