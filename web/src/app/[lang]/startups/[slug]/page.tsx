@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowDown, CalendarClock, ExternalLink, FileText, Globe, MapPin, Users } from "lucide-react";
+import { ArrowUpRight, CalendarClock, ExternalLink, FileText, Globe, MapPin, Users } from "lucide-react";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { canViewPerson, getStartup, startupRoles, startupTeam, startupUpdates } from "@/lib/data";
 import { getCurrentUser, hasRole } from "@/lib/auth";
@@ -71,7 +71,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
                 <VerificationBadge status={s.verification} lang={lang} />
                 <SampleTag show={s.is_sample} lang={lang} />
               </div>
-              <h1 className="break-words font-headline text-headline-lg text-on-surface sm:text-display-md">{companyName}</h1>
+              <h1 className="break-words font-headline text-headline-lg text-on-surface sm:text-display-lg">{companyName}</h1>
               <p className="mt-xs max-w-2xl text-body-lg leading-relaxed text-on-surface-muted">{pick(s, "tagline", lang)}</p>
               <div className="mt-base flex flex-wrap gap-sm">
                 <span className="chip"><MapPin className="size-3.5" aria-hidden />{label(CITIES, s.city, lang)}</span>
@@ -203,7 +203,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
                   <input type="hidden" name="startup_id" value={s.id} />
                   <label htmlFor="message" className="font-headline text-label-lg">{t.startups.introMessage}</label>
                   <textarea id="message" name="message" defaultValue={d.message} required rows={4} maxLength={600} className="field bg-surface" />
-                  <button className="btn-primary w-full">{t.startups.requestIntro}<ArrowDown className="size-4" aria-hidden /></button>
+                  <button className="btn-primary w-full">{t.startups.requestIntro}<ArrowUpRight className="size-4" aria-hidden /></button>
                 </form>
               ) : (
                 <Link href={`/${lang}/login?next=/${lang}/startups/${s.slug}`} className="btn-primary mt-base w-full">{t.common.loginRequired}</Link>
