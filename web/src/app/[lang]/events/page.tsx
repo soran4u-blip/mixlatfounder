@@ -5,8 +5,7 @@ import { ArrowUpRight, CalendarDays, MapPin } from "lucide-react";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { pastEvents, upcomingEvents } from "@/lib/data";
 import { CITIES, EVENT_FORMATS, EVENT_TYPES, label } from "@/lib/taxonomy";
-import { EmptyState, EventCard, PageHeader, SampleTag } from "@/components/ui";
-import { DateBlock } from "@/components/ui";
+import { DateBlock, EmptyState, EventCard, PageHeader, SampleTag } from "@/components/ui";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/events">): Promise<Metadata> {
   const { lang } = await params;
@@ -29,7 +28,7 @@ export default async function EventsPage({ params }: PageProps<"/[lang]/events">
       <section aria-labelledby="upcoming-heading">
         <div className="mb-base flex flex-wrap items-end justify-between gap-sm">
           <div>
-            <p className="mb-xs font-headline text-label-sm font-semibold uppercase tracking-[.16em] text-coral-text">{lang === "ar" ? "اكتشف والتقِ" : "Discover & connect"}</p>
+            <p className="mb-xs font-headline text-label-md font-semibold uppercase tracking-[.16em] text-coral-text">{lang === "ar" ? "اكتشف والتقِ" : "Discover & connect"}</p>
             <h2 id="upcoming-heading" className="section-title">{t.events.upcoming}</h2>
           </div>
           <span className="rounded-full border border-outline bg-surface px-md py-xs text-label-md tabular-nums text-on-surface-muted">
@@ -82,7 +81,7 @@ export default async function EventsPage({ params }: PageProps<"/[lang]/events">
         <section aria-labelledby="past-heading" className="mt-3xl border-t border-outline pt-2xl">
           <div className="mb-base flex items-end justify-between gap-sm">
             <div>
-              <p className="mb-xs font-headline text-label-sm font-semibold uppercase tracking-[.16em] text-on-surface-subtle">{lang === "ar" ? "من أرشيفنا" : "From the archive"}</p>
+              <p className="mb-xs font-headline text-label-md font-semibold uppercase tracking-[.16em] text-on-surface-subtle">{lang === "ar" ? "من أرشيفنا" : "From the archive"}</p>
               <h2 id="past-heading" className="section-title">{t.events.past}</h2>
             </div>
             <span className="text-label-md tabular-nums text-on-surface-subtle">{past.length}</span>
