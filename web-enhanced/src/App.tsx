@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
 import { EcosystemProvider, useEcosystem } from "./context/EcosystemContext";
 import { SiteFooter, SiteHeader } from "./components/SiteChrome";
@@ -15,6 +15,7 @@ import {
   PartnersView,
   WorkspaceView,
 } from "./components/EventsOppsPartnersWorkspaceViews";
+import { ProgramsView } from "./components/ProgramsView";
 import {
   EventDetailModal,
   OpportunityDetailModal,
@@ -25,13 +26,33 @@ import { TOLAN_EASE } from "./components/TolansMotion";
 import type { EventItem, Opportunity, Startup } from "./types/mixlat";
 
 function MixlatShell() {
-  const { activeTab } = useEcosystem();
+  const { activeTab, startups, events, opportunities } = useEcosystem();
   const reduced = useReducedMotion();
 
   const [selectedStartup, setSelectedStartup] = useState<Startup | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [selectedOpp, setSelectedOpp] = useState<Opportunity | null>(null);
   const [submitOppOpen, setSubmitOppOpen] = useState(false);
+
+  // Support deep-link URLs like ?startup=tigris-pay or ?event=connect-baghdad-jan
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sSlug = params.get("startup");
+    const eSlug = params.get("event");
+    const oId = params.get("opp");
+    if (sSlug) {
+      const found = startups.find((s) => s.slug === sSlug);
+      if (found) setSelectedStartup(found);
+    }
+    if (eSlug) {
+      const found = events.find((e) => e.slug === eSlug);
+      if (found) setSelectedEvent(found);
+    }
+    if (oId) {
+      const found = opportunities.find((o) => o.id === oId);
+      if (found) setSelectedOpp(found);
+    }
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col bg-cream text-ink">
@@ -72,6 +93,7 @@ function MixlatShell() {
                 onOpenSubmitModal={() => setSubmitOppOpen(true)}
               />
             )}
+            {activeTab === "programs" && <ProgramsView />}
             {activeTab === "partners" && <PartnersView />}
             {activeTab === "about" && <AboutView />}
             {activeTab === "workspace" && <WorkspaceView />}

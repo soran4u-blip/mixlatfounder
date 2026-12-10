@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { motion } from "motion/react";
-import { CheckCircle2, Plus, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Download, Mail, MessageSquare, Plus, QrCode, ShieldCheck } from "lucide-react";
 import { useEcosystem } from "../context/EcosystemContext";
 import { getDict } from "../data/i18n";
 import {
+  BUSINESS_MODELS,
   CITIES,
   EVENT_FORMATS,
   EVENT_TYPES,
@@ -13,11 +14,10 @@ import {
   SECTORS,
   STAGES,
   TEAM_SIZES,
-  BUSINESS_MODELS,
   txLabel,
 } from "../data/taxonomy";
 import type { EventItem, Opportunity } from "../types/mixlat";
-import { daysUntilDeadline } from "../utils/format";
+import { daysUntilDeadline, downloadTextFile } from "../utils/format";
 import { EventCard, OpportunityCard } from "./EcosystemCards";
 import { QrMatrix } from "./QrPass";
 import { TOLAN_EASE, TolanReveal } from "./TolansMotion";
@@ -407,15 +407,21 @@ export function WorkspaceView() {
     startups,
     events,
     opportunities,
+    mentors,
     tickets,
     intros,
+    mentorshipRequests,
     inquiries,
+    outbox,
     auditLog,
     submitStartup,
     verifyStartup,
     publishOpportunity,
     decideIntroRequest,
+    updateMentorshipStatus,
     checkInTicket,
+    checkInByCode,
+    clearSampleLabels,
   } = useEcosystem();
   const t = getDict(lang);
 
@@ -434,6 +440,10 @@ export function WorkspaceView() {
   const [website, setWebsite] = useState("");
   const [founderName, setFounderName] = useState("");
   const [startupSaved, setStartupSaved] = useState(false);
+
+  // Door QR Check-In state
+  const [doorCode, setDoorCode] = useState("");
+  const [doorResult, setDoorResult] = useState<"ok" | "duplicate" | "missing" | null>(null);
 
   const handleStartupSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -461,10 +471,51 @@ export function WorkspaceView() {
     setWebsite("");
   };
 
+  const handleDoorCheckIn = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!doorCode.trim()) return;
+    const result = checkInByCode(doorCode);
+    setDoorResult(result);
+    if (result === "ok") setDoorCode("");
+  };
+
+  const handleExportAttendeesCsv = () => {
+    const rows = [
+      ["ticket_code", "event_id", "attendee_name", "attendee_email", "checked_in", "created_at"],
+      ...tickets.map((tk) => [
+        tk.code,
+        tk.eventId,
+        tk.attendeeName,
+        tk.attendeeEmail,
+        tk.checkedIn ? "yes" : "no",
+        tk.createdAt,
+      ]),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    downloadTextFile("mixlat-attendees.csv", csv, "text/csv;charset=utf-8");
+  };
+
+  const handleExportMyDataJson = () => {
+    const payload = JSON.stringify(
+      {
+        exportedAt: new Date().toISOString(),
+        tickets,
+        intros,
+        mentorshipRequests,
+      },
+      null,
+      2
+    );
+    downloadTextFile("mixlat-my-data.json", payload, "application/json;charset=utf-8");
+  };
+
   const tabs = [
     { key: "submit" as const, label: t.workspace.tabs.submitStartup },
     { key: "tickets" as const, label: `${t.workspace.tabs.tickets} (${tickets.length})` },
-    { key: "intros" as const, label: `${t.workspace.tabs.intros} (${intros.length})` },
+    {
+      key: "intros" as const,
+      label: `${t.workspace.tabs.intros} (${intros.length + mentorshipRequests.length})`,
+    },
     { key: "admin" as const, label: t.workspace.tabs.admin },
   ];
 
@@ -473,11 +524,21 @@ export function WorkspaceView() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-12 sm:px-8">
-      <div className="max-w-2xl">
-        <h1 className="text-4xl font-normal tracking-tight text-ink sm:text-5xl [text-wrap:balance]">
-          {t.workspace.title}
-        </h1>
-        <p className="mt-3 text-base text-ink-muted">{t.workspace.intro}</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="text-4xl font-normal tracking-tight text-ink sm:text-5xl [text-wrap:balance]">
+            {t.workspace.title}
+          </h1>
+          <p className="mt-3 text-base text-ink-muted">{t.workspace.intro}</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleExportMyDataJson}
+          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-outline-strong/60 bg-surface px-4 text-xs font-semibold text-ink hover:border-ink whitespace-nowrap"
+        >
+          <Download className="size-3.5" aria-hidden="true" />
+          {t.workspace.exportJson}
+        </button>
       </div>
 
       <div className="mt-8 flex flex-wrap gap-1 rounded-2xl border border-outline bg-surface p-1.5 w-fit">
@@ -674,60 +735,164 @@ export function WorkspaceView() {
       )}
 
       {tab === "intros" && (
-        <div className="mt-8 space-y-4">
-          {intros.map((item) => {
-            const st = startups.find((s) => s.id === item.startupId);
-            return (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-outline bg-surface p-6 sm:flex-row sm:items-center"
-              >
-                <div className="max-w-xl">
-                  <p className="text-xs font-semibold text-coral-text">
-                    {st ? (lang === "ar" ? st.nameAr : st.nameEn) : item.startupId} · {item.createdAt}
-                  </p>
-                  <p className="mt-1 text-base font-semibold text-ink">
-                    {item.requesterName} — {item.requesterOrg}
-                  </p>
-                  <p className="mt-1 text-sm text-ink-muted">{item.note}</p>
-                  {item.status === "accepted" && (
-                    <p className="mt-2 text-xs font-semibold text-success">
-                      Contact shared: {item.requesterEmail}
+        <div className="mt-8 space-y-6">
+          <div className="space-y-4">
+            {intros.map((item) => {
+              const st = startups.find((s) => s.id === item.startupId);
+              return (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between gap-4 rounded-2xl border border-outline bg-surface p-6 sm:flex-row sm:items-center"
+                >
+                  <div className="max-w-xl">
+                    <p className="text-xs font-semibold text-coral-text">
+                      {st ? (lang === "ar" ? st.nameAr : st.nameEn) : item.startupId} ·{" "}
+                      {item.createdAt}
                     </p>
-                  )}
+                    <p className="mt-1 text-base font-semibold text-ink">
+                      {item.requesterName} — {item.requesterOrg}
+                    </p>
+                    <p className="mt-1 text-sm text-ink-muted">{item.note}</p>
+                    {item.status === "accepted" && (
+                      <p className="mt-2 text-xs font-semibold text-success">
+                        Contact shared: {item.requesterEmail}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {item.status === "pending_founder" ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => decideIntroRequest(item.id, "accepted")}
+                          className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-cream hover:bg-ink-muted"
+                        >
+                          {t.workspace.accept}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => decideIntroRequest(item.id, "declined")}
+                          className="rounded-full border border-outline-strong px-4 py-2 text-xs font-semibold text-ink"
+                        >
+                          {t.workspace.decline}
+                        </button>
+                      </>
+                    ) : (
+                      <span className="text-xs font-semibold text-ink-subtle uppercase">
+                        {item.status}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {item.status === "pending_founder" ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => decideIntroRequest(item.id, "accepted")}
-                        className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-cream hover:bg-ink-muted"
-                      >
-                        {t.workspace.accept}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => decideIntroRequest(item.id, "declined")}
-                        className="rounded-full border border-outline-strong px-4 py-2 text-xs font-semibold text-ink"
-                      >
-                        {t.workspace.decline}
-                      </button>
-                    </>
-                  ) : (
-                    <span className="text-xs font-semibold text-ink-subtle uppercase">
-                      {item.status}
-                    </span>
-                  )}
-                </div>
+              );
+            })}
+          </div>
+
+          {mentorshipRequests.length > 0 && (
+            <div className="rounded-2xl border border-outline bg-surface p-6">
+              <h2 className="text-lg font-semibold text-ink">
+                Mentorship Sessions ({mentorshipRequests.length})
+              </h2>
+              <div className="mt-4 space-y-3">
+                {mentorshipRequests.map((req) => {
+                  const mentor = mentors.find((m) => m.id === req.mentorId);
+                  return (
+                    <div
+                      key={req.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline p-4 text-sm"
+                    >
+                      <div>
+                        <p className="font-semibold text-ink">
+                          {mentor ? (lang === "ar" ? mentor.nameAr : mentor.nameEn) : req.mentorId}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          {req.founderName} ({req.startupName}) · {req.topic}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {req.status === "active" ? (
+                          <button
+                            type="button"
+                            onClick={() => updateMentorshipStatus(req.id, "completed")}
+                            className="rounded-full border border-ink px-3.5 py-1 text-xs font-semibold text-ink hover:bg-ink hover:text-cream"
+                          >
+                            Mark Completed
+                          </button>
+                        ) : (
+                          <span className="text-xs font-semibold text-success uppercase">
+                            {req.status}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          )}
         </div>
       )}
 
       {tab === "admin" && (
         <div className="mt-8 space-y-8">
+          {/* Door QR Check-In Console */}
+          <div className="rounded-3xl border border-outline bg-panel p-6">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2.5">
+                <QrCode className="size-5 text-coral-text" aria-hidden="true" />
+                <h2 className="text-lg font-semibold text-ink">{t.workspace.doorCheckTitle}</h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportAttendeesCsv}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-outline-strong bg-surface px-4 py-1.5 text-xs font-semibold text-ink hover:border-ink"
+                >
+                  <Download className="size-3.5" aria-hidden="true" />
+                  {t.workspace.exportCsv}
+                </button>
+                <button
+                  type="button"
+                  onClick={clearSampleLabels}
+                  className="rounded-full border border-outline-strong bg-surface px-4 py-1.5 text-xs font-semibold text-ink hover:border-ink"
+                >
+                  {t.workspace.clearSamples}
+                </button>
+              </div>
+            </div>
+
+            <form onSubmit={handleDoorCheckIn} className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <input
+                value={doorCode}
+                onChange={(e) => setDoorCode(e.target.value)}
+                placeholder={t.workspace.doorPlaceholder}
+                className="h-11 flex-1 rounded-xl border border-outline-strong/60 bg-surface px-4 font-mono text-sm text-ink"
+              />
+              <button
+                type="submit"
+                className="h-11 rounded-full bg-ink px-6 text-sm font-semibold text-cream hover:bg-ink-muted"
+              >
+                {t.workspace.checkIn}
+              </button>
+            </form>
+
+            {doorResult && (
+              <div
+                className={`mt-3 rounded-xl px-4 py-2.5 text-sm font-medium ${
+                  doorResult === "ok"
+                    ? "bg-success-tint text-success"
+                    : "bg-warning-tint text-warning"
+                }`}
+              >
+                {doorResult === "ok"
+                  ? "Checked in successfully."
+                  : doorResult === "duplicate"
+                  ? "Ticket already checked in."
+                  : "Ticket code not found."}
+              </div>
+            )}
+          </div>
+
           <div className="grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-outline bg-surface p-6">
               <h2 className="text-lg font-semibold text-ink">
@@ -789,6 +954,36 @@ export function WorkspaceView() {
                   ))
                 )}
               </div>
+            </div>
+          </div>
+
+          {/* Email & WhatsApp Outbox */}
+          <div className="rounded-2xl border border-outline bg-surface p-6">
+            <h2 className="text-lg font-semibold text-ink">
+              {t.workspace.outboxTitle} ({outbox.length})
+            </h2>
+            <div className="mt-4 divide-y divide-outline">
+              {outbox.slice(0, 6).map((msg) => (
+                <div key={msg.id} className="flex items-start justify-between gap-4 py-3 text-sm">
+                  <div className="flex items-start gap-3">
+                    {msg.channel === "whatsapp" ? (
+                      <MessageSquare className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+                    ) : (
+                      <Mail className="mt-0.5 size-4 shrink-0 text-coral-text" aria-hidden="true" />
+                    )}
+                    <div>
+                      <p className="font-semibold text-ink">
+                        {msg.subject}{" "}
+                        <span className="font-normal text-ink-subtle">→ {msg.recipient}</span>
+                      </p>
+                      <p className="mt-0.5 text-xs text-ink-muted">{msg.preview}</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs text-ink-subtle tabular-nums">
+                    {msg.createdAt}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 

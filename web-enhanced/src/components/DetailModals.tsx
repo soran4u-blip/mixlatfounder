@@ -2,8 +2,11 @@ import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   CalendarPlus,
+  Check,
   CheckCircle2,
   ExternalLink,
+  Link2,
+  Lock,
   MapPin,
   ShieldCheck,
   ShieldQuestion,
@@ -90,6 +93,44 @@ function ModalFrame({
   );
 }
 
+function CopyShareButton({ paramKey, paramVal }: { paramKey: string; paramVal: string }) {
+  const { lang } = useEcosystem();
+  const t = getDict(lang);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set(paramKey, paramVal);
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1.5 rounded-full border border-outline-strong/50 bg-cream px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-ink whitespace-nowrap"
+    >
+      {copied ? (
+        <>
+          <Check className="size-3.5 text-success" aria-hidden="true" />
+          <span>{t.directory.linkCopied}</span>
+        </>
+      ) : (
+        <>
+          <Link2 className="size-3.5" aria-hidden="true" />
+          <span>{t.directory.copyLink}</span>
+        </>
+      )}
+    </button>
+  );
+}
+
 export function StartupDetailModal({
   startup,
   onClose,
@@ -97,7 +138,7 @@ export function StartupDetailModal({
   startup: Startup | null;
   onClose: () => void;
 }) {
-  const { lang, submitIntroRequest } = useEcosystem();
+  const { lang, submitIntroRequest, deckLinks, createWatermarkedDeckLink } = useEcosystem();
   const t = getDict(lang);
 
   const [reqName, setReqName] = useState("");
@@ -106,12 +147,15 @@ export function StartupDetailModal({
   const [reqNote, setReqNote] = useState("");
   const [sent, setSent] = useState(false);
 
+  const [investorEmail, setInvestorEmail] = useState("");
+
   useEffect(() => {
     setSent(false);
     setReqName("");
     setReqOrg("");
     setReqEmail("");
     setReqNote("");
+    setInvestorEmail("");
   }, [startup?.id]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -127,6 +171,17 @@ export function StartupDetailModal({
     setSent(true);
   };
 
+  const handleGenerateDeck = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!startup || !investorEmail.includes("@")) return;
+    createWatermarkedDeckLink(startup.id, investorEmail.trim());
+    setInvestorEmail("");
+  };
+
+  const startupDeckLinks = startup
+    ? deckLinks.filter((l) => l.startupId === startup.id)
+    : [];
+
   return (
     <ModalFrame
       open={Boolean(startup)}
@@ -135,36 +190,39 @@ export function StartupDetailModal({
     >
       {startup && (
         <div className="space-y-6">
-          <div className="flex items-start gap-4 pe-10">
-            <StartupMonogram s={startup} large />
-            <div>
-              <h2 className="text-2xl font-bold text-ink">
-                {lang === "ar" ? startup.nameAr : startup.nameEn}
-              </h2>
-              <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-subtle">
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="size-3.5" aria-hidden="true" />
-                  {txLabel(CITIES, startup.city, lang)}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{txLabel(SECTORS, startup.sector, lang)}</span>
-                <span aria-hidden="true">·</span>
-                <span>{txLabel(STAGES, startup.stage, lang)}</span>
-              </p>
-              <div className="mt-2 text-xs font-semibold">
-                {startup.verification === "verified" ? (
-                  <span className="inline-flex items-center gap-1.5 text-success">
-                    <ShieldCheck className="size-4" aria-hidden="true" />
-                    {t.status.verified}
+          <div className="flex flex-wrap items-start justify-between gap-4 pe-10">
+            <div className="flex items-start gap-4">
+              <StartupMonogram s={startup} large />
+              <div>
+                <h2 className="text-2xl font-bold text-ink">
+                  {lang === "ar" ? startup.nameAr : startup.nameEn}
+                </h2>
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-subtle">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="size-3.5" aria-hidden="true" />
+                    {txLabel(CITIES, startup.city, lang)}
                   </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 text-ink-subtle">
-                    <ShieldQuestion className="size-4" aria-hidden="true" />
-                    {t.status[startup.verification]}
-                  </span>
-                )}
+                  <span aria-hidden="true">·</span>
+                  <span>{txLabel(SECTORS, startup.sector, lang)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{txLabel(STAGES, startup.stage, lang)}</span>
+                </p>
+                <div className="mt-2 text-xs font-semibold">
+                  {startup.verification === "verified" ? (
+                    <span className="inline-flex items-center gap-1.5 text-success">
+                      <ShieldCheck className="size-4" aria-hidden="true" />
+                      {t.status.verified}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 text-ink-subtle">
+                      <ShieldQuestion className="size-4" aria-hidden="true" />
+                      {t.status[startup.verification]}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
+            <CopyShareButton paramKey="startup" paramVal={startup.slug} />
           </div>
 
           <p className="text-base leading-relaxed text-ink-muted">
@@ -186,7 +244,7 @@ export function StartupDetailModal({
             </div>
           </div>
 
-          {/* Verification transparency checklist (§4.3) */}
+          {/* Verification criteria (§4.3) */}
           <div className="rounded-2xl border border-outline p-5">
             <h3 className="text-sm font-semibold text-ink">{t.directory.verificationTitle}</h3>
             <ul className="mt-3 space-y-2 text-sm text-ink-muted">
@@ -220,7 +278,6 @@ export function StartupDetailModal({
             </ul>
           </div>
 
-          {/* Team & Updates */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border border-outline p-4">
               <h3 className="text-sm font-semibold text-ink">{t.directory.teamTitle}</h3>
@@ -250,6 +307,46 @@ export function StartupDetailModal({
                 <p className="mt-2 text-xs text-ink-subtle">—</p>
               )}
             </div>
+          </div>
+
+          {/* Watermarked Expiring Deck Access (§4.9) */}
+          <div className="rounded-2xl border border-outline p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <Lock className="size-4 text-coral-text" aria-hidden="true" />
+              <h3>{t.directory.deckTitle}</h3>
+            </div>
+            <p className="mt-1 text-xs text-ink-muted">{t.directory.deckHint}</p>
+            <form onSubmit={handleGenerateDeck} className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input
+                required
+                type="email"
+                value={investorEmail}
+                onChange={(e) => setInvestorEmail(e.target.value)}
+                placeholder={t.directory.deckEmailPlaceholder}
+                className="h-10 flex-1 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
+              />
+              <button
+                type="submit"
+                className="h-10 shrink-0 rounded-full border border-ink px-4 text-xs font-semibold text-ink transition-colors hover:bg-ink hover:text-cream whitespace-nowrap"
+              >
+                {t.directory.deckGenerate}
+              </button>
+            </form>
+            {startupDeckLinks.length > 0 && (
+              <div className="mt-3 space-y-2">
+                {startupDeckLinks.map((dl) => (
+                  <div
+                    key={dl.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream/80 px-3 py-2 text-xs"
+                  >
+                    <span className="font-mono font-semibold text-ink">{dl.token}</span>
+                    <span className="text-ink-muted">
+                      Watermark: {dl.recipientEmail} · Exp: {dl.expiresAt}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Double-Opt-In Warm Introduction Request */}
@@ -356,26 +453,29 @@ export function EventDetailModal({
     >
       {event && (
         <div className="space-y-6">
-          <div className="pe-10">
-            <p className="text-xs font-semibold text-coral-text">
-              {txLabel(EVENT_TYPES, event.type, lang)} · {txLabel(EVENT_FORMATS, event.format, lang)} ·{" "}
-              {txLabel(CITIES, event.city, lang)}
-            </p>
-            <h2 className="mt-1 text-2xl font-bold text-ink">
-              {lang === "ar" ? event.titleAr : event.titleEn}
-            </h2>
-            <p className="mt-2 text-sm text-ink-muted">
-              {lang === "ar" ? event.venueAr : event.venueEn} ·{" "}
-              <span className="tabular-nums">
-                {formatLocalizedDate(event.startsAt, lang, {
-                  weekday: "long",
-                  month: "short",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-3 pe-10">
+            <div>
+              <p className="text-xs font-semibold text-coral-text">
+                {txLabel(EVENT_TYPES, event.type, lang)} · {txLabel(EVENT_FORMATS, event.format, lang)} ·{" "}
+                {txLabel(CITIES, event.city, lang)}
+              </p>
+              <h2 className="mt-1 text-2xl font-bold text-ink">
+                {lang === "ar" ? event.titleAr : event.titleEn}
+              </h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                {lang === "ar" ? event.venueAr : event.venueEn} ·{" "}
+                <span className="tabular-nums">
+                  {formatLocalizedDate(event.startsAt, lang, {
+                    weekday: "long",
+                    month: "short",
+                    day: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </span>
+              </p>
+            </div>
+            <CopyShareButton paramKey="event" paramVal={event.slug} />
           </div>
 
           <p className="text-base leading-relaxed text-ink-muted">
@@ -525,18 +625,21 @@ export function OpportunityDetailModal({
     >
       {opportunity && (
         <div className="space-y-5">
-          <div className="pe-10">
-            <p className="text-xs font-semibold text-coral-text">
-              {txLabel(OPPORTUNITY_CATEGORIES, opportunity.category, lang)} ·{" "}
-              {txLabel(CITIES, opportunity.city, lang)} · {txLabel(STAGES, opportunity.stage, lang)}
-            </p>
-            <h2 className="mt-1 text-2xl font-bold text-ink">
-              {lang === "ar" ? opportunity.titleAr : opportunity.titleEn}
-            </h2>
-            <p className="mt-1 text-sm font-medium text-ink-muted">
-              {opportunity.orgName} · {t.opportunities.deadlineLabel}:{" "}
-              {formatLocalizedDate(opportunity.deadline, lang)}
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-3 pe-10">
+            <div>
+              <p className="text-xs font-semibold text-coral-text">
+                {txLabel(OPPORTUNITY_CATEGORIES, opportunity.category, lang)} ·{" "}
+                {txLabel(CITIES, opportunity.city, lang)} · {txLabel(STAGES, opportunity.stage, lang)}
+              </p>
+              <h2 className="mt-1 text-2xl font-bold text-ink">
+                {lang === "ar" ? opportunity.titleAr : opportunity.titleEn}
+              </h2>
+              <p className="mt-1 text-sm font-medium text-ink-muted">
+                {opportunity.orgName} · {t.opportunities.deadlineLabel}:{" "}
+                {formatLocalizedDate(opportunity.deadline, lang)}
+              </p>
+            </div>
+            <CopyShareButton paramKey="opp" paramVal={opportunity.id} />
           </div>
 
           <p className="text-base leading-relaxed text-ink-muted">

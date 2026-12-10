@@ -2,7 +2,10 @@ import type {
   AuditEntry,
   EventItem,
   IntroRequest,
+  MediaEpisode,
+  Mentor,
   Opportunity,
+  OutboxMessage,
   Partner,
   Startup,
 } from "../types/mixlat";
@@ -31,6 +34,7 @@ export const SEED_STARTUPS: Startup[] = [
     featured: true,
     fundraising: "raising",
     programAffiliation: "Baghdad FinTech Cohort",
+    isSample: true,
     verificationNotes: {
       registrationChecked: true,
       activePresence: true,
@@ -72,6 +76,7 @@ export const SEED_STARTUPS: Startup[] = [
     featured: true,
     fundraising: null,
     programAffiliation: "Erbil Health Lab",
+    isSample: true,
     verificationNotes: {
       registrationChecked: true,
       activePresence: true,
@@ -112,6 +117,7 @@ export const SEED_STARTUPS: Startup[] = [
     featured: true,
     fundraising: null,
     programAffiliation: "Basra Port Innovation",
+    isSample: true,
     verificationNotes: {
       registrationChecked: true,
       activePresence: true,
@@ -152,6 +158,7 @@ export const SEED_STARTUPS: Startup[] = [
     featured: false,
     fundraising: null,
     programAffiliation: "Iraq EdTech Fellowship",
+    isSample: true,
     verificationNotes: {
       registrationChecked: true,
       activePresence: true,
@@ -185,6 +192,7 @@ export const SEED_STARTUPS: Startup[] = [
     featured: false,
     fundraising: null,
     programAffiliation: null,
+    isSample: true,
     verificationNotes: {
       registrationChecked: false,
       activePresence: true,
@@ -218,6 +226,7 @@ export const SEED_STARTUPS: Startup[] = [
     featured: false,
     fundraising: null,
     programAffiliation: "Southern Agro Export Hub",
+    isSample: true,
     verificationNotes: {
       registrationChecked: true,
       activePresence: true,
@@ -251,6 +260,7 @@ export const SEED_STARTUPS: Startup[] = [
     featured: false,
     fundraising: "raising",
     programAffiliation: null,
+    isSample: true,
     verificationNotes: {
       registrationChecked: false,
       activePresence: true,
@@ -284,6 +294,7 @@ export const SEED_STARTUPS: Startup[] = [
     featured: false,
     fundraising: null,
     programAffiliation: "Nineveh Youth Enterprise",
+    isSample: true,
     verificationNotes: {
       registrationChecked: true,
       activePresence: true,
@@ -291,6 +302,40 @@ export const SEED_STARTUPS: Startup[] = [
     },
     members: [
       { name: "Yousif Al-Naqib", roleEn: "Founder", roleAr: "المؤسس" },
+    ],
+    updates: [],
+  },
+  {
+    id: "st-9",
+    slug: "najaf-solar-grid",
+    nameEn: "Al-Furat Microgrid",
+    nameAr: "الفرات للطاقة الشمسية",
+    taglineEn: "Pay-as-you-go rooftop solar systems for shops in Najaf and Karbala.",
+    taglineAr: "أنظمة طاقة شمسية بنظام الدفع المرن للمحال التجارية في النجف وكربلاء.",
+    aboutEn:
+      "Al-Furat Microgrid installs hybrid solar-battery kits for retail stores across the Middle Euphrates with monthly IQD billing.",
+    aboutAr:
+      "تركّب الفرات أنظمة طاقة شمسية هجينة للمحال التجارية في الفرات الأوسط مع خطط سداد شهرية بالدينار العراقي.",
+    sector: "cleantech",
+    city: "najaf",
+    stage: "early",
+    teamSize: "6-20",
+    model: "hardware",
+    foundedYear: 2025,
+    website: "https://alfuratsolar.example.iq",
+    brandColor: "#6F430B",
+    verification: "verified",
+    featured: false,
+    fundraising: null,
+    programAffiliation: "Euphrates Clean Energy Hub",
+    isSample: true,
+    verificationNotes: {
+      registrationChecked: true,
+      activePresence: true,
+      coreFieldsComplete: true,
+    },
+    members: [
+      { name: "Hassan Al-Hakim", roleEn: "Founder & Electrical Lead", roleAr: "المؤسس ومهندس الطاقة" },
     ],
     updates: [],
   },
@@ -314,6 +359,7 @@ export const SEED_EVENTS: EventItem[] = [
     capacity: 120,
     registered: 88,
     coverImage: "/src/assets/images/mixlat_event_meetup_1796931696368.jpg",
+    isSample: true,
     agenda: [
       { time: "18:00", en: "Doors open & QR check-in", ar: "الاستقبال ومسح تذاكر QR" },
       { time: "18:30", en: "3-minute live founder demos", ar: "عروض منتجات سريعة للمؤسسين" },
@@ -341,6 +387,7 @@ export const SEED_EVENTS: EventItem[] = [
     capacity: 60,
     registered: 44,
     coverImage: "/src/assets/images/mixlat_erbil_workshop_1796931697059.jpg",
+    isSample: true,
     agenda: [
       { time: "17:00", en: "Checklist: what regional investors audit first", ar: "أبرز ما يدققه المستثمرون في المرحلة المبكرة" },
       { time: "18:15", en: "Live deck teardown & peer feedback", ar: "مراجعة مباشرة لعروض الشركات الناشئة" },
@@ -367,6 +414,7 @@ export const SEED_EVENTS: EventItem[] = [
     capacity: 80,
     registered: 51,
     coverImage: "/src/assets/images/mixlat_founders_collaboration_1796931696307.jpg",
+    isSample: true,
     agenda: [
       { time: "18:00", en: "Networking & cold-chain showcase", ar: "تعارف وعرض حلول سلاسل الإمداد" },
       { time: "19:00", en: "Southern Iraq B2B logistics panel", ar: "جلسة نقاش حول التوصيل بين المحافظات" },
@@ -392,6 +440,7 @@ export const SEED_EVENTS: EventItem[] = [
     endsAt: "2027-03-03T20:30:00",
     capacity: 300,
     registered: 172,
+    isSample: true,
     agenda: [
       { time: "19:00", en: "Arabic typography & directional layout rules", ar: "أساسيات الخط العربي وتوجيه العناصر" },
       { time: "19:45", en: "Live Q&A with Iraqi product designers", ar: "أسئلة وأجوبة مع مصممي المنتجات" },
@@ -416,6 +465,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     descriptionEn: "Architect resilient IQD settlement APIs and merchant webhook pipelines serving over 1,400 Iraqi shops.",
     descriptionAr: "تطوير وبناء واجهات برمجة التسوية المالية بالعملة المحلية لأكثر من ١,٤٠٠ متجر في العراق.",
     status: "published",
+    isSample: true,
   },
   {
     id: "opp-2",
@@ -431,6 +481,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     descriptionEn: "Equity-free grants up to $10,000 plus mentorship for women-led technology teams registered or operating in Iraq.",
     descriptionAr: "منح غير مستردة تصل إلى ١٠,٠٠٠ دولار مع إرشاد عملي للشركات التقنية التي تقودها نساء في العراق.",
     status: "published",
+    isSample: true,
   },
   {
     id: "opp-3",
@@ -446,6 +497,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     descriptionEn: "12-week studio residency offering product engineering support, legal setup, and demo day access.",
     descriptionAr: "برنامج إقامة لمدة ١٢ أسبوعًا يوفّر الدعم الهندسي والتأسيس القانوني ويوم العرض أمام الشركاء.",
     status: "published",
+    isSample: true,
   },
   {
     id: "opp-4",
@@ -461,6 +513,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     descriptionEn: "Pitch low-bandwidth merchant onboarding or agent banking workflows with pilot funding for top 3 teams.",
     descriptionAr: "قدّم حلولًا عملية لنشر المدفوعات الرقمية في المناطق الأقل تغطية مع تمويل تجريبي لأفضل ٣ فرق.",
     status: "published",
+    isSample: true,
   },
   {
     id: "opp-5",
@@ -476,6 +529,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     descriptionEn: "Open vendor call for Iraqi software teams offering real-time GPS and temperature sensor dashboards.",
     descriptionAr: "دعوة لشركات البرمجيات العراقية لتقديم عروض نظام تتبع المركبات وحساسات الحرارة.",
     status: "published",
+    isSample: true,
   },
   {
     id: "opp-6",
@@ -492,6 +546,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     descriptionEn: "Lead hospital onboarding and patient acquisition campaigns across Erbil, Duhok, and Sulaymaniyah.",
     descriptionAr: "قيادة شراكات العيادات وحملات استقطاب المرضى في أربيل ودهوك والسليمانية.",
     status: "published",
+    isSample: true,
   },
   {
     id: "opp-7",
@@ -507,6 +562,7 @@ export const SEED_OPPORTUNITIES: Opportunity[] = [
     descriptionEn: "Experienced operators in legal, finance, growth, and engineering: join Mixlat's vetted mentor roster.",
     descriptionAr: "للخبراء في القانون والمالية والنمو والهندسة: انضموا إلى قائمة المرشدين المعتمدين في ميكسلات.",
     status: "published",
+    isSample: true,
   },
 ];
 
@@ -561,6 +617,107 @@ export const SEED_PARTNERS: Partner[] = [
   },
 ];
 
+export const SEED_MENTORS: Mentor[] = [
+  {
+    id: "mnt-1",
+    nameEn: "Dr. Layla Al-Obaidi",
+    nameAr: "د. ليلى العبيدي",
+    roleEn: "Corporate & IP Counsel · Baghdad",
+    roleAr: "مستشارة قانونية للشركات والملكية الفكرية · بغداد",
+    expertise: "legal",
+    city: "baghdad",
+    bioEn: "Advises Iraqi tech startups on Ministry of Trade registration, CMC platform compliance, and founder equity agreements.",
+    bioAr: "ترشد الشركات التقنية العراقية في تسجيل الشركات والامتثال لهيئة الإعلام والاتصالات واتفاقيات المؤسسين.",
+    availabilityEn: "2 slots / week",
+    availabilityAr: "جلستان أسبوعيًا",
+    brandColor: "#131313",
+  },
+  {
+    id: "mnt-2",
+    nameEn: "Sarmad Al-Khafaji",
+    nameAr: "سرمد الخفاجي",
+    roleEn: "Payments & CFO Advisor · Erbil",
+    roleAr: "مستشار مالي ومدفوعات رقمية · أربيل",
+    expertise: "finance",
+    city: "erbil",
+    bioEn: "Helps seed founders build IQD/USD unit economics, CBI-aligned settlement flows, and clean financial data rooms.",
+    bioAr: "يساعد المؤسسين على بناء اقتصاديات الوحدة بالدينار والدولار وإعداد غرف البيانات المالية.",
+    availabilityEn: "1 slot / week",
+    availabilityAr: "جلسة أسبوعيًا",
+    brandColor: "#1F5132",
+  },
+  {
+    id: "mnt-3",
+    nameEn: "Rawa Barzani",
+    nameAr: "راوة بارزاني",
+    roleEn: "Principal Systems Architect · Sulaymaniyah",
+    roleAr: "مهندسة أنظمة ومعمارية برمجيات · السليمانية",
+    expertise: "tech",
+    city: "sulaymaniyah",
+    bioEn: "Guides teams on offline-resilient mobile apps, Arabic RTL accessibility, and reliable cloud/local deployment.",
+    bioAr: "تدعم الفرق في بناء تطبيقات تعمل بكفاءة مع ضعف الشبكة وواجهات RTL عالية الموثوقية.",
+    availabilityEn: "3 slots / week",
+    availabilityAr: "٣ جلسات أسبوعيًا",
+    brandColor: "#543D7A",
+  },
+  {
+    id: "mnt-4",
+    nameEn: "Omar Al-Basri",
+    nameAr: "عمر البصري",
+    roleEn: "B2B Distribution & Logistics Lead · Basra",
+    roleAr: "خبير التوسع التجاري واللوجستيات · البصرة",
+    expertise: "operations",
+    city: "basra",
+    bioEn: "Specializes in merchant field operations, cash-on-delivery risk reduction, and cross-governorate fleet scaling.",
+    bioAr: "متخصص في العمليات الميدانية للتجّار وتقليل مخاطر الدفع عند الاستلام والتوسع بين المحافظات.",
+    availabilityEn: "2 slots / week",
+    availabilityAr: "جلستان أسبوعيًا",
+    brandColor: "#A83A0C",
+  },
+];
+
+export const SEED_MEDIA: MediaEpisode[] = [
+  {
+    id: "med-1",
+    kind: "show",
+    titleEn: "The Mixlat Show Ep. 04 — Building Merchant Trust in Baghdad",
+    titleAr: "برنامج ميكسلات شو ٤ — بناء ثقة التجّار في بغداد",
+    summaryEn: "Sara Al-Hassan breaks down how Tigris Pay moved from doorstep demos to 1,400 daily settling merchants.",
+    summaryAr: "تستعرض سارة الحسن رحلة دجلة باي من العروض الميدانية إلى أكثر من ١,٤٠٠ متجر نشط يوميًا.",
+    guestOrAuthor: "Sara Al-Hassan · Tigris Pay",
+    durationOrRead: "28 min listen",
+    publishedAt: "2026-12-03",
+    sponsored: false,
+    coverImage: "/src/assets/images/mixlat_founders_collaboration_1796931696307.jpg",
+  },
+  {
+    id: "med-2",
+    kind: "report",
+    titleEn: "Iraq Startup Landscape & Funding Reality Brief (2026)",
+    titleAr: "موجز مشهد الشركات الناشئة والتمويل في العراق (٢٠٢٦)",
+    summaryEn: "Practical data on why early teams are prioritizing revenue efficiency, development-finance grants, and B2B pilots.",
+    summaryAr: "قراءة عملية لتوجه الفرق الناشئة نحو الكفاءة التشغيلية والمنح التنموية والشراكات المؤسسية.",
+    guestOrAuthor: "Mixlat Research Desk",
+    durationOrRead: "7 min read",
+    publishedAt: "2026-11-25",
+    sponsored: false,
+    coverImage: "/src/assets/images/mixlat_hub_architecture_1796931697258.jpg",
+  },
+  {
+    id: "med-3",
+    kind: "toolkit",
+    titleEn: "Bilingual Company Registration & KRI Dual-Filing Checklist",
+    titleAr: "دليل تسجيل الشركات وحماية العلامة التجارية في بغداد وأربيل",
+    summaryEn: "Step-by-step preparation guide covering MOT online filings, partner affiliations, and trademark protection.",
+    summaryAr: "دليل تطبيقي يغطي خطوات التسجيل الرسمي، انتساب الحاضنات، وحماية العلامة التجارية.",
+    guestOrAuthor: "Baghdad Tech Commons Legal Clinic",
+    durationOrRead: "5 min read",
+    publishedAt: "2026-11-12",
+    sponsored: true,
+    coverImage: "/src/assets/images/mixlat_erbil_workshop_1796931697059.jpg",
+  },
+];
+
 export const SEED_INTROS: IntroRequest[] = [
   {
     id: "int-1",
@@ -571,6 +728,25 @@ export const SEED_INTROS: IntroRequest[] = [
     note: "Interested in exploring merchant POS partnerships across Mansour and Zayouna.",
     status: "pending_founder",
     createdAt: "2026-12-08",
+  },
+];
+
+export const SEED_OUTBOX: OutboxMessage[] = [
+  {
+    id: "out-1",
+    channel: "whatsapp",
+    recipient: "+964 770 *** 4120",
+    subject: "Mixlat Connect: Baghdad — Reminder",
+    preview: "Hi Sara, your QR pass MX-BAG-412 is ready for tomorrow at 18:00 in Karrada.",
+    createdAt: "2026-12-09 18:00",
+  },
+  {
+    id: "out-2",
+    channel: "email",
+    recipient: "tariq@tigrisangels.iq",
+    subject: "Double-opt-in intro logged for Tigris Pay",
+    preview: "Your introduction request is awaiting founder approval before contact details are shared.",
+    createdAt: "2026-12-08 11:15",
   },
 ];
 

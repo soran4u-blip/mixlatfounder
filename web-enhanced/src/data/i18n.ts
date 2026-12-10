@@ -11,6 +11,7 @@ export const DICTIONARY = {
       startups: "Startups",
       events: "Events",
       opportunities: "Opportunities",
+      programs: "Programs",
       partners: "Partners",
       about: "About",
       workspace: "Account",
@@ -24,7 +25,7 @@ export const DICTIONARY = {
       searchCta: "Explore",
       primaryCta: "List Your Startup",
       secondaryCta: "Browse Events",
-      orbitHint: "Hover or tap a city hub to preview active founders",
+      orbitHint: "Hover or tap any governorate node to preview active founders",
       allCities: "All Iraq",
       stats: {
         startups: "Startups Listed",
@@ -33,26 +34,32 @@ export const DICTIONARY = {
         opportunities: "Open Opportunities",
       },
       featuredTitle: "Verified Startups Across Iraq",
-      featuredSub: "Every verified profile is checked for active existence, completed fundamentals, or documented accelerator affiliation.",
+      featuredSub:
+        "Every verified profile is checked for active existence, completed fundamentals, or documented accelerator affiliation.",
       upcomingTitle: "Gatherings & Workshops",
-      upcomingSub: "From Baghdad founder evenings to Erbil product labs and online Arabic-first design talks.",
+      upcomingSub:
+        "From Baghdad founder evenings to Erbil product labs and online Arabic-first design talks.",
       latestOppsTitle: "Vetted Opportunities",
-      latestOppsSub: "Startup roles, non-dilutive grants, accelerators, and open calls curated with transparent closing dates.",
+      latestOppsSub:
+        "Startup roles, non-dilutive grants, accelerators, and open calls curated with transparent closing dates.",
       editorialSplitTitle: "Built to amplify Iraq's hubs, never compete with them.",
       editorialSplitBody:
         "Fragmented social feeds hide credible teams and active programs. Mixlat connects local incubators, universities, and corporate partners into one durable, bilingual layer.",
       editorialSplitCta: "Read Our Governance Charter",
       founderPanelTitle: "Building in Iraq?",
-      founderPanelBody: "Create a structured bilingual profile, publish product updates, and request Mixlat Verification.",
+      founderPanelBody:
+        "Create a structured bilingual profile, publish product updates, and request Mixlat Verification.",
       founderPanelCta: "Add your startup",
       partnerPanelTitle: "Partner with Mixlat",
-      partnerPanelBody: "Sponsor flagship gatherings, post opportunities, or launch an innovation challenge with double-opt-in founder intros.",
+      partnerPanelBody:
+        "Sponsor flagship gatherings, post opportunities, or launch an innovation challenge with double-opt-in founder intros.",
       partnerPanelCta: "Explore partnerships",
       seeAll: "See all",
     },
     directory: {
       title: "Startup Directory",
-      intro: "Explore early-stage and growth ventures building across Baghdad, Erbil, Basra, Sulaymaniyah, and beyond.",
+      intro:
+        "Explore early-stage and growth ventures building across Baghdad, Erbil, Basra, Sulaymaniyah, Mosul, and Najaf.",
       searchLabel: "Search directory",
       allSectors: "All sectors",
       allCities: "All governorates",
@@ -77,10 +84,17 @@ export const DICTIONARY = {
       introFormEmail: "Work email",
       introFormNote: "How would you like to collaborate or support this team?",
       sendIntro: "Send Double-Opt-In Request",
+      copyLink: "Copy Share Link",
+      linkCopied: "Link copied",
+      deckTitle: "Watermarked Pitch Link (Phase 5)",
+      deckHint: "Generate an expiring, recipient-watermarked pitch deck access link.",
+      deckEmailPlaceholder: "Vetted investor email",
+      deckGenerate: "Create 7-Day Link",
     },
     events: {
       title: "Ecosystem Events",
-      intro: "In-person meetups, hybrid workshops, and practical founder sessions with instant QR ticketing.",
+      intro:
+        "In-person meetups, hybrid workshops, and practical founder sessions with instant QR ticketing.",
       allTypes: "All types",
       allFormats: "All formats",
       seatsLeft: "seats left",
@@ -97,7 +111,8 @@ export const DICTIONARY = {
     },
     opportunities: {
       title: "Opportunities Board",
-      intro: "Curated jobs, grants, accelerators, competitions, and tenders across Iraq's innovation economy.",
+      intro:
+        "Curated jobs, grants, accelerators, competitions, and tenders across Iraq's innovation economy.",
       allCategories: "All",
       closingAny: "Any deadline",
       closing7: "Closing in 7 days",
@@ -115,30 +130,89 @@ export const DICTIONARY = {
       applySuccess: "Application submitted and shared with the posting organization.",
       submitOppTitle: "Submit an Opportunity",
       submitOppNote: "Submissions enter the Admin moderation queue before going live.",
-      submitOppDone: "Submitted for review! You can approve it right away inside the Account & Admin workspace.",
+      submitOppDone:
+        "Submitted for review! You can approve it right away inside the Account & Admin workspace.",
+    },
+    programs: {
+      title: "Academy, Mentors & Ventures",
+      intro:
+        "Phase 4 & 5 capabilities: vetted 1-on-1 mentorship, bilingual founder media, and investment-readiness tools.",
+      tabs: {
+        mentors: "Mentors",
+        media: "Media & Toolkits",
+        ventures: "Investment Readiness",
+      },
+      activeCapNote: "Active mentorship requests used:",
+      requestMentorship: "Request Mentorship",
+      capReached: "Limit of 2 active requests reached",
+      mentorshipRequested: "Mentorship request sent!",
+      sponsoredLabel: "Sponsored / Branded Content",
+      readinessTitle: "Investment-Readiness Self-Assessment",
+      readinessFirewall:
+        "Regulatory Firewall (§4.9): Mixlat does not custody funds, broker deals, or solicit securities. Readiness tools prepare teams for partner accelerators and regional investors.",
+      readinessItems: [
+        {
+          id: "reg",
+          title: "Company registration or documented hub affiliation",
+          detail: "MOT Federal Iraq registration, KRI registration, or partner cohort letter.",
+        },
+        {
+          id: "unit",
+          title: "12-month IQD / USD unit economics model",
+          detail: "Clear customer acquisition cost, merchant/user margin, and cash runway.",
+        },
+        {
+          id: "deck",
+          title: "Bilingual pitch deck & concise problem memo",
+          detail: "10–12 slide narrative covering traction, distribution, and local moat.",
+        },
+        {
+          id: "metrics",
+          title: "Verified active user or merchant retention cohort",
+          detail: "3+ months of consistent operational usage or signed B2B LOIs.",
+        },
+        {
+          id: "legal",
+          title: "Founder IP assignment & cap-table clarity",
+          detail: "Signed co-founder equity split and clean domain/brand ownership.",
+        },
+      ],
     },
     partners: {
       title: "Ecosystem Partners",
-      intro: "Hubs, universities, companies, and development institutions collaborating with Mixlat. Partner logos appear strictly with signed consent.",
+      intro:
+        "Hubs, universities, companies, and development institutions collaborating with Mixlat. Partner logos appear strictly with signed consent.",
       consentVerified: "Signed logo & partnership consent on file",
       inquiryTitle: "Submit a Partnership Inquiry",
-      inquiryIntro: "Interested in sponsoring Mixlat Connect, running an innovation challenge, or scouting talent?",
+      inquiryIntro:
+        "Interested in sponsoring Mixlat Connect, running an innovation challenge, or scouting talent?",
       orgName: "Organization name",
       contactName: "Contact person",
       email: "Work email",
       kind: "Partnership focus",
       message: "Tell us about your initiative and city focus",
       submitInquiry: "Send Inquiry",
-      inquirySuccess: "Thank you — your partnership inquiry has been logged for the Mixlat team.",
+      inquirySuccess:
+        "Thank you — your partnership inquiry has been logged for the Mixlat team.",
     },
     about: {
       title: "About Mixlat & Governance",
-      intro: "Mixlat is the bilingual connective layer for Iraqi entrepreneurship — built on transparency, double-opt-in privacy, and ecosystem neutrality.",
+      intro:
+        "Mixlat is the bilingual connective layer for Iraqi entrepreneurship — built on transparency, double-opt-in privacy, and ecosystem neutrality.",
       missionTitle: "Three Connected Layers",
       layers: [
-        { title: "01. Master Identity", body: "One unified bilingual brand (Mixlat / ميكسلات) connecting initiatives across every governorate." },
-        { title: "02. Digital Platform", body: "Verified startup profiles, QR-ticketed events, vetted opportunities, and double-opt-in introductions." },
-        { title: "03. Ecosystem Operations", body: "Flagship Connect evenings, Talks workshops, and co-hosted cohorts with existing Iraqi hubs." },
+        {
+          title: "01. Master Identity",
+          body: "One unified bilingual brand (Mixlat / ميكسلات) connecting initiatives across every governorate.",
+        },
+        {
+          title: "02. Digital Platform",
+          body: "Verified startup profiles, QR-ticketed events, vetted opportunities, and double-opt-in introductions.",
+        },
+        {
+          title: "03. Ecosystem Operations",
+          body: "Flagship Connect evenings, Talks workshops, and co-hosted cohorts with existing Iraqi hubs.",
+        },
       ],
       notTitle: "Hard Boundaries (What Mixlat Is Not)",
       notList: [
@@ -153,20 +227,28 @@ export const DICTIONARY = {
     },
     workspace: {
       title: "Member & Admin Workspace",
-      intro: "Manage your startup submissions, review QR event tickets, accept or decline warm introductions, and test the live moderation queue.",
+      intro:
+        "Manage startup submissions, check in QR passes at the door, review mentorship and intro requests, and inspect the notification outbox.",
       tabs: {
         submitStartup: "List Startup",
         tickets: "My QR Tickets",
-        intros: "Intro Requests",
-        admin: "Admin Moderation",
+        intros: "Intros & Mentors",
+        admin: "Admin & Door Check-In",
       },
-      startupAdded: "Startup submitted to the directory with 'Pending' verification status.",
+      startupAdded:
+        "Startup submitted to the directory with 'Pending' verification status.",
       accept: "Accept & Share Contact",
       decline: "Decline",
       approveVerify: "Approve Verified",
       publishOpp: "Publish Opportunity",
       checkIn: "Check In",
       checkedIn: "Checked in",
+      doorCheckTitle: "Door QR Ticket Check-In",
+      doorPlaceholder: "Enter ticket code (e.g. MX-...)",
+      exportCsv: "Export Attendees (CSV)",
+      exportJson: "Export My Data (JSON)",
+      outboxTitle: "Email & WhatsApp Outbox",
+      clearSamples: "Remove Sample Tags / Data",
       auditTitle: "Immutable Audit Log",
     },
     status: {
@@ -190,6 +272,7 @@ export const DICTIONARY = {
       startups: "الشركات الناشئة",
       events: "الفعاليات",
       opportunities: "الفرص",
+      programs: "البرامج",
       partners: "الشركاء",
       about: "عن ميكسلات",
       workspace: "الحساب",
@@ -203,7 +286,7 @@ export const DICTIONARY = {
       searchCta: "استكشف",
       primaryCta: "أضف شركتك الناشئة",
       secondaryCta: "تصفح الفعاليات",
-      orbitHint: "مرّر أو انقر على أي مدينة لاستعراض المؤسسين النشطين",
+      orbitHint: "مرّر أو انقر على أي محافظة لاستعراض المؤسسين النشطين",
       allCities: "كل العراق",
       stats: {
         startups: "شركة ناشئة",
@@ -212,26 +295,32 @@ export const DICTIONARY = {
         opportunities: "فرصة متاحة",
       },
       featuredTitle: "شركات ناشئة موثّقة في العراق",
-      featuredSub: "تخضع كل شركة موثّقة للتحقق من الوجود الفعلي والنشاط المستمر واكتمال البيانات الأساسية.",
+      featuredSub:
+        "تخضع كل شركة موثّقة للتحقق من الوجود الفعلي والنشاط المستمر واكتمال البيانات الأساسية.",
       upcomingTitle: "اللقاءات وورش العمل",
-      upcomingSub: "من أمسيات المؤسسين في بغداد إلى ورش بناء المنتجات في أربيل والجلسات الرقمية.",
+      upcomingSub:
+        "من أمسيات المؤسسين في بغداد إلى ورش بناء المنتجات في أربيل والجلسات الرقمية.",
       latestOppsTitle: "فرص معتمدة ومحدّثة",
-      latestOppsSub: "وظائف في الشركات الناشئة، منح غير مستردة، مسرّعات أعمال، ومناقصات بمواعيد إغلاق واضحة.",
+      latestOppsSub:
+        "وظائف في الشركات الناشئة، منح غير مستردة، مسرّعات أعمال، ومناقصات بمواعيد إغلاق واضحة.",
       editorialSplitTitle: "نُكمل عمل الحاضنات والمسرّعات العراقية ولا ننافسها.",
       editorialSplitBody:
         "الروابط المبعثرة على منصات التواصل تُخفي الفرق الجادة والبرامج الفعّالة. تجمع ميكسلات الحاضنات والجامعات والشركات الشريكة في طبقة رقمية موحدة.",
       editorialSplitCta: "اقرأ ميثاق الحوكمة",
       founderPanelTitle: "هل تبني مشروعًا في العراق؟",
-      founderPanelBody: "أنشئ ملفًا تعريفيًا ثنائي اللغة، انشر تحديثات منتجك، وتقدّم بطلب توثيق ميكسلات.",
+      founderPanelBody:
+        "أنشئ ملفًا تعريفيًا ثنائي اللغة، انشر تحديثات منتجك، وتقدّم بطلب توثيق ميكسلات.",
       founderPanelCta: "أضف شركتك الناشئة",
       partnerPanelTitle: "تعاون كشريك مع ميكسلات",
-      partnerPanelBody: "رعاية الفعاليات الكبرى، نشر الفرص، أو إطلاق تحديات ابتكار مع تعارفات مبنية على الموافقة المزدوجة.",
+      partnerPanelBody:
+        "رعاية الفعاليات الكبرى، نشر الفرص، أو إطلاق تحديات ابتكار مع تعارفات مبنية على الموافقة المزدوجة.",
       partnerPanelCta: "استكشف الشراكات",
       seeAll: "عرض الكل",
     },
     directory: {
       title: "دليل الشركات الناشئة",
-      intro: "استكشف المشاريع التقنية والريادية في بغداد وأربيل والبصرة والسليمانية والموصل وغيرها.",
+      intro:
+        "استكشف المشاريع التقنية والريادية في بغداد وأربيل والبصرة والسليمانية والموصل والنجف.",
       searchLabel: "ابحث في الدليل",
       allSectors: "كل القطاعات",
       allCities: "كل المحافظات",
@@ -256,10 +345,17 @@ export const DICTIONARY = {
       introFormEmail: "البريد الإلكتروني المهني",
       introFormNote: "كيف تود التعاون أو دعم هذا الفريق؟",
       sendIntro: "إرسال طلب موافقة مزدوجة",
+      copyLink: "نسخ رابط المشاركة",
+      linkCopied: "تم نسخ الرابط",
+      deckTitle: "رابط عرض استثماري بعلامة مائية (المرحلة ٥)",
+      deckHint: "أنشئ رابطًا مؤقتًا وموسومًا ببريد المستثمر للاطلاع على العرض التقديمي.",
+      deckEmailPlaceholder: "بريد المستثمر المعتمد",
+      deckGenerate: "إنشاء رابط لمدة ٧ أيام",
     },
     events: {
       title: "فعاليات المنظومة",
-      intro: "لقاءات حضورية وورش عمل مدمجة وجلسات عملية للمؤسسين مع تذاكر QR فورية.",
+      intro:
+        "لقاءات حضورية وورش عمل مدمجة وجلسات عملية للمؤسسين مع تذاكر QR فورية.",
       allTypes: "كل الأنواع",
       allFormats: "كل الصيغ",
       seatsLeft: "مقعد متاح",
@@ -276,7 +372,8 @@ export const DICTIONARY = {
     },
     opportunities: {
       title: "بوابة الفرص",
-      intro: "وظائف ومنح ومسرّعات أعمال ومسابقات ومناقصات مختارة لرواد الأعمال في العراق.",
+      intro:
+        "وظائف ومنح ومسرّعات أعمال ومسابقات ومناقصات مختارة لرواد الأعمال في العراق.",
       allCategories: "الكل",
       closingAny: "كل المواعيد",
       closing7: "تغلق خلال ٧ أيام",
@@ -294,30 +391,89 @@ export const DICTIONARY = {
       applySuccess: "تم إرسال طلبك بنجاح إلى الجهة المعلنة.",
       submitOppTitle: "إرسال فرصة جديدة",
       submitOppNote: "تخضع الفرص لمراجعة فريق الإدارة قبل النشر العلني.",
-      submitOppDone: "تم الإرسال للمراجعة! يمكنك اعتمادها مباشرة من مساحة الحساب والإدارة.",
+      submitOppDone:
+        "تم الإرسال للمراجعة! يمكنك اعتمادها مباشرة من مساحة الحساب والإدارة.",
+    },
+    programs: {
+      title: "الأكاديمية والإرشاد والجاهزية الاستثمارية",
+      intro:
+        "مراحل النمو المتقدمة: إرشاد مهني مباشر، محتوى إعلامي ثنائي اللغة، وأدوات الجاهزية للاستثمار.",
+      tabs: {
+        mentors: "المرشدون",
+        media: "الإعلام والأدلة",
+        ventures: "الجاهزية الاستثمارية",
+      },
+      activeCapNote: "طلبات الإرشاد النشطة المستخدمة:",
+      requestMentorship: "طلب جلسة إرشاد",
+      capReached: "تم بلوغ الحد الأقصى (طلبان نشطان)",
+      mentorshipRequested: "تم إرسال طلب الإرشاد بنجاح!",
+      sponsoredLabel: "محتوى برعاية / محتوى تجاري",
+      readinessTitle: "التقييم الذاتي للجاهزية الاستثمارية",
+      readinessFirewall:
+        "الضوابط التنظيمية (§4.9): ميكسلات لا تحتفظ بأموال ولا تقدّم وساطة مالية أو طروحات أوراق مالية. هذه الأدوات تهيّئ الفرق لبرامج المسرّعات والمستثمرين.",
+      readinessItems: [
+        {
+          id: "reg",
+          title: "تسجيل الشركة أو خطاب انتساب لحاضنة معتمدة",
+          detail: "التسجيل لدى وزارة التجارة الاتحادية أو إقليم كردستان أو شهادة حاضنة.",
+        },
+        {
+          id: "unit",
+          title: "نموذج اقتصاديات الوحدة لمدة ١٢ شهرًا بالدينار والدولار",
+          detail: "وضوح كلفة الاستحواذ، هامش الربح، والمدى المالي المتاح.",
+        },
+        {
+          id: "deck",
+          title: "عرض تقديمي ثنائي اللغة ومذكرة مشكلة مختصرة",
+          detail: "عرض من ١٠ إلى ١٢ شريحة يوضح الأداء والنمو والميزة المحلية.",
+        },
+        {
+          id: "metrics",
+          title: "بيانات احتفاظ موثّقة بالمستخدمين أو التجّار",
+          detail: "سجل استخدام فعلي لأكثر من ٣ أشهر أو عقود تجريبية موقّعة.",
+        },
+        {
+          id: "legal",
+          title: "وضوح الملكية الفكرية وتوزيع الحصص",
+          detail: "اتفاقية واضحة بين المؤسسين وملكية النطاق والعلامة التجارية.",
+        },
+      ],
     },
     partners: {
       title: "شركاء المنظومة",
-      intro: "حاضنات وجامعات وشركات ومؤسسات تنموية تتعاون مع ميكسلات. تُعرض الشعارات بموافقة خطية صريحة فقط.",
+      intro:
+        "حاضنات وجامعات وشركات ومؤسسات تنموية تتعاون مع ميكسلات. تُعرض الشعارات بموافقة خطية صريحة فقط.",
       consentVerified: "موافقة شراكة وعرض شعار موثّقة",
       inquiryTitle: "تقديم طلب شراكة",
-      inquiryIntro: "هل ترغبون في رعاية فعاليات ميكسلات أو إطلاق تحدي ابتكار أو استقطاب المواهب؟",
+      inquiryIntro:
+        "هل ترغبون في رعاية فعاليات ميكسلات أو إطلاق تحدي ابتكار أو استقطاب المواهب؟",
       orgName: "اسم المؤسسة أو الشركة",
       contactName: "اسم المسؤول",
       email: "البريد الإلكتروني",
       kind: "نوع الشراكة",
       message: "تفاصيل المبادرة والمحافظة المستهدفة",
       submitInquiry: "إرسال طلب الشراكة",
-      inquirySuccess: "شكرًا لك — تم تسجيل طلب الشراكة وسيراجعه فريق ميكسلات.",
+      inquirySuccess:
+        "شكرًا لك — تم تسجيل طلب الشراكة وسيراجعه فريق ميكسلات.",
     },
     about: {
       title: "عن ميكسلات والحوكمة",
-      intro: "ميكسلات هي الطبقة الرقمية الثنائية اللغة لريادة الأعمال في العراق — مبنية على الشفافية والموافقة المزدوجة والحياد المؤسسي.",
+      intro:
+        "ميكسلات هي الطبقة الرقمية الثنائية اللغة لريادة الأعمال في العراق — مبنية على الشفافية والموافقة المزدوجة والحياد المؤسسي.",
       missionTitle: "ثلاث ركائز مترابطة",
       layers: [
-        { title: "٠١. الهوية الجامعة", body: "علامة موحدة ثنائية اللغة تربط المبادرات الريادية عبر كافة المحافظات العراقية." },
-        { title: "٠٢. المنصة الرقمية", body: "ملفات شركات موثّقة، فعاليات بتذاكر QR، فرص معتمدة، وطلبات تعارف بموافقة مزدوجة." },
-        { title: "٠٣. العمليات الميدانية", body: "أمسيات Mixlat Connect وورش Talks وبرامج مشتركة مع الحاضنات المحلية." },
+        {
+          title: "٠١. الهوية الجامعة",
+          body: "علامة موحدة ثنائية اللغة تربط المبادرات الريادية عبر كافة المحافظات العراقية.",
+        },
+        {
+          title: "٠٢. المنصة الرقمية",
+          body: "ملفات شركات موثّقة، فعاليات بتذاكر QR، فرص معتمدة، وطلبات تعارف بموافقة مزدوجة.",
+        },
+        {
+          title: "٠٣. العمليات الميدانية",
+          body: "أمسيات Mixlat Connect وورش Talks وبرامج مشتركة مع الحاضنات المحلية.",
+        },
       ],
       notTitle: "حدود واضحة (ما لا تمثله ميكسلات)",
       notList: [
@@ -332,20 +488,28 @@ export const DICTIONARY = {
     },
     workspace: {
       title: "مساحة العضو والإدارة",
-      intro: "أدر ملفات الشركات المقدّمة، استعرض تذاكر QR، وافق على طلبات التعارف، واختبر طابور المراجعة المباشر.",
+      intro:
+        "أدر الشركات المقدّمة، سجّل حضور تذاكر QR عند البوابة، راجع طلبات التعارف والإرشاد، وتابع رسائل التنبيه.",
       tabs: {
         submitStartup: "إضافة شركة",
         tickets: "تذاكري (QR)",
-        intros: "طلبات التعارف",
-        admin: "مراجعة الإدارة",
+        intros: "التعارف والإرشاد",
+        admin: "الإدارة وتسجيل الحضور",
       },
-      startupAdded: "تم إرسال الشركة إلى الدليل بحالة توثيق «قيد المراجعة».",
+      startupAdded:
+        "تم إرسال الشركة إلى الدليل بحالة توثيق «قيد المراجعة».",
       accept: "قبول ومشاركة التواصل",
       decline: "رفض",
       approveVerify: "اعتماد التوثيق",
       publishOpp: "نشر الفرصة",
       checkIn: "تسجيل الحضور",
       checkedIn: "تم الحضور",
+      doorCheckTitle: "مسح وتسجيل تذاكر البوابة (QR)",
+      doorPlaceholder: "أدخل رمز التذكرة (مثل MX-...)",
+      exportCsv: "تصدير الحضور (CSV)",
+      exportJson: "تصدير بياناتي (JSON)",
+      outboxTitle: "صندوق رسائل البريد وواتساب",
+      clearSamples: "إخفاء وسم البيانات التجريبية",
       auditTitle: "سجل التدقيق غير القابل للتعديل",
     },
     status: {

@@ -42,8 +42,8 @@ export function buildIcsFile(params: {
   ].join("\r\n");
 }
 
-export function downloadIcs(filename: string, content: string): void {
-  const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+export function downloadTextFile(filename: string, content: string, mime = "text/plain;charset=utf-8"): void {
+  const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -52,6 +52,10 @@ export function downloadIcs(filename: string, content: string): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+export function downloadIcs(filename: string, content: string): void {
+  downloadTextFile(filename, content, "text/calendar;charset=utf-8");
 }
 
 /** Deterministic 9x9 matrix seeded from ticket code for crisp SVG QR pass rendering. */

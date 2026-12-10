@@ -19,6 +19,7 @@ export const CITIES: Record<string, BilingualLabel> = {
   sulaymaniyah: { en: "Sulaymaniyah", ar: "السليمانية" },
   mosul: { en: "Mosul", ar: "الموصل" },
   najaf: { en: "Najaf", ar: "النجف" },
+  karbala: { en: "Karbala", ar: "كربلاء" },
   online: { en: "Online", ar: "عبر الإنترنت" },
 };
 
@@ -81,6 +82,20 @@ export const PARTNER_KINDS: Record<string, BilingualLabel> = {
   university: { en: "University", ar: "جامعة" },
   ngo: { en: "NGO / Development", ar: "منظمة / شريك تنموي" },
   investor: { en: "Investor Network", ar: "شبكة مستثمرين" },
+};
+
+export const MENTOR_EXPERTISE: Record<string, BilingualLabel> = {
+  finance: { en: "Finance & Unit Economics", ar: "المالية واقتصاديات الوحدة" },
+  legal: { en: "Legal & Compliance", ar: "القانون والامتثال" },
+  tech: { en: "Engineering & AI", ar: "الهندسة والذكاء الاصطناعي" },
+  growth: { en: "Growth & Go-To-Market", ar: "النمو ودخول السوق" },
+  operations: { en: "Operations & Logistics", ar: "العمليات واللوجستيات" },
+};
+
+export const MEDIA_KINDS: Record<string, BilingualLabel> = {
+  show: { en: "The Mixlat Show", ar: "برنامج ميكسلات شو" },
+  report: { en: "Ecosystem Report", ar: "تقرير المنظومة" },
+  toolkit: { en: "Founder Toolkit", ar: "دليل المؤسس" },
 };
 
 export function txLabel(

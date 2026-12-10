@@ -22,11 +22,12 @@ interface LivingHeroProps {
 }
 
 const CITY_ORBIT = [
-  { key: "baghdad", x: 20, y: 22 },
-  { key: "erbil", x: 78, y: 20 },
-  { key: "basra", x: 74, y: 78 },
-  { key: "sulaymaniyah", x: 22, y: 76 },
-  { key: "mosul", x: 50, y: 12 },
+  { key: "baghdad", x: 18, y: 26 },
+  { key: "erbil", x: 80, y: 24 },
+  { key: "basra", x: 78, y: 74 },
+  { key: "sulaymaniyah", x: 20, y: 74 },
+  { key: "mosul", x: 50, y: 10 },
+  { key: "najaf", x: 50, y: 89 },
 ] as const;
 
 export function LivingEcosystemHero({
@@ -59,17 +60,16 @@ export function LivingEcosystemHero({
   const wordmarkY = useTransform(scrollYProgress, [0, 1], [0, 36]);
   const orbitY = useTransform(scrollYProgress, [0, 1], [0, -24]);
 
-  // Smooth spring cursor tracking for the tactile Mixlat geometric sculpture
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
-  const tiltX = useSpring(rawX, { stiffness: 120, damping: 18 });
-  const tiltY = useSpring(rawY, { stiffness: 120, damping: 18 });
+  const tiltX = useSpring(rawX, { stiffness: 130, damping: 18 });
+  const tiltY = useSpring(rawY, { stiffness: 130, damping: 18 });
 
   const handleOrbitPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduced) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 26;
-    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 26;
+    const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 28;
+    const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 28;
     rawX.set(nx);
     rawY.set(ny);
   };
@@ -128,13 +128,15 @@ export function LivingEcosystemHero({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // Reaction state for the Tolan-style central emblem
+  const isSearching = searchFocused || query.trim().length > 0;
+
   return (
     <section
       ref={stageRef}
       className="relative overflow-hidden border-b border-outline pb-16 pt-6 lg:pb-24 lg:pt-8"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-8">
-        {/* Clean above-the-fold utility bar: positioning line + language toggle */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-8">
           <p className="text-sm font-medium text-ink-muted">{t.brand.positioning}</p>
           <button
@@ -147,7 +149,6 @@ export function LivingEcosystemHero({
           </button>
         </div>
 
-        {/* Two-column architectural hero balanced at 1440px */}
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-7">
             <motion.div
@@ -314,7 +315,7 @@ export function LivingEcosystemHero({
             </div>
           </div>
 
-          {/* Right Column: Interactive Living Ecosystem Orbit (Tolan-inspired spring physics) */}
+          {/* Right Column: Interactive 6-Governorate Iraq Ecosystem Orbit */}
           <motion.div
             style={reduced ? undefined : { y: orbitY }}
             className="lg:col-span-5"
@@ -337,9 +338,7 @@ export function LivingEcosystemHero({
                 </button>
               </div>
 
-              {/* Interactive Orbital Stage */}
-              <div className="relative mx-auto aspect-square w-full max-w-[340px]">
-                {/* Concentric hairline orbit rings */}
+              <div className="relative mx-auto aspect-square w-full max-w-[350px]">
                 <svg
                   viewBox="0 0 340 340"
                   className="pointer-events-none absolute inset-0 h-full w-full"
@@ -348,7 +347,7 @@ export function LivingEcosystemHero({
                   <circle
                     cx="170"
                     cy="170"
-                    r="142"
+                    r="146"
                     fill="none"
                     stroke="#E3E1D6"
                     strokeWidth="1"
@@ -371,25 +370,28 @@ export function LivingEcosystemHero({
                   />
                 </svg>
 
-                {/* Central Breathing Tactile Mixlat Emblem */}
+                {/* Central Breathing Tactile Mixlat Emblem reacting to state */}
                 <motion.div
                   style={reduced ? undefined : { x: tiltX, y: tiltY }}
                   className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
                 >
                   <motion.div
+                    key={activeCity}
                     animate={
                       reduced
                         ? undefined
+                        : isSearching
+                        ? { scale: 1.08, rotate: 6 }
                         : {
-                            scale: [1, 1.04, 1],
+                            scale: [1, 1.045, 1],
                             rotate: [0, 2, -2, 0],
                           }
                     }
-                    transition={{
-                      duration: 7,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
+                    transition={
+                      isSearching
+                        ? { type: "spring", stiffness: 280, damping: 18 }
+                        : { duration: 7, repeat: Infinity, ease: "easeInOut" }
+                    }
                     className="flex size-24 items-center justify-center rounded-[26px] bg-ink shadow-md"
                   >
                     <svg width="46" height="46" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -432,7 +434,6 @@ export function LivingEcosystemHero({
                   </motion.div>
                 </motion.div>
 
-                {/* Interactive Governorate Nodes */}
                 {CITY_ORBIT.map((node, idx) => {
                   const isActive = activeCity === node.key;
                   const count = startups.filter((s) => s.city === node.key).length;
@@ -488,7 +489,6 @@ export function LivingEcosystemHero({
                 })}
               </div>
 
-              {/* Active Governorate Micro-Spotlight */}
               <div className="mt-4 rounded-2xl border border-outline bg-cream/70 p-4">
                 <AnimatePresence mode="wait">
                   <motion.div

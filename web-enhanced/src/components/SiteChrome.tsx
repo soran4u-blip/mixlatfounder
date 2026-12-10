@@ -21,8 +21,8 @@ export function SiteHeader() {
     { key: "startups", label: t.nav.startups },
     { key: "events", label: t.nav.events },
     { key: "opportunities", label: t.nav.opportunities },
+    { key: "programs", label: t.nav.programs },
     { key: "partners", label: t.nav.partners },
-    { key: "about", label: t.nav.about },
   ];
 
   const navigate = (tab: RouteTab) => {
@@ -111,6 +111,15 @@ export function SiteHeader() {
             ))}
             <button
               type="button"
+              onClick={() => navigate("about")}
+              className={`rounded-xl px-4 py-3 text-start text-sm font-medium ${
+                activeTab === "about" ? "bg-panel text-ink font-semibold" : "text-ink-muted"
+              }`}
+            >
+              {t.nav.about}
+            </button>
+            <button
+              type="button"
               onClick={() => navigate("workspace")}
               className="mt-1 rounded-full bg-ink px-5 py-3 text-center text-sm font-semibold text-cream"
             >
@@ -141,6 +150,7 @@ export function SiteFooter() {
     { key: "startups", label: t.nav.startups },
     { key: "events", label: t.nav.events },
     { key: "opportunities", label: t.nav.opportunities },
+    { key: "programs", label: t.nav.programs },
     { key: "partners", label: t.nav.partners },
     { key: "about", label: t.nav.about },
     { key: "workspace", label: t.nav.workspace },

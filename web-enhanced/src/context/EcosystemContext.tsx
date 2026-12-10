@@ -3,7 +3,10 @@ import {
   SEED_AUDIT,
   SEED_EVENTS,
   SEED_INTROS,
+  SEED_MEDIA,
+  SEED_MENTORS,
   SEED_OPPORTUNITIES,
+  SEED_OUTBOX,
   SEED_PARTNERS,
   SEED_STARTUPS,
 } from "../data/seed";
@@ -13,12 +16,17 @@ import type {
   EventItem,
   IntroRequest,
   Locale,
+  MediaEpisode,
+  Mentor,
+  MentorshipRequest,
   Opportunity,
+  OutboxMessage,
   Partner,
   PartnerInquiry,
   RouteTab,
   Startup,
   TicketRegistration,
+  WatermarkedDeckLink,
 } from "../types/mixlat";
 
 interface EcosystemState {
@@ -28,10 +36,16 @@ interface EcosystemState {
   events: EventItem[];
   opportunities: Opportunity[];
   partners: Partner[];
+  mentors: Mentor[];
+  mediaEpisodes: MediaEpisode[];
   tickets: TicketRegistration[];
   intros: IntroRequest[];
+  mentorshipRequests: MentorshipRequest[];
+  readinessChecked: string[];
+  deckLinks: WatermarkedDeckLink[];
   applications: ApplicationRecord[];
   inquiries: PartnerInquiry[];
+  outbox: OutboxMessage[];
   auditLog: AuditEntry[];
 }
 
@@ -43,6 +57,7 @@ interface EcosystemContextValue extends EcosystemState {
   setDirectoryCityFilter: (city: string) => void;
   registerForEvent: (eventId: string, name: string, email: string) => TicketRegistration;
   checkInTicket: (ticketId: string) => void;
+  checkInByCode: (code: string) => "ok" | "duplicate" | "missing";
   submitIntroRequest: (payload: {
     startupId: string;
     requesterName: string;
@@ -51,6 +66,15 @@ interface EcosystemContextValue extends EcosystemState {
     note: string;
   }) => void;
   decideIntroRequest: (introId: string, decision: "accepted" | "declined") => void;
+  requestMentorship: (payload: {
+    mentorId: string;
+    founderName: string;
+    startupName: string;
+    topic: string;
+  }) => boolean;
+  updateMentorshipStatus: (id: string, status: MentorshipRequest["status"]) => void;
+  toggleReadinessItem: (itemId: string) => void;
+  createWatermarkedDeckLink: (startupId: string, recipientEmail: string) => WatermarkedDeckLink;
   applyToOpportunity: (payload: {
     opportunityId: string;
     applicantName: string;
@@ -91,9 +115,20 @@ interface EcosystemContextValue extends EcosystemState {
     kind: string;
     message: string;
   }) => void;
+  clearSampleLabels: () => void;
 }
 
-const STORAGE_KEY = "mixlat_ecosystem_v1";
+const STORAGE_KEY = "mixlat_ecosystem_v2";
+const VALID_TABS: RouteTab[] = [
+  "home",
+  "startups",
+  "events",
+  "opportunities",
+  "programs",
+  "partners",
+  "about",
+  "workspace",
+];
 
 const EcosystemContext = createContext<EcosystemContextValue | null>(null);
 
@@ -107,12 +142,24 @@ function loadPersisted(): Partial<EcosystemState> {
   }
 }
 
+function getInitialUrlParams() {
+  if (typeof window === "undefined") return { tab: "home" as RouteTab, city: "all" };
+  const params = new URLSearchParams(window.location.search);
+  const tabParam = params.get("tab") as RouteTab | null;
+  const cityParam = params.get("city");
+  return {
+    tab: tabParam && VALID_TABS.includes(tabParam) ? tabParam : ("home" as RouteTab),
+    city: cityParam || "all",
+  };
+}
+
 export function EcosystemProvider({ children }: { children: React.ReactNode }) {
   const initial = typeof window !== "undefined" ? loadPersisted() : {};
+  const urlInit = getInitialUrlParams();
 
   const [lang, setLangState] = useState<Locale>(initial.lang === "ar" ? "ar" : "en");
-  const [activeTab, setActiveTab] = useState<RouteTab>("home");
-  const [directoryCityFilter, setDirectoryCityFilter] = useState<string>("all");
+  const [activeTab, setActiveTabState] = useState<RouteTab>(urlInit.tab);
+  const [directoryCityFilter, setDirectoryCityFilter] = useState<string>(urlInit.city);
 
   const [startups, setStartups] = useState<Startup[]>(
     initial.startups?.length ? initial.startups : SEED_STARTUPS
@@ -124,12 +171,24 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
     initial.opportunities?.length ? initial.opportunities : SEED_OPPORTUNITIES
   );
   const [partners] = useState<Partner[]>(SEED_PARTNERS);
+  const [mentors] = useState<Mentor[]>(SEED_MENTORS);
+  const [mediaEpisodes] = useState<MediaEpisode[]>(SEED_MEDIA);
   const [tickets, setTickets] = useState<TicketRegistration[]>(initial.tickets ?? []);
   const [intros, setIntros] = useState<IntroRequest[]>(
     initial.intros?.length ? initial.intros : SEED_INTROS
   );
+  const [mentorshipRequests, setMentorshipRequests] = useState<MentorshipRequest[]>(
+    initial.mentorshipRequests ?? []
+  );
+  const [readinessChecked, setReadinessChecked] = useState<string[]>(
+    initial.readinessChecked ?? ["reg"]
+  );
+  const [deckLinks, setDeckLinks] = useState<WatermarkedDeckLink[]>(initial.deckLinks ?? []);
   const [applications, setApplications] = useState<ApplicationRecord[]>(initial.applications ?? []);
   const [inquiries, setInquiries] = useState<PartnerInquiry[]>(initial.inquiries ?? []);
+  const [outbox, setOutbox] = useState<OutboxMessage[]>(
+    initial.outbox?.length ? initial.outbox : SEED_OUTBOX
+  );
   const [auditLog, setAuditLog] = useState<AuditEntry[]>(
     initial.auditLog?.length ? initial.auditLog : SEED_AUDIT
   );
@@ -150,21 +209,64 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
           opportunities,
           tickets,
           intros,
+          mentorshipRequests,
+          readinessChecked,
+          deckLinks,
           applications,
           inquiries,
+          outbox,
           auditLog,
         })
       );
     } catch {
-      // Ignore storage quota issues gracefully
+      // Ignore storage quota errors
     }
-  }, [lang, startups, events, opportunities, tickets, intros, applications, inquiries, auditLog]);
+  }, [
+    lang,
+    startups,
+    events,
+    opportunities,
+    tickets,
+    intros,
+    mentorshipRequests,
+    readinessChecked,
+    deckLinks,
+    applications,
+    inquiries,
+    outbox,
+    auditLog,
+  ]);
+
+  const setActiveTab = (tab: RouteTab) => {
+    setActiveTabState(tab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (tab === "home") url.searchParams.delete("tab");
+      else url.searchParams.set("tab", tab);
+      window.history.replaceState({}, "", url.toString());
+    }
+  };
+
+  const nowStamp = () => {
+    const now = new Date();
+    return `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
+  };
 
   const appendAudit = (actor: string, action: string, target: string) => {
-    const now = new Date();
-    const stamp = `${now.toISOString().slice(0, 10)} ${now.toTimeString().slice(0, 5)}`;
     setAuditLog((prev) => [
-      { id: `aud-${Date.now()}`, timestamp: stamp, actor, action, target },
+      { id: `aud-${Date.now()}`, timestamp: nowStamp(), actor, action, target },
+      ...prev,
+    ]);
+  };
+
+  const queueMessage = (
+    channel: "email" | "whatsapp",
+    recipient: string,
+    subject: string,
+    preview: string
+  ) => {
+    setOutbox((prev) => [
+      { id: `out-${Date.now()}-${Math.random()}`, channel, recipient, subject, preview, createdAt: nowStamp() },
       ...prev,
     ]);
   };
@@ -192,6 +294,18 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
       )
     );
     const evTitle = events.find((e) => e.id === eventId)?.titleEn ?? eventId;
+    queueMessage(
+      "email",
+      email,
+      `Your QR pass for ${evTitle}`,
+      `Ticket code ${code} confirmed for ${name}.`
+    );
+    queueMessage(
+      "whatsapp",
+      email,
+      `${evTitle} — 24h Reminder Scheduled`,
+      `QR pass ${code} will be sent via WhatsApp Business API 24h before doors open.`
+    );
     appendAudit("Member", "Registered event QR ticket", `${evTitle} (${code})`);
     return ticket;
   };
@@ -204,6 +318,15 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
     if (tkt) appendAudit("Event Organizer", "Checked in QR pass", tkt.code);
   };
 
+  const checkInByCode = (code: string): "ok" | "duplicate" | "missing" => {
+    const normalized = code.trim().toUpperCase();
+    const found = tickets.find((t) => t.code.toUpperCase() === normalized);
+    if (!found) return "missing";
+    if (found.checkedIn) return "duplicate";
+    checkInTicket(found.id);
+    return "ok";
+  };
+
   const submitIntroRequest: EcosystemContextValue["submitIntroRequest"] = (payload) => {
     const record: IntroRequest = {
       id: `int-${Date.now()}`,
@@ -213,6 +336,12 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
     };
     setIntros((prev) => [record, ...prev]);
     const stName = startups.find((s) => s.id === payload.startupId)?.nameEn ?? payload.startupId;
+    queueMessage(
+      "email",
+      payload.requesterEmail,
+      `Intro request sent to ${stName}`,
+      `Awaiting founder double-opt-in approval before contact details are shared.`
+    );
     appendAudit(payload.requesterName, "Requested double-opt-in intro", stName);
   };
 
@@ -222,12 +351,73 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
     );
     const item = intros.find((i) => i.id === introId);
     if (item) {
+      queueMessage(
+        "email",
+        item.requesterEmail,
+        decision === "accepted" ? "Warm introduction accepted" : "Warm introduction declined",
+        decision === "accepted"
+          ? "Founder accepted your intro request and shared direct contact."
+          : "Founder declined the introduction request at this time."
+      );
       appendAudit(
         "Founder",
         decision === "accepted" ? "Accepted warm intro (contact shared)" : "Declined warm intro",
         item.requesterOrg
       );
     }
+  };
+
+  const requestMentorship: EcosystemContextValue["requestMentorship"] = (payload) => {
+    const activeCount = mentorshipRequests.filter((m) => m.status === "active").length;
+    if (activeCount >= 2) return false;
+    const req: MentorshipRequest = {
+      id: `mntreq-${Date.now()}`,
+      ...payload,
+      status: "active",
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    setMentorshipRequests((prev) => [req, ...prev]);
+    const mName = mentors.find((m) => m.id === payload.mentorId)?.nameEn ?? payload.mentorId;
+    queueMessage(
+      "email",
+      "founder@mixlat.iq",
+      `Mentorship request logged with ${mName}`,
+      `Topic: ${payload.topic}`
+    );
+    appendAudit(payload.founderName, "Requested 1-on-1 mentorship", mName);
+    return true;
+  };
+
+  const updateMentorshipStatus = (id: string, status: MentorshipRequest["status"]) => {
+    setMentorshipRequests((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status } : r))
+    );
+    appendAudit("Mentor / Founder", `Marked mentorship ${status}`, id);
+  };
+
+  const toggleReadinessItem = (itemId: string) => {
+    setReadinessChecked((prev) =>
+      prev.includes(itemId) ? prev.filter((x) => x !== itemId) : [...prev, itemId]
+    );
+  };
+
+  const createWatermarkedDeckLink = (
+    startupId: string,
+    recipientEmail: string
+  ): WatermarkedDeckLink => {
+    const exp = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const link: WatermarkedDeckLink = {
+      id: `dl-${Date.now()}`,
+      startupId,
+      recipientEmail,
+      token: `WM-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      expiresAt: exp,
+      createdAt: new Date().toISOString().slice(0, 10),
+    };
+    setDeckLinks((prev) => [link, ...prev]);
+    const stName = startups.find((s) => s.id === startupId)?.nameEn ?? startupId;
+    appendAudit("Founder", "Generated 7-day watermarked deck link", `${stName} → ${recipientEmail}`);
+    return link;
   };
 
   const applyToOpportunity: EcosystemContextValue["applyToOpportunity"] = (payload) => {
@@ -239,6 +429,12 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
     setApplications((prev) => [rec, ...prev]);
     const oppTitle =
       opportunities.find((o) => o.id === payload.opportunityId)?.titleEn ?? payload.opportunityId;
+    queueMessage(
+      "email",
+      payload.applicantEmail,
+      `Application received: ${oppTitle}`,
+      "Your application has been forwarded to the posting organization."
+    );
     appendAudit(payload.applicantName, "Submitted opportunity application", oppTitle);
   };
 
@@ -257,6 +453,7 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
       descriptionEn: payload.descriptionEn,
       descriptionAr: payload.descriptionEn,
       status: "pending",
+      isSample: false,
     };
     setOpportunities((prev) => [rec, ...prev]);
     appendAudit(payload.orgName, "Submitted opportunity for moderation", payload.titleEn);
@@ -296,6 +493,7 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
       featured: false,
       fundraising: null,
       programAffiliation: null,
+      isSample: false,
       verificationNotes: {
         registrationChecked: false,
         activePresence: true,
@@ -339,7 +537,20 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString().slice(0, 10),
     };
     setInquiries((prev) => [rec, ...prev]);
+    queueMessage(
+      "email",
+      payload.email,
+      "Mixlat partnership inquiry received",
+      `Thank you ${payload.contactName} — our partnerships team will respond within 2 business days.`
+    );
     appendAudit(payload.orgName, "Submitted partnership inquiry", payload.kind);
+  };
+
+  const clearSampleLabels = () => {
+    setStartups((prev) => prev.map((s) => ({ ...s, isSample: false })));
+    setEvents((prev) => prev.map((e) => ({ ...e, isSample: false })));
+    setOpportunities((prev) => prev.map((o) => ({ ...o, isSample: false })));
+    appendAudit("Admin Lead", "Cleared sample environment flags", "All records");
   };
 
   return (
@@ -351,10 +562,16 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
         events,
         opportunities,
         partners,
+        mentors,
+        mediaEpisodes,
         tickets,
         intros,
+        mentorshipRequests,
+        readinessChecked,
+        deckLinks,
         applications,
         inquiries,
+        outbox,
         auditLog,
         setLang,
         toggleLang,
@@ -363,14 +580,20 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
         setDirectoryCityFilter,
         registerForEvent,
         checkInTicket,
+        checkInByCode,
         submitIntroRequest,
         decideIntroRequest,
+        requestMentorship,
+        updateMentorshipStatus,
+        toggleReadinessItem,
+        createWatermarkedDeckLink,
         applyToOpportunity,
         submitOpportunity,
         publishOpportunity,
         submitStartup,
         verifyStartup,
         submitPartnerInquiry,
+        clearSampleLabels,
       }}
     >
       {children}

@@ -5,6 +5,7 @@ export type RouteTab =
   | "startups"
   | "events"
   | "opportunities"
+  | "programs"
   | "partners"
   | "about"
   | "workspace";
@@ -45,6 +46,7 @@ export interface Startup {
   featured: boolean;
   fundraising: "raising" | null;
   programAffiliation: string | null;
+  isSample?: boolean;
   verificationNotes: {
     registrationChecked: boolean;
     activePresence: boolean;
@@ -82,6 +84,7 @@ export interface EventItem {
   capacity: number;
   registered: number;
   coverImage?: string;
+  isSample?: boolean;
   agenda: EventAgendaItem[];
   speakers: EventSpeaker[];
 }
@@ -101,6 +104,7 @@ export interface Opportunity {
   descriptionEn: string;
   descriptionAr: string;
   status: "published" | "pending";
+  isSample?: boolean;
 }
 
 export interface Partner {
@@ -114,6 +118,54 @@ export interface Partner {
   summaryAr: string;
   consentSigned: boolean;
   brandColor: string;
+}
+
+export interface Mentor {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  roleEn: string;
+  roleAr: string;
+  expertise: "finance" | "legal" | "tech" | "growth" | "operations";
+  city: string;
+  bioEn: string;
+  bioAr: string;
+  availabilityEn: string;
+  availabilityAr: string;
+  brandColor: string;
+}
+
+export interface MentorshipRequest {
+  id: string;
+  mentorId: string;
+  founderName: string;
+  startupName: string;
+  topic: string;
+  status: "active" | "completed" | "cancelled";
+  createdAt: string;
+}
+
+export interface MediaEpisode {
+  id: string;
+  kind: "show" | "report" | "toolkit";
+  titleEn: string;
+  titleAr: string;
+  summaryEn: string;
+  summaryAr: string;
+  guestOrAuthor: string;
+  durationOrRead: string;
+  publishedAt: string;
+  sponsored: boolean;
+  coverImage: string;
+}
+
+export interface WatermarkedDeckLink {
+  id: string;
+  startupId: string;
+  recipientEmail: string;
+  token: string;
+  expiresAt: string;
+  createdAt: string;
 }
 
 export interface TicketRegistration {
@@ -155,6 +207,15 @@ export interface PartnerInquiry {
   kind: string;
   message: string;
   status: "new" | "reviewed";
+  createdAt: string;
+}
+
+export interface OutboxMessage {
+  id: string;
+  channel: "email" | "whatsapp";
+  recipient: string;
+  subject: string;
+  preview: string;
   createdAt: string;
 }
 

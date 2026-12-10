@@ -277,7 +277,7 @@ export function DirectoryView({
   const [stage, setStage] = useState("all");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
 
-  const cityTabs = ["all", "baghdad", "erbil", "basra", "sulaymaniyah", "mosul"];
+  const cityTabs = ["all", "baghdad", "erbil", "basra", "sulaymaniyah", "mosul", "najaf"];
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
