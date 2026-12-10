@@ -432,7 +432,7 @@ export async function submitPartnerOpportunityAction(form: FormData) {
     ).get(partnerId, user.id) as { id: number; name_en: string } | undefined;
     if (!partner || !user.roles.includes("partner")) throw new FormError("missing");
     const deadline = str(form, "deadline", 10);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(deadline) || deadline < new Date().toISOString().slice(0, 10)) throw new FormError("deadline");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline) || deadline < new Date().toISOString().slice(0, 10)) throw new FormError("deadline");
     const r = db().prepare(
       `INSERT INTO opportunities (title_en, title_ar, org_name, category, city, stage, deadline, apply_url,
        description_en, description_ar, status, submitted_by, submitter_email, created_at, apply_mode)
