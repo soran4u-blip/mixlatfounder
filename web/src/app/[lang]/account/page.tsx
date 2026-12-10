@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Building2, Download, MonitorSmartphone, Plus, Ticket } from "lucide-react";
+import { BadgeCheck, Building2, Download, LayoutDashboard, MonitorSmartphone, Plus, Ticket } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { currentSessionHash, requireUser } from "@/lib/auth";
@@ -71,6 +71,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             {t.account.roles}: {user.roles.map((r) => label(ROLES, r, lang)).join(" · ")}
           </p>
         </div>
+        {isFounder && <Link href={`/${lang}/account/founder`} className="btn-primary"><LayoutDashboard className="size-4" aria-hidden />{t.founderWorkspace.title}</Link>}
       </div>
       {first(sp.welcome) && <div className="mb-base"><Notice kind="success">{t.home.founderBody}</Notice></div>}
       {first(sp.verified) && <div className="mb-base"><Notice kind="success">{t.mail.verifyDone}</Notice></div>}
