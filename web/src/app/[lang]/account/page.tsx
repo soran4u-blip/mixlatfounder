@@ -37,6 +37,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const fv = db().prepare("SELECT founder_verification AS status, founder_evidence AS evidence, founder_note AS note FROM users WHERE id = ?")
     .get(user.id) as { status: string; evidence: string | null; note: string | null };
   const isFounder = hasRole(user, "founder") || !!db().prepare("SELECT 1 FROM startups WHERE owner_id = ?").get(user.id);
+  const hasPartnerWorkspace = !!db().prepare("SELECT 1 FROM partner_members pm JOIN partners p ON p.id = pm.partner_id WHERE pm.user_id = ? AND p.status = 'published' AND p.logo_consent = 1").get(user.id);
   const current = await currentSessionHash();
   const sessions = db()
     .prepare("SELECT token_hash, created_at, user_agent FROM sessions WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC")
@@ -71,7 +72,10 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             {t.account.roles}: {user.roles.map((r) => label(ROLES, r, lang)).join(" · ")}
           </p>
         </div>
-        {isFounder && <Link href={`/${lang}/account/founder`} className="btn-primary"><LayoutDashboard className="size-4" aria-hidden />{t.founderWorkspace.title}</Link>}
+        <div className="flex flex-wrap gap-sm">
+          {isFounder && <Link href={`/${lang}/account/founder`} className="btn-primary"><LayoutDashboard className="size-4" aria-hidden />{t.founderWorkspace.title}</Link>}
+          {hasPartnerWorkspace && <Link href={`/${lang}/account/partner`} className="btn-ghost"><Building2 className="size-4" aria-hidden />{t.partnerWorkspace.title}</Link>}
+        </div>
       </div>
       {first(sp.welcome) && <div className="mb-base"><Notice kind="success">{t.home.founderBody}</Notice></div>}
       {first(sp.verified) && <div className="mb-base"><Notice kind="success">{t.mail.verifyDone}</Notice></div>}
