@@ -428,7 +428,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
   return (
     <div className="container-page pb-3xl">
       <PageHeader title={t.founderWorkspace.title} intro={t.founderWorkspace.intro}>
-        <Link href={`/${lang}/account#partner-inbox`} className="btn-ghost">{t.founderWorkspace.account}</Link>
+        <Link href={`/${lang}/account`} className="btn-ghost">{t.founderWorkspace.account}</Link>
       </PageHeader>
 
       <section className="mb-xl grid gap-sm sm:grid-cols-2 lg:grid-cols-4" aria-label={t.founderWorkspace.overview}>
