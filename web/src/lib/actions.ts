@@ -419,6 +419,59 @@ export async function submitOpportunityAction(form: FormData) {
   back(path, { sent: "1" });
 }
 
+export async function submitPartnerOpportunityAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const path = `/${lang}/account/partner`;
+  await guarded(form, path, async () => {
+    requireVerifiedEmail(user);
+    await rateLimit("partner-opportunity", 5);
+    const partnerId = Number(form.get("partner_id"));
+    const partner = db().prepare(
+      "SELECT p.id, p.name_en FROM partners p JOIN partner_members pm ON pm.partner_id = p.id WHERE p.id = ? AND pm.user_id = ? AND p.status = 'published'"
+    ).get(partnerId, user.id) as { id: number; name_en: string } | undefined;
+    if (!partner || !user.roles.includes("partner")) throw new FormError("missing");
+    const deadline = str(form, "deadline", 10);
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(deadline) || deadline < new Date().toISOString().slice(0, 10)) throw new FormError("deadline");
+    const r = db().prepare(
+      `INSERT INTO opportunities (title_en, title_ar, org_name, category, city, stage, deadline, apply_url,
+       description_en, description_ar, status, submitted_by, submitter_email, created_at, apply_mode)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 'external')`
+    ).run(
+      str(form, "title_en", 140), str(form, "title_ar", 140, false) || null, partner.name_en,
+      oneOf(form, "category", OPPORTUNITY_CATEGORIES), oneOf(form, "city", CITIES),
+      oneOf(form, "stage", { ...STAGES, any: 1 }, "any"), deadline,
+      safeUrl(str(form, "apply_url", 300)), str(form, "description_en", 2000),
+      str(form, "description_ar", 2000, false) || null, user.id, user.email, nowIso(),
+    );
+    const opportunityId = Number(r.lastInsertRowid);
+    db().prepare("INSERT INTO partner_opportunities (partner_id, opportunity_id, created_at) VALUES (?, ?, ?)").run(partnerId, opportunityId, nowIso());
+    audit(user.id, "partner.opportunity.submit", "opportunity", opportunityId, String(partnerId));
+  });
+  back(path, { sent: "1" });
+}
+
+export async function managePartnerMemberAction(form: FormData) {
+  const lang = langOf(form);
+  const admin = await requireRole(lang, "admin");
+  const partnerId = Number(form.get("partner_id"));
+  const userId = Number(form.get("user_id"));
+  const op = String(form.get("op"));
+  const base = `/${lang}/admin/partners?edit=${partnerId}`;
+  const partner = db().prepare("SELECT id FROM partners WHERE id = ?").get(partnerId);
+  const member = db().prepare("SELECT id FROM users WHERE id = ?").get(userId);
+  if (!partner || !member || !["add", "remove"].includes(op)) back(base, { error: "missing" });
+  if (op === "add") {
+    db().prepare("INSERT OR IGNORE INTO partner_members (partner_id, user_id, created_by, created_at) VALUES (?, ?, ?, ?)").run(partnerId, userId, admin.id, nowIso());
+    db().prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, 'partner')").run(userId);
+  } else {
+    db().prepare("DELETE FROM partner_members WHERE partner_id = ? AND user_id = ?").run(partnerId, userId);
+  }
+  audit(admin.id, `partner.member.${op}`, "partner", partnerId, String(userId));
+  revalidatePath(`/${lang}/account/partner`);
+  back(base, { saved: "1" });
+}
+
 export async function partnerInquiryAction(form: FormData) {
   const lang = langOf(form);
   const path = `/${lang}/partners`;
