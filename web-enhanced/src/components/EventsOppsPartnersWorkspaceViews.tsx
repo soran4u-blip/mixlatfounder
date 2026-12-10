@@ -1,0 +1,844 @@
+import React, { useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { CheckCircle2, Plus, ShieldCheck } from "lucide-react";
+import { useEcosystem } from "../context/EcosystemContext";
+import { getDict } from "../data/i18n";
+import {
+  CITIES,
+  EVENT_FORMATS,
+  EVENT_TYPES,
+  INQUIRY_KINDS,
+  OPPORTUNITY_CATEGORIES,
+  PARTNER_KINDS,
+  SECTORS,
+  STAGES,
+  TEAM_SIZES,
+  BUSINESS_MODELS,
+  txLabel,
+} from "../data/taxonomy";
+import type { EventItem, Opportunity } from "../types/mixlat";
+import { daysUntilDeadline } from "../utils/format";
+import { EventCard, OpportunityCard } from "./EcosystemCards";
+import { QrMatrix } from "./QrPass";
+import { TOLAN_EASE, TolanReveal } from "./TolansMotion";
+
+export function EventsView({ onSelectEvent }: { onSelectEvent: (e: EventItem) => void }) {
+  const { lang, events } = useEcosystem();
+  const t = getDict(lang);
+
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [formatFilter, setFormatFilter] = useState("all");
+
+  const filtered = useMemo(() => {
+    return events.filter((ev) => {
+      if (typeFilter !== "all" && ev.type !== typeFilter) return false;
+      if (formatFilter !== "all" && ev.format !== formatFilter) return false;
+      return true;
+    });
+  }, [events, typeFilter, formatFilter]);
+
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
+      <div className="max-w-2xl">
+        <h1 className="text-4xl font-normal tracking-tight text-ink sm:text-5xl [text-wrap:balance]">
+          {t.events.title}
+        </h1>
+        <p className="mt-3 text-base text-ink-muted sm:text-lg">{t.events.intro}</p>
+      </div>
+
+      <div className="mt-8 flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-outline bg-surface p-1.5">
+          {["all", ...Object.keys(EVENT_TYPES)].map((k) => {
+            const active = typeFilter === k;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setTypeFilter(k)}
+                className={`relative rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  active ? "text-cream" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="event-type-pill"
+                    transition={{ duration: 0.2, ease: TOLAN_EASE }}
+                    className="absolute inset-0 rounded-xl bg-ink"
+                  />
+                )}
+                <span className="relative z-10">
+                  {k === "all" ? t.events.allTypes : txLabel(EVENT_TYPES, k, lang)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <select
+          value={formatFilter}
+          onChange={(e) => setFormatFilter(e.target.value)}
+          aria-label={t.events.allFormats}
+          className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
+        >
+          <option value="all">{t.events.allFormats}</option>
+          {Object.entries(EVENT_FORMATS).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v[lang]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2">
+        {filtered.map((ev) => (
+          <EventCard key={ev.id} event={ev} onSelect={onSelectEvent} showImage={Boolean(ev.coverImage)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function OpportunitiesView({
+  onSelectOpportunity,
+  onOpenSubmitModal,
+}: {
+  onSelectOpportunity: (o: Opportunity) => void;
+  onOpenSubmitModal: () => void;
+}) {
+  const { lang, opportunities } = useEcosystem();
+  const t = getDict(lang);
+
+  const [cat, setCat] = useState("all");
+  const [windowDays, setWindowDays] = useState<"all" | "7" | "30">("all");
+
+  const filtered = useMemo(() => {
+    return opportunities.filter((op) => {
+      if (op.status !== "published") return false;
+      if (cat !== "all" && op.category !== cat) return false;
+      if (windowDays !== "all") {
+        const d = daysUntilDeadline(op.deadline);
+        if (d < 0 || d > Number(windowDays)) return false;
+      }
+      return true;
+    });
+  }, [opportunities, cat, windowDays]);
+
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="max-w-2xl">
+          <h1 className="text-4xl font-normal tracking-tight text-ink sm:text-5xl [text-wrap:balance]">
+            {t.opportunities.title}
+          </h1>
+          <p className="mt-3 text-base text-ink-muted sm:text-lg">{t.opportunities.intro}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenSubmitModal}
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          {t.opportunities.submitCta}
+        </button>
+      </div>
+
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-outline bg-surface p-1.5">
+          {["all", ...Object.keys(OPPORTUNITY_CATEGORIES)].map((k) => {
+            const active = cat === k;
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setCat(k)}
+                className={`relative rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  active ? "text-cream" : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="opp-cat-pill"
+                    transition={{ duration: 0.2, ease: TOLAN_EASE }}
+                    className="absolute inset-0 rounded-xl bg-ink"
+                  />
+                )}
+                <span className="relative z-10">
+                  {k === "all"
+                    ? t.opportunities.allCategories
+                    : txLabel(OPPORTUNITY_CATEGORIES, k, lang)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <select
+          value={windowDays}
+          onChange={(e) => setWindowDays(e.target.value as "all" | "7" | "30")}
+          className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
+        >
+          <option value="all">{t.opportunities.closingAny}</option>
+          <option value="7">{t.opportunities.closing7}</option>
+          <option value="30">{t.opportunities.closing30}</option>
+        </select>
+      </div>
+
+      <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((op) => (
+          <OpportunityCard key={op.id} opp={op} onSelect={onSelectOpportunity} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function PartnersView() {
+  const { lang, partners, submitPartnerInquiry } = useEcosystem();
+  const t = getDict(lang);
+
+  const [orgName, setOrgName] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [email, setEmail] = useState("");
+  const [kind, setKind] = useState("sponsorship");
+  const [message, setMessage] = useState("");
+  const [sent, setSent] = useState(false);
+  const [hubImgErr, setHubImgErr] = useState(false);
+
+  const handleInquiry = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!orgName.trim() || !contactName.trim() || !email.includes("@")) return;
+    submitPartnerInquiry({
+      orgName: orgName.trim(),
+      contactName: contactName.trim(),
+      email: email.trim(),
+      kind,
+      message: message.trim(),
+    });
+    setSent(true);
+    setOrgName("");
+    setContactName("");
+    setEmail("");
+    setMessage("");
+  };
+
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
+      <div className="grid items-center gap-10 lg:grid-cols-12">
+        <div className="lg:col-span-6">
+          <h1 className="text-4xl font-normal tracking-tight text-ink sm:text-5xl [text-wrap:balance]">
+            {t.partners.title}
+          </h1>
+          <p className="mt-4 text-base leading-relaxed text-ink-muted sm:text-lg">
+            {t.partners.intro}
+          </p>
+        </div>
+        <div className="lg:col-span-6">
+          <div className="aspect-[16/9] overflow-hidden rounded-3xl border border-outline bg-panel">
+            {!hubImgErr ? (
+              <img
+                src="/src/assets/images/mixlat_hub_architecture_1796931697258.jpg"
+                alt="Minimalist limestone courtyard of a contemporary Iraqi innovation hub"
+                referrerPolicy="no-referrer"
+                onError={() => setHubImgErr(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center p-8 text-ink-muted">
+                {t.partners.title}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-12 grid gap-6 md:grid-cols-2">
+        {partners.map((pt, idx) => (
+          <TolanReveal key={pt.id} delay={idx * 0.06}>
+            <div className="flex h-full flex-col justify-between rounded-2xl border border-outline bg-surface p-6">
+              <div>
+                <div className="flex items-center gap-3.5">
+                  <span
+                    className="flex size-12 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-cream"
+                    style={{ backgroundColor: pt.brandColor }}
+                    aria-hidden="true"
+                  >
+                    {pt.nameEn.slice(0, 2).toUpperCase()}
+                  </span>
+                  <div>
+                    <h2 className="text-lg font-semibold text-ink">
+                      {lang === "ar" ? pt.nameAr : pt.nameEn}
+                    </h2>
+                    <p className="text-xs text-ink-subtle">
+                      {txLabel(PARTNER_KINDS, pt.kind, lang)} · {txLabel(CITIES, pt.city, lang)}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-4 text-sm leading-relaxed text-ink-muted">
+                  {lang === "ar" ? pt.summaryAr : pt.summaryEn}
+                </p>
+              </div>
+              {pt.consentSigned && (
+                <p className="mt-5 flex items-center gap-1.5 border-t border-outline pt-4 text-xs font-medium text-success">
+                  <ShieldCheck className="size-4" aria-hidden="true" />
+                  {t.partners.consentVerified}
+                </p>
+              )}
+            </div>
+          </TolanReveal>
+        ))}
+      </div>
+
+      <div className="mt-16 rounded-3xl border border-outline bg-panel p-8 sm:p-10">
+        <div className="max-w-2xl">
+          <h2 className="text-2xl font-semibold text-ink">{t.partners.inquiryTitle}</h2>
+          <p className="mt-2 text-sm text-ink-muted">{t.partners.inquiryIntro}</p>
+        </div>
+
+        {sent ? (
+          <div className="mt-6 rounded-2xl bg-success-tint p-5 text-sm font-medium text-success">
+            {t.partners.inquirySuccess}
+          </div>
+        ) : (
+          <form onSubmit={handleInquiry} className="mt-6 grid max-w-3xl gap-4 sm:grid-cols-2">
+            <input
+              required
+              value={orgName}
+              onChange={(e) => setOrgName(e.target.value)}
+              placeholder={t.partners.orgName}
+              className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
+            />
+            <input
+              required
+              value={contactName}
+              onChange={(e) => setContactName(e.target.value)}
+              placeholder={t.partners.contactName}
+              className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
+            />
+            <input
+              required
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t.partners.email}
+              className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
+            />
+            <select
+              value={kind}
+              onChange={(e) => setKind(e.target.value)}
+              aria-label={t.partners.kind}
+              className="h-11 rounded-xl border border-outline-strong/60 bg-surface px-4 text-sm text-ink"
+            >
+              {Object.entries(INQUIRY_KINDS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v[lang]}
+                </option>
+              ))}
+            </select>
+            <textarea
+              required
+              rows={3}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={t.partners.message}
+              className="rounded-xl border border-outline-strong/60 bg-surface p-4 text-sm text-ink sm:col-span-2"
+            />
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-7 text-sm font-semibold text-cream hover:bg-ink-muted"
+              >
+                {t.partners.submitInquiry}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function AboutView() {
+  const { lang } = useEcosystem();
+  const t = getDict(lang);
+
+  return (
+    <section className="mx-auto max-w-5xl px-4 py-12 sm:px-8">
+      <h1 className="text-4xl font-normal tracking-tight text-ink sm:text-5xl [text-wrap:balance]">
+        {t.about.title}
+      </h1>
+      <p className="mt-4 text-lg leading-relaxed text-ink-muted">{t.about.intro}</p>
+
+      <div className="mt-14">
+        <h2 className="text-2xl font-semibold text-ink">{t.about.missionTitle}</h2>
+        <div className="mt-6 grid gap-6 md:grid-cols-3">
+          {t.about.layers.map((layer) => (
+            <div key={layer.title} className="rounded-2xl border border-outline bg-surface p-6">
+              <h3 className="text-base font-semibold text-ink">{layer.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-ink-muted">{layer.body}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-14 grid gap-6 md:grid-cols-2">
+        <div className="rounded-3xl border border-outline bg-surface p-7">
+          <h2 className="text-xl font-semibold text-ink">{t.about.notTitle}</h2>
+          <ul className="mt-4 space-y-3 text-sm text-ink-muted">
+            {t.about.notList.map((item) => (
+              <li key={item} className="flex items-start gap-2.5">
+                <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-coral" aria-hidden="true" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="rounded-3xl bg-panel p-7">
+          <h2 className="text-xl font-semibold text-ink">{t.about.privacyTitle}</h2>
+          <p className="mt-4 text-sm leading-relaxed text-ink-muted">{t.about.privacyBody}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function WorkspaceView() {
+  const {
+    lang,
+    startups,
+    events,
+    opportunities,
+    tickets,
+    intros,
+    inquiries,
+    auditLog,
+    submitStartup,
+    verifyStartup,
+    publishOpportunity,
+    decideIntroRequest,
+    checkInTicket,
+  } = useEcosystem();
+  const t = getDict(lang);
+
+  const [tab, setTab] = useState<"submit" | "tickets" | "intros" | "admin">("submit");
+
+  // Startup submission state
+  const [nameEn, setNameEn] = useState("");
+  const [nameAr, setNameAr] = useState("");
+  const [taglineEn, setTaglineEn] = useState("");
+  const [aboutEn, setAboutEn] = useState("");
+  const [sector, setSector] = useState("fintech");
+  const [city, setCity] = useState("baghdad");
+  const [stage, setStage] = useState("mvp");
+  const [model, setModel] = useState("b2b");
+  const [teamSize, setTeamSize] = useState("1-5");
+  const [website, setWebsite] = useState("");
+  const [founderName, setFounderName] = useState("");
+  const [startupSaved, setStartupSaved] = useState(false);
+
+  const handleStartupSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nameEn.trim() || !taglineEn.trim() || !founderName.trim()) return;
+    submitStartup({
+      nameEn: nameEn.trim(),
+      nameAr: nameAr.trim() || nameEn.trim(),
+      taglineEn: taglineEn.trim(),
+      taglineAr: taglineEn.trim(),
+      aboutEn: aboutEn.trim() || taglineEn.trim(),
+      sector,
+      city,
+      stage,
+      model,
+      teamSize,
+      website: website.trim(),
+      founderName: founderName.trim(),
+    });
+    setStartupSaved(true);
+    setNameEn("");
+    setNameAr("");
+    setTaglineEn("");
+    setAboutEn("");
+    setFounderName("");
+    setWebsite("");
+  };
+
+  const tabs = [
+    { key: "submit" as const, label: t.workspace.tabs.submitStartup },
+    { key: "tickets" as const, label: `${t.workspace.tabs.tickets} (${tickets.length})` },
+    { key: "intros" as const, label: `${t.workspace.tabs.intros} (${intros.length})` },
+    { key: "admin" as const, label: t.workspace.tabs.admin },
+  ];
+
+  const pendingStartups = startups.filter((s) => s.verification !== "verified");
+  const pendingOpps = opportunities.filter((o) => o.status === "pending");
+
+  return (
+    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-8">
+      <div className="max-w-2xl">
+        <h1 className="text-4xl font-normal tracking-tight text-ink sm:text-5xl [text-wrap:balance]">
+          {t.workspace.title}
+        </h1>
+        <p className="mt-3 text-base text-ink-muted">{t.workspace.intro}</p>
+      </div>
+
+      <div className="mt-8 flex flex-wrap gap-1 rounded-2xl border border-outline bg-surface p-1.5 w-fit">
+        {tabs.map((item) => {
+          const active = tab === item.key;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setTab(item.key)}
+              className={`relative rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                active ? "text-cream" : "text-ink-muted hover:text-ink"
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="workspace-tab-pill"
+                  transition={{ duration: 0.2, ease: TOLAN_EASE }}
+                  className="absolute inset-0 rounded-xl bg-ink"
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {tab === "submit" && (
+        <div className="mt-8 rounded-3xl border border-outline bg-surface p-6 sm:p-8">
+          {startupSaved && (
+            <div className="mb-6 rounded-2xl bg-success-tint p-4 text-sm font-medium text-success">
+              {t.workspace.startupAdded}
+            </div>
+          )}
+          <form onSubmit={handleStartupSubmit} className="grid gap-4 sm:grid-cols-2">
+            <input
+              required
+              value={nameEn}
+              onChange={(e) => setNameEn(e.target.value)}
+              placeholder="Startup name (English)"
+              className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink"
+            />
+            <input
+              value={nameAr}
+              onChange={(e) => setNameAr(e.target.value)}
+              placeholder="اسم الشركة (بالعربية)"
+              className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink"
+            />
+            <input
+              required
+              value={founderName}
+              onChange={(e) => setFounderName(e.target.value)}
+              placeholder="Founder full name"
+              className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink"
+            />
+            <input
+              value={website}
+              onChange={(e) => setWebsite(e.target.value)}
+              placeholder="Website URL (https://...)"
+              className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink"
+            />
+            <input
+              required
+              value={taglineEn}
+              onChange={(e) => setTaglineEn(e.target.value)}
+              placeholder="One-line summary of what your startup builds"
+              className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-4 text-sm text-ink sm:col-span-2"
+            />
+            <select
+              value={sector}
+              onChange={(e) => setSector(e.target.value)}
+              className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
+            >
+              {Object.entries(SECTORS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v[lang]}
+                </option>
+              ))}
+            </select>
+            <select
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
+            >
+              {Object.entries(CITIES)
+                .filter(([k]) => k !== "online")
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v[lang]}
+                  </option>
+                ))}
+            </select>
+            <select
+              value={stage}
+              onChange={(e) => setStage(e.target.value)}
+              className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
+            >
+              {Object.entries(STAGES)
+                .filter(([k]) => k !== "any")
+                .map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v[lang]}
+                  </option>
+                ))}
+            </select>
+            <div className="grid grid-cols-2 gap-3">
+              <select
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
+              >
+                {Object.entries(BUSINESS_MODELS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v[lang]}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={teamSize}
+                onChange={(e) => setTeamSize(e.target.value)}
+                className="h-11 rounded-xl border border-outline-strong/60 bg-cream/40 px-3 text-sm text-ink"
+              >
+                {Object.entries(TEAM_SIZES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v[lang]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <textarea
+              rows={3}
+              value={aboutEn}
+              onChange={(e) => setAboutEn(e.target.value)}
+              placeholder="Product overview, traction, or program affiliation..."
+              className="rounded-xl border border-outline-strong/60 bg-cream/40 p-4 text-sm text-ink sm:col-span-2"
+            />
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                className="inline-flex min-h-11 items-center justify-center rounded-full bg-ink px-7 text-sm font-semibold text-cream hover:bg-ink-muted"
+              >
+                {t.home.founderPanelCta}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {tab === "tickets" && (
+        <div className="mt-8 space-y-4">
+          {tickets.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-outline-strong bg-surface p-10 text-center text-sm text-ink-muted">
+              No event QR passes issued yet — register for any event in the Events tab.
+            </div>
+          ) : (
+            tickets.map((tk) => {
+              const ev = events.find((e) => e.id === tk.eventId);
+              return (
+                <div
+                  key={tk.id}
+                  className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-outline bg-surface p-6 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <p className="font-mono text-sm font-bold text-coral-text">{tk.code}</p>
+                    <h3 className="mt-1 text-lg font-semibold text-ink">
+                      {ev ? (lang === "ar" ? ev.titleAr : ev.titleEn) : tk.eventId}
+                    </h3>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      {tk.attendeeName} · {tk.attendeeEmail}
+                    </p>
+                    <div className="mt-3">
+                      {tk.checkedIn ? (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-success">
+                          <CheckCircle2 className="size-4" aria-hidden="true" />
+                          {t.workspace.checkedIn}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => checkInTicket(tk.id)}
+                          className="rounded-full border border-outline-strong px-4 py-1.5 text-xs font-semibold text-ink hover:bg-ink hover:text-cream"
+                        >
+                          {t.workspace.checkIn}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <QrMatrix code={tk.code} size={92} />
+                </div>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {tab === "intros" && (
+        <div className="mt-8 space-y-4">
+          {intros.map((item) => {
+            const st = startups.find((s) => s.id === item.startupId);
+            return (
+              <div
+                key={item.id}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-outline bg-surface p-6 sm:flex-row sm:items-center"
+              >
+                <div className="max-w-xl">
+                  <p className="text-xs font-semibold text-coral-text">
+                    {st ? (lang === "ar" ? st.nameAr : st.nameEn) : item.startupId} · {item.createdAt}
+                  </p>
+                  <p className="mt-1 text-base font-semibold text-ink">
+                    {item.requesterName} — {item.requesterOrg}
+                  </p>
+                  <p className="mt-1 text-sm text-ink-muted">{item.note}</p>
+                  {item.status === "accepted" && (
+                    <p className="mt-2 text-xs font-semibold text-success">
+                      Contact shared: {item.requesterEmail}
+                    </p>
+                  )}
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {item.status === "pending_founder" ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => decideIntroRequest(item.id, "accepted")}
+                        className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-cream hover:bg-ink-muted"
+                      >
+                        {t.workspace.accept}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => decideIntroRequest(item.id, "declined")}
+                        className="rounded-full border border-outline-strong px-4 py-2 text-xs font-semibold text-ink"
+                      >
+                        {t.workspace.decline}
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-xs font-semibold text-ink-subtle uppercase">
+                      {item.status}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === "admin" && (
+        <div className="mt-8 space-y-8">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border border-outline bg-surface p-6">
+              <h2 className="text-lg font-semibold text-ink">
+                Verification Queue ({pendingStartups.length})
+              </h2>
+              <div className="mt-4 space-y-3">
+                {pendingStartups.length === 0 ? (
+                  <p className="text-sm text-ink-subtle">All startups verified.</p>
+                ) : (
+                  pendingStartups.map((st) => (
+                    <div
+                      key={st.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-outline p-3.5"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-ink">{st.nameEn}</p>
+                        <p className="text-xs text-ink-subtle">
+                          {txLabel(CITIES, st.city, lang)} · {t.status[st.verification]}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => verifyStartup(st.id)}
+                        className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
+                      >
+                        {t.workspace.approveVerify}
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-outline bg-surface p-6">
+              <h2 className="text-lg font-semibold text-ink">
+                Opportunity Moderation ({pendingOpps.length})
+              </h2>
+              <div className="mt-4 space-y-3">
+                {pendingOpps.length === 0 ? (
+                  <p className="text-sm text-ink-subtle">No pending opportunities in queue.</p>
+                ) : (
+                  pendingOpps.map((op) => (
+                    <div
+                      key={op.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-outline p-3.5"
+                    >
+                      <div>
+                        <p className="text-sm font-semibold text-ink">{op.titleEn}</p>
+                        <p className="text-xs text-ink-subtle">{op.orgName}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => publishOpportunity(op.id)}
+                        className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
+                      >
+                        {t.workspace.publishOpp}
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+
+          {inquiries.length > 0 && (
+            <div className="rounded-2xl border border-outline bg-surface p-6">
+              <h2 className="text-lg font-semibold text-ink">
+                Partner Inquiries ({inquiries.length})
+              </h2>
+              <div className="mt-3 divide-y divide-outline">
+                {inquiries.map((inq) => (
+                  <div key={inq.id} className="py-3 text-sm">
+                    <p className="font-semibold text-ink">
+                      {inq.orgName} · {inq.contactName} ({inq.email})
+                    </p>
+                    <p className="mt-1 text-ink-muted">{inq.message}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-outline bg-surface p-6">
+            <h2 className="text-lg font-semibold text-ink">{t.workspace.auditTitle}</h2>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-start text-sm">
+                <thead>
+                  <tr className="border-b border-outline text-xs text-ink-subtle">
+                    <th className="pb-2 text-start font-medium">Timestamp</th>
+                    <th className="pb-2 text-start font-medium">Actor</th>
+                    <th className="pb-2 text-start font-medium">Action</th>
+                    <th className="pb-2 text-start font-medium">Target</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline">
+                  {auditLog.map((entry) => (
+                    <tr key={entry.id}>
+                      <td className="py-2.5 pe-4 font-mono text-xs text-ink-subtle tabular-nums">
+                        {entry.timestamp}
+                      </td>
+                      <td className="py-2.5 pe-4 font-medium text-ink">{entry.actor}</td>
+                      <td className="py-2.5 pe-4 text-ink-muted">{entry.action}</td>
+                      <td className="py-2.5 font-medium text-ink">{entry.target}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
