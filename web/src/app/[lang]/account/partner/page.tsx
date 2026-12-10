@@ -5,11 +5,11 @@ import { ArrowUpRight, Building2, ClipboardList, PlusCircle } from "lucide-react
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
-import { CITIES, OPPORTUNITY_CATEGORIES, STAGES, label } from "@/lib/taxonomy";
+import { CITIES, OPPORTUNITY_CATEGORIES, PARTNER_KINDS, STAGES, label } from "@/lib/taxonomy";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { Field, Select, TextArea } from "@/components/form-bits";
 import { submitPartnerOpportunityAction } from "@/lib/actions";
-import { first } from "@/lib/form-messages";
+import { first, formMessage } from "@/lib/form-messages";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -20,7 +20,7 @@ type PartnerWorkspaceRow = {
 };
 
 type PartnerOpportunity = {
-  id: number; title_en: string; category: string; city: string; deadline: string; status: string; created_at: string;
+  id: number; title_en: string; title_ar: string | null; category: string; city: string; deadline: string; status: string; created_at: string;
 };
 
 export default async function PartnerWorkspacePage({ params, searchParams }: PageProps<"/[lang]/account/partner">) {
@@ -30,6 +30,7 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
   if (!user.roles.includes("partner")) notFound();
   const sp = await searchParams;
   const t = getDictionary(lang);
+  const error = formMessage(first(sp.error), lang);
   const partners = db().prepare(
     `SELECT p.*,
       (SELECT COUNT(*) FROM partner_opportunities po WHERE po.partner_id = p.id) AS opportunity_count,
@@ -45,6 +46,7 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
     <div className="container-page py-xl">
       <PageHeader title={t.partnerWorkspace.title} intro={t.partnerWorkspace.intro} />
       {first(sp.sent) && <div className="mb-base"><Notice kind="success">{t.partnerWorkspace.submitted}</Notice></div>}
+      {error && <div className="mb-base"><Notice kind="error">{error}</Notice></div>}
       {!user.email_verified_at && <div className="mb-base"><Notice kind="warning">{t.partnerWorkspace.verifyEmail}</Notice></div>}
       <div className="mb-lg flex flex-wrap items-center justify-between gap-sm">
         <p className="text-body-md text-on-surface-muted">{t.partnerWorkspace.accessNote}</p>
@@ -53,7 +55,7 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
       <div className="grid gap-lg">
         {partners.map((p) => {
           const opportunities = db().prepare(
-            `SELECT o.id, o.title_en, o.category, o.city, o.deadline, o.status, o.created_at
+            `SELECT o.id, o.title_en, o.title_ar, o.category, o.city, o.deadline, o.status, o.created_at
              FROM partner_opportunities po JOIN opportunities o ON o.id = po.opportunity_id
              WHERE po.partner_id = ? ORDER BY o.created_at DESC LIMIT 12`
           ).all(p.id) as PartnerOpportunity[];
@@ -64,7 +66,7 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-coral-tint text-coral-text"><Building2 className="size-6" aria-hidden /></span>
                   <div>
                     <h2 className="font-headline text-title-lg">{pick(p, "name", lang)}</h2>
-                    <p className="text-label-md text-on-surface-subtle">{label({ corporate: { en: "Company", ar: "شركة" }, institution: { en: "Institution", ar: "مؤسسة" }, university: { en: "University", ar: "جامعة" }, government: { en: "Government", ar: "جهة حكومية" }, ngo: { en: "NGO / development partner", ar: "منظمة غير حكومية / شريك تنموي" }, investor: { en: "Investor network", ar: "شبكة مستثمرين" } }, p.kind, lang)}</p>
+                    <p className="text-label-md text-on-surface-subtle">{label(PARTNER_KINDS, p.kind, lang)}</p>
                   </div>
                 </div>
                 <Link href={`/${lang}/partners/${p.slug}`} className="btn-ghost"><ArrowUpRight className="size-4" aria-hidden />{t.partnerWorkspace.publicProfile}</Link>
@@ -79,7 +81,7 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
                   <h3 className="flex items-center gap-sm font-headline text-title-md"><ClipboardList className="size-5" aria-hidden />{t.partnerWorkspace.opportunityHistory}</h3>
                   {opportunities.length ? (
                     <ul className="mt-sm divide-y divide-outline">
-                      {opportunities.map((o) => <li key={o.id} className="flex flex-wrap items-center gap-sm py-sm"><div className="min-w-0 flex-1"><p className="font-headline text-label-lg">{o.title_en}</p><p className="text-label-md text-on-surface-subtle">{label(OPPORTUNITY_CATEGORIES, o.category, lang)} · {label(CITIES, o.city, lang)} · {t.partnerWorkspace.deadline}: {formatDate(o.deadline, lang)}</p></div><span className="chip">{o.status === "published" ? t.partnerWorkspace.published : o.status === "pending" ? t.partnerWorkspace.pending : o.status}</span></li>)}
+                      {opportunities.map((o) => <li key={o.id} className="flex flex-wrap items-center gap-sm py-sm"><div className="min-w-0 flex-1"><p className="font-headline text-label-lg">{pick(o, "title", lang)}</p><p className="text-label-md text-on-surface-subtle">{label(OPPORTUNITY_CATEGORIES, o.category, lang)} · {label(CITIES, o.city, lang)} · {t.partnerWorkspace.deadline}: {formatDate(o.deadline, lang)}</p></div><span className="chip">{o.status === "published" ? t.partnerWorkspace.published : o.status === "pending" ? t.partnerWorkspace.pending : o.status}</span></li>)}
                     </ul>
                   ) : <div className="mt-sm"><EmptyState>{t.partnerWorkspace.noOpportunities}</EmptyState></div>}
                 </div>
