@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, Building2, FileText, MessageCircle, Plus, Users, BriefcaseBusiness, CalendarClock } from "lucide-react";
+import { ArrowUpRight, Building2, FileText, MessageCircle, Plus, Users, BriefcaseBusiness } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { getDictionary, isLocale, pick } from "@/lib/i18n";
+import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import type { Startup } from "@/lib/data";
-import { formatDate } from "@/lib/i18n";
-import { EmptyState, Notice, PageHeader, StartupLogo, VerificationBadge } from "@/components/ui";
+import { EmptyState, PageHeader, StartupLogo, VerificationBadge } from "@/components/ui";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -75,7 +74,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
               <span className="text-label-md text-on-surface-subtle">{label}</span>
               <Icon className="size-5 text-coral-text" aria-hidden />
             </div>
-            <p className="mt-sm font-headline text-display-lg tabular-nums text-on-surface">{value}</p>
+            <p className="mt-sm font-headline text-headline-lg tabular-nums text-on-surface">{value}</p>
           </div>
         ))}
       </section>
@@ -171,7 +170,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
               ))}
             </ul>
           ) : <EmptyState>{t.founderWorkspace.noPendingIntros}</EmptyState>}
-          <Link href={`/${lang}/account#`} className="mt-base inline-flex font-headline text-label-lg text-deep-teal underline underline-offset-4">{t.founderWorkspace.openAccount}</Link>
+          <Link href={`/${lang}/account`} className="mt-base inline-flex font-headline text-label-lg text-deep-teal underline underline-offset-4">{t.founderWorkspace.openAccount}</Link>
         </section>
 
         <section className="rounded-2xl border border-outline bg-surface p-lg">
