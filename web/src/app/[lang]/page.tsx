@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, BriefcaseBusiness, CalendarDays,
-  Handshake, MapPin, Rocket, Search, Sparkles, Users,
+  Handshake, Rocket, Search, Sparkles,
 } from "lucide-react";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { featuredStartups, homeStats, listOpportunities, upcomingEvents } from "@/lib/data";
@@ -126,7 +126,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
               </div>
               <div className="relative mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-white/45">
                 <span className="inline-flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-[#ff8a5c]" /> {lang === "ar" ? "منظومة واحدة، فرص متعددة" : "One ecosystem. Many possibilities."}</span>
-                <span>IRAQ · 2026</span>
+                <span>IRAQ · {new Date().getFullYear()}</span>
               </div>
             </div>
             <div aria-hidden className="pointer-events-none absolute -bottom-5 -start-4 -z-10 size-28 rounded-full border border-coral-border/80 sm:-start-8 sm:size-40" />
