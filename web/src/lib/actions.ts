@@ -458,9 +458,10 @@ export async function managePartnerMemberAction(form: FormData) {
   const op = String(form.get("op"));
   const base = `/${lang}/admin/partners?edit=${partnerId}`;
   const partner = db().prepare("SELECT id FROM partners WHERE id = ?").get(partnerId);
-  const member = db().prepare("SELECT id FROM users WHERE id = ?").get(userId);
+  const member = db().prepare("SELECT id, email_verified_at FROM users WHERE id = ?").get(userId) as { id: number; email_verified_at: string | null } | undefined;
   if (!partner || !member || !["add", "remove"].includes(op)) back(base, { error: "missing" });
   if (op === "add") {
+    if (!member.email_verified_at) back(base, { error: "unverified" });
     db().prepare("INSERT OR IGNORE INTO partner_members (partner_id, user_id, created_by, created_at) VALUES (?, ?, ?, ?)").run(partnerId, userId, admin.id, nowIso());
     db().prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, 'partner')").run(userId);
   } else {
