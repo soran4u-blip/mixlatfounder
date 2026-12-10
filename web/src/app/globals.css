@@ -204,3 +204,27 @@ main[tabindex="-1"]:focus {
 }
 @keyframes mx-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -16px; } }
 @keyframes mx-rise { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+
+
+/* Mixlat's own ecosystem visual: a quiet orbital map, not a borrowed character or illustration. */
+.network-orbit-card {
+  isolation: isolate;
+  background-image: radial-gradient(circle at 50% 48%, rgba(255, 90, 31, .08), transparent 42%),
+    linear-gradient(145deg, #20201d 0%, #141412 72%);
+}
+.network-map { min-height: 230px; }
+.network-line {
+  fill: none;
+  stroke: rgba(244, 242, 231, .34);
+  stroke-width: 1.15;
+  stroke-dasharray: 5 8;
+  animation: mx-network-flow 22s linear infinite;
+}
+.network-line-soft { stroke: rgba(255, 138, 92, .3); stroke-dasharray: 2 9; }
+.network-node-halo { transform-box: fill-box; transform-origin: center; animation: mx-node-pulse 4.8s ease-in-out infinite; }
+.network-node-halo:nth-of-type(2n) { animation-delay: -2.4s; }
+@keyframes mx-network-flow { to { stroke-dashoffset: -260; } }
+@keyframes mx-node-pulse { 0%, 100% { opacity: .28; transform: scale(.82); } 50% { opacity: .8; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) {
+  .network-line, .network-node-halo { animation: none !important; }
+}
