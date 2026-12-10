@@ -205,7 +205,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
               ))}
             </ul>
           ) : <EmptyState>{t.founderWorkspace.noPartnerIntros}</EmptyState>}
-          <Link href={`/${lang}/account`} className="mt-base inline-flex font-headline text-label-lg text-deep-teal underline underline-offset-4">{t.founderWorkspace.openAccount}</Link>
+          <Link href={partnerIntros.length ? `/${lang}/account#partner-inbox` : `/${lang}/account`} className="mt-base inline-flex font-headline text-label-lg text-deep-teal underline underline-offset-4">{t.founderWorkspace.openAccount}</Link>
         </section>
       </div>
 
