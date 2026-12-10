@@ -91,14 +91,14 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
                   <form action={submitPartnerOpportunityAction} className="mt-base grid gap-sm">
                     <input type="hidden" name="lang" value={lang} />
                     <input type="hidden" name="partner_id" value={p.id} />
-                    <Field label={t.partnerWorkspace.titleEn} name="title_en" required />
-                    <Field label={t.partnerWorkspace.titleAr} name="title_ar" dir="rtl" />
-                    <Select label={t.partnerWorkspace.category} name="category" options={OPPORTUNITY_CATEGORIES} lang={lang} required />
-                    <Select label={t.partnerWorkspace.city} name="city" options={CITIES} lang={lang} required />
-                    <Select label={t.partnerWorkspace.stage} name="stage" options={{ any: { en: "Any stage", ar: "جميع المراحل" }, ...STAGES }} lang={lang} required />
-                    <Field label={t.partnerWorkspace.deadline} name="deadline" type="date" required />
-                    <Field label={t.partnerWorkspace.applyUrl} name="apply_url" type="url" required dir="ltr" />
-                    <TextArea label={t.partnerWorkspace.descriptionEn} name="description_en" required rows={3} />
+                    <Field label={t.partnerWorkspace.titleEn} name="title_en" id={`partner-title-en-${p.id}`} required />
+                    <Field label={t.partnerWorkspace.titleAr} name="title_ar" id={`partner-title-ar-${p.id}`} dir="rtl" />
+                    <Select label={t.partnerWorkspace.category} name="category" id={`partner-category-${p.id}`} options={OPPORTUNITY_CATEGORIES} lang={lang} required />
+                    <Select label={t.partnerWorkspace.city} name="city" id={`partner-city-${p.id}`} options={CITIES} lang={lang} required />
+                    <Select label={t.partnerWorkspace.stage} name="stage" id={`partner-stage-${p.id}`} options={{ any: { en: "Any stage", ar: "جميع المراحل" }, ...STAGES }} lang={lang} required />
+                    <Field label={t.partnerWorkspace.deadline} name="deadline" id={`partner-deadline-${p.id}`} type="date" required />
+                    <Field label={t.partnerWorkspace.applyUrl} name="apply_url" id={`partner-apply-url-${p.id}`} type="url" required dir="ltr" />
+                    <TextArea label={t.partnerWorkspace.descriptionEn} name="description_en" id={`partner-description-en-${p.id}`} required rows={3} />
                     <TextArea label={t.partnerWorkspace.descriptionAr} name="description_ar" dir="rtl" rows={3} />
                     <button className="btn-primary mt-xs" disabled={!user.email_verified_at}>{t.partnerWorkspace.submit}</button>
                   </form>
