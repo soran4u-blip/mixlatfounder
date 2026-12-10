@@ -87,7 +87,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
               <div aria-hidden className="network-glow absolute -end-16 -top-20 size-64 rounded-full bg-[#ff5a1f]/25 blur-3xl" />
               <div className="relative flex items-start justify-between gap-4">
                 <div>
-                  <p className="font-headline text-label-md font-semibold uppercase tracking-[.18em] text-[#ff9b73]">MIXLAT / IRAQ</p>
+                  <p className="font-headline text-label-md font-semibold uppercase tracking-[.18em] text-[#ff9b73]">{lang === "ar" ? "ميكسلات / العراق" : "MIXLAT / IRAQ"}</p>
                   <p className="mt-2 max-w-[16rem] font-headline text-title-lg leading-snug text-[#f4f2e7]">{t.brand.tagline}</p>
                 </div>
                 <span className="rounded-full border border-white/15 px-3 py-1.5 text-[11px] text-white/65">01 — 04</span>
@@ -116,7 +116,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
               </svg>
 
               <div className="relative mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {cities.slice(0, 6).map((city, index) => (
+                {cities.slice(0, 6).map((city) => (
                   <Link key={city} href={`/${lang}/startups?city=${city}`} className="group flex min-h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[.055] px-3 text-xs text-white/75 transition-colors hover:border-[#ff8a5c]/70 hover:bg-white/10 hover:text-white">
                     <span className="size-1.5 rounded-full bg-[#ff8a5c]" />
                     <span className="truncate">{label(CITIES, city, lang)}</span>
@@ -126,7 +126,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
               </div>
               <div className="relative mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-white/45">
                 <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#ff8a5c]" /> {lang === "ar" ? "منظومة واحدة، فرص متعددة" : "One ecosystem. Many possibilities."}</span>
-                <span>IRAQ · {new Date().getFullYear()}</span>
+                <span>{lang === "ar" ? "العراق" : "IRAQ"} · {new Date().getFullYear()}</span>
               </div>
             </div>
             <div aria-hidden className="pointer-events-none absolute -bottom-5 -start-4 -z-10 size-28 rounded-full border border-coral-border/80 sm:-start-8 sm:size-40" />
@@ -134,7 +134,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
         </div>
       </section>
 
-      <section aria-label="Key numbers" className="border-b border-outline bg-surface-subtle">
+      <section aria-label={lang === "ar" ? "أرقام رئيسية" : "Key numbers"} className="border-b border-outline bg-surface-subtle">
         <dl data-reveal="stagger" className="container-page grid grid-cols-2 gap-y-xl py-xl text-center lg:grid-cols-4 lg:py-2xl">
           {statItems.map(({ n, label: statLabel }) => (
             <div key={statLabel} className="flex flex-col">
