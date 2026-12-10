@@ -134,7 +134,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             )}
           </section>
 
-          <section className="card">
+          <section id="intro-inbox" className="card scroll-mt-24">
             <h2 className="section-title">{t.account.intros}</h2>
             {intros.length ? (
               <ul className="mt-base flex flex-col gap-sm">
@@ -186,7 +186,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           </section>
 
           {partnerIntros.length > 0 && (
-            <section className="card">
+            <section id="partner-inbox" className="card scroll-mt-24">
               <h2 className="section-title flex items-center gap-sm"><Building2 className="size-5" aria-hidden />{t.pintro.mine}</h2>
               <ul className="mt-base flex flex-col gap-sm">
                 {partnerIntros.map((i) => (
