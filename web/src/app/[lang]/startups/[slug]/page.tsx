@@ -100,7 +100,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
           <section id="overview" className="scroll-mt-6 rounded-2xl border border-outline bg-surface p-lg sm:p-xl">
             <div className="mb-base flex items-center justify-between gap-sm">
               <h2 className="section-title">{t.startups.about}</h2>
-              <span className="text-label-sm text-on-surface-subtle">{label(SECTORS, s.sector, lang)}</span>
+              <span className="text-label-md text-on-surface-subtle">{label(SECTORS, s.sector, lang)}</span>
             </div>
             <p className="whitespace-pre-line text-body-lg leading-[1.85] text-on-surface-muted">{pick(s, "about", lang)}</p>
             {s.affiliation && <p className="mt-lg border-s-2 border-vibrant-coral ps-base text-body-md text-on-surface-subtle"><strong>{t.startups.affiliation}:</strong> {s.affiliation}</p>}
@@ -109,7 +109,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
           <section id="team" className="scroll-mt-6 rounded-2xl border border-outline bg-surface p-lg sm:p-xl">
             <div className="mb-base flex items-center justify-between gap-sm">
               <h2 className="section-title flex items-center gap-sm"><Users className="size-5" aria-hidden />{t.startups.team}</h2>
-              <span className="rounded-full bg-surface-subtle px-sm py-xs text-label-sm tabular-nums text-on-surface-muted">{team.length}</span>
+              <span className="rounded-full bg-surface-subtle px-sm py-xs text-label-md tabular-nums text-on-surface-muted">{team.length}</span>
             </div>
             {team.length ? (
               <ul className="grid gap-sm sm:grid-cols-2">
@@ -140,7 +140,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
                   <li key={u.id} className="relative border-s-2 border-coral-border ps-lg">
                     <span aria-hidden="true" className="absolute -start-[5px] top-1 size-2 rounded-full bg-vibrant-coral" />
                     <p className="whitespace-pre-line text-body-md leading-relaxed text-on-surface">{u.body}</p>
-                    <time dateTime={u.created_at} className="mt-xs block text-label-sm text-on-surface-subtle">{formatDate(u.created_at, lang)}</time>
+                    <time dateTime={u.created_at} className="mt-xs block text-label-md text-on-surface-subtle">{formatDate(u.created_at, lang)}</time>
                   </li>
                 ))}
               </ol>
@@ -150,7 +150,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
           <section id="opportunities" className="scroll-mt-6 rounded-2xl border border-outline bg-surface p-lg sm:p-xl">
             <div className="mb-base flex items-center justify-between gap-sm">
               <h2 className="section-title">{t.startups.roles}</h2>
-              <span className="rounded-full bg-surface-subtle px-sm py-xs text-label-sm tabular-nums text-on-surface-muted">{roles.length}</span>
+              <span className="rounded-full bg-surface-subtle px-sm py-xs text-label-md tabular-nums text-on-surface-muted">{roles.length}</span>
             </div>
             {roles.length ? (
               <ul className="flex flex-col gap-sm">
@@ -188,7 +188,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
           <section className="rounded-2xl border border-outline bg-surface p-lg">
             <div className="flex items-center gap-sm"><VerificationBadge status={s.verification} lang={lang} /></div>
             <p className="mt-sm text-body-md leading-relaxed text-on-surface-muted">{s.verification === "verified" ? t.startupForm.verificationNote : t.startups.notVerifiedNote}</p>
-            {s.verified_at && <p className="mt-sm border-t border-outline pt-sm text-label-sm text-on-surface-subtle">{t.startups.verifiedOn} {formatDate(s.verified_at, lang)}</p>}
+            {s.verified_at && <p className="mt-sm border-t border-outline pt-sm text-label-md text-on-surface-subtle">{t.startups.verifiedOn} {formatDate(s.verified_at, lang)}</p>}
           </section>
 
           {!isOwner && (
