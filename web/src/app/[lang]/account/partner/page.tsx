@@ -99,7 +99,7 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
                     <Field label={t.partnerWorkspace.deadline} name="deadline" id={`partner-deadline-${p.id}`} type="date" required />
                     <Field label={t.partnerWorkspace.applyUrl} name="apply_url" id={`partner-apply-url-${p.id}`} type="url" required dir="ltr" />
                     <TextArea label={t.partnerWorkspace.descriptionEn} name="description_en" id={`partner-description-en-${p.id}`} required rows={3} />
-                    <TextArea label={t.partnerWorkspace.descriptionAr} name="description_ar" dir="rtl" rows={3} />
+                    <TextArea label={t.partnerWorkspace.descriptionAr} name="description_ar" id={`partner-description-ar-${p.id}`} dir="rtl" rows={3} />
                     <button className="btn-primary mt-xs" disabled={!user.email_verified_at}>{t.partnerWorkspace.submit}</button>
                   </form>
                 </div>
