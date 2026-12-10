@@ -86,8 +86,8 @@ export default async function AdminPartners({ params, searchParams }: PageProps<
 
       {editing && (
         <section className="card">
-          <h2 className="font-headline text-title-lg">Workspace access</h2>
-          <p className="mt-xs text-body-md text-on-surface-muted">Assign trusted organisation representatives. Assigned users receive the Partner role and can manage opportunity submissions for this organisation.</p>
+          <h2 className="font-headline text-title-lg">{t.partnerWorkspace.accessTitle}</h2>
+          <p className="mt-xs text-body-md text-on-surface-muted">{t.partnerWorkspace.accessIntro}</p>
           {memberRows.length ? (
             <ul className="mt-base divide-y divide-outline">
               {memberRows.map((m) => (
@@ -96,21 +96,21 @@ export default async function AdminPartners({ params, searchParams }: PageProps<
                   <form action={managePartnerMemberAction}>
                     <input type="hidden" name="lang" value={lang} /><input type="hidden" name="partner_id" value={editing.id} />
                     <input type="hidden" name="user_id" value={m.id} /><input type="hidden" name="op" value="remove" />
-                    <button className="btn-ghost min-h-9">Remove access</button>
+                    <button className="btn-ghost min-h-9">{t.partnerWorkspace.removeAccess}</button>
                   </form>
                 </li>
               ))}
             </ul>
-          ) : <p className="mt-sm text-body-md text-on-surface-subtle">No users have access to this organisation workspace yet.</p>}
+          ) : <p className="mt-sm text-body-md text-on-surface-subtle">{t.partnerWorkspace.noMembers}</p>}
           <form action={managePartnerMemberAction} className="mt-base flex flex-wrap items-end gap-sm border-t border-outline pt-base">
             <input type="hidden" name="lang" value={lang} /><input type="hidden" name="partner_id" value={editing.id} /><input type="hidden" name="op" value="add" />
-            <div className="min-w-0 flex-1"><label className="label" htmlFor="partner-member-user">Assign user</label>
+            <div className="min-w-0 flex-1"><label className="label" htmlFor="partner-member-user">{t.partnerWorkspace.assignUser}</label>
               <select id="partner-member-user" name="user_id" className="field" required defaultValue="">
-                <option value="" disabled>Select an account</option>
+                <option value="" disabled>{t.partnerWorkspace.selectAccount}</option>
                 {userChoices.filter((u) => !memberRows.some((m) => m.id === u.id)).map((u) => <option key={u.id} value={u.id}>{u.name} — {u.email}</option>)}
               </select>
             </div>
-            <button className="btn-primary">Grant workspace access</button>
+            <button className="btn-primary">{t.partnerWorkspace.grantAccess}</button>
           </form>
         </section>
       )}
