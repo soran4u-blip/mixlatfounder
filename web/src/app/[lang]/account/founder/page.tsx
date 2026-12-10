@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import type { Startup } from "@/lib/data";
 import { EmptyState, PageHeader, StartupLogo, VerificationBadge } from "@/components/ui";
+import { decidePartnerIntroAction } from "@/lib/actions";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -144,6 +145,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
                     <Link href={`/${lang}/account/startups/${s.id}`} className="btn-primary">{t.founderWorkspace.manage}<ArrowUpRight className="size-4" aria-hidden /></Link>
                     <Link href={`/${lang}/startups/${s.slug}`} className="btn-ghost">{t.common.viewDetails}</Link>
                     <Link href={`/${lang}/account/startups/${s.id}#team`} className="btn-ghost"><Users className="size-4" aria-hidden />{t.invite.members}</Link>
+                    <Link href={`/${lang}/account/startups/${s.id}#updates`} className="btn-ghost"><FileText className="size-4" aria-hidden />{t.founderWorkspace.updates}</Link>
                     <Link href={`/${lang}/account/startups/${s.id}#deck`} className="btn-ghost"><FileText className="size-4" aria-hidden />{t.deck.title}</Link>
                   </div>
                 </article>
@@ -201,6 +203,17 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
                   </div>
                   {item.note && <p className="mt-xs line-clamp-2 text-body-md text-on-surface-muted">{item.note}</p>}
                   <p className="mt-xs text-label-md text-on-surface-subtle">{formatDate(item.created_at, lang)}</p>
+                  {item.status === "proposed" && (
+                    <form action={decidePartnerIntroAction} className="mt-sm flex flex-col gap-sm">
+                      <input type="hidden" name="lang" value={lang} />
+                      <input type="hidden" name="id" value={item.id} />
+                      <p className="text-label-md text-on-surface-subtle">{t.pintro.explain}</p>
+                      <div className="flex flex-wrap gap-sm">
+                        <button name="decision" value="accept" className="btn-primary min-h-9">{t.pintro.accept}</button>
+                        <button name="decision" value="decline" className="btn-ghost min-h-9">{t.pintro.decline}</button>
+                      </div>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>
