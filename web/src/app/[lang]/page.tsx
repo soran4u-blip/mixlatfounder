@@ -125,7 +125,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
                 ))}
               </div>
               <div className="relative mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-white/45">
-                <span className="inline-flex items-center gap-1.5"><span className="size-1.5 animate-pulse rounded-full bg-[#ff8a5c]" /> {lang === "ar" ? "منظومة واحدة، فرص متعددة" : "One ecosystem. Many possibilities."}</span>
+                <span className="inline-flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-[#ff8a5c]" /> {lang === "ar" ? "منظومة واحدة، فرص متعددة" : "One ecosystem. Many possibilities."}</span>
                 <span>IRAQ · {new Date().getFullYear()}</span>
               </div>
             </div>
