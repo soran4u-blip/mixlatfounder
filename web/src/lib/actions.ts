@@ -671,7 +671,6 @@ export async function publishStartupUpdateAction(form: FormData) {
   const { user, s } = await requireStartupOwner(lang, startupId);
   await guarded(form, path, () => {
     const body = str(form, "body", 1000);
-    if (body.length < 12) throw new FormError("missing");
     db().prepare("INSERT INTO startup_updates (startup_id, body, created_at) VALUES (?, ?, ?)").run(startupId, body, nowIso());
   });
   audit(user.id, "startup.update.publish", "startup", startupId);
