@@ -9,14 +9,13 @@ import {
   audit, createSession, currentSessionHash, destroySession, getCurrentUser, hashSecret, hasRole, newLinkSecret, requireRole, requireUser,
 } from "./auth";
 import { hashPassword, verifyPassword } from "./password";
-import { isLocale, type Locale } from "./i18n";
+import { formatDate, isLocale, type Locale } from "./i18n";
 import { getStartupById } from "./data";
 import { saveDraft } from "./drafts";
 import { sendMail, templates } from "./mail";
 import { sendEventReminders } from "./reminders";
 import { deleteFile } from "./uploads";
 import { EDITABLE_PAGES } from "./legal-docs";
-import { formatDate } from "./i18n";
 import {
   BUSINESS_MODELS, CITIES, CONTACT_TOPICS, EVENT_FORMATS, EVENT_TYPES, INQUIRY_KINDS, OPPORTUNITY_CATEGORIES, ROLES, SECTORS,
   SELF_SERVICE_ROLES, STAGES, TEAM_SIZES, PARTNER_KINDS } from "./taxonomy";
