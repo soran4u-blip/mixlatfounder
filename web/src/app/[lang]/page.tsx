@@ -40,7 +40,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
 
   const sectionHead = (title: string, href: string) => (
     <div data-reveal className="mb-xl flex flex-col items-start justify-between gap-sm sm:flex-row sm:items-end">
-      <h2 className="max-w-2xl font-headline text-headline-lg text-on-surface">{title}</h2>
+      <h2 className="max-w-[42rem] font-headline text-headline-lg text-on-surface">{title}</h2>
       <Link href={href} className="inline-flex items-center gap-xs font-headline text-label-lg text-on-surface-muted hover:text-on-surface hover:underline">
         {t.home.seeAll} <Arrow className="size-4" aria-hidden />
       </Link>
@@ -146,7 +146,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
       </section>
 
       <section className="container-page py-3xl">
-        <div data-reveal className="mb-xl max-w-2xl">
+        <div data-reveal className="mb-xl max-w-[42rem]">
           <p className="mb-sm font-headline text-label-md font-semibold uppercase tracking-[.16em] text-coral-text">{t.brand.name}</p>
           <h2 className="font-headline text-headline-lg text-on-surface">{t.brand.positioning}</h2>
           <p className="mt-sm text-body-md text-on-surface-muted">{t.home.heroBody}</p>

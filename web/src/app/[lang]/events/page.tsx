@@ -55,7 +55,7 @@ export default async function EventsPage({ params }: PageProps<"/[lang]/events">
                   <SampleTag show={featured.is_sample} lang={lang} />
                 </div>
                 <h3 className="mt-xs font-headline text-headline-md text-balance text-on-surface">{pick(featured, "title", lang)}</h3>
-                <p className="mt-sm max-w-3xl text-body-md leading-relaxed text-on-surface-muted">{pick(featured, "summary", lang)}</p>
+                <p className="mt-sm max-w-[48rem] text-body-md leading-relaxed text-on-surface-muted">{pick(featured, "summary", lang)}</p>
                 <div className="mt-base flex flex-wrap items-center gap-base text-label-md text-on-surface-subtle">
                   <span className="inline-flex items-center gap-xs"><CalendarDays className="size-4" aria-hidden />{formatDate(featured.starts_at, lang, { dateStyle: "full" })}</span>
                   <span className="inline-flex items-center gap-xs"><MapPin className="size-4" aria-hidden />{label(CITIES, featured.city, lang)}</span>

@@ -72,7 +72,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
                 <SampleTag show={s.is_sample} lang={lang} />
               </div>
               <h1 className="break-words font-headline text-headline-lg text-on-surface sm:text-display-lg">{companyName}</h1>
-              <p className="mt-xs max-w-2xl text-body-lg leading-relaxed text-on-surface-muted">{pick(s, "tagline", lang)}</p>
+              <p className="mt-xs max-w-[42rem] text-body-lg leading-relaxed text-on-surface-muted">{pick(s, "tagline", lang)}</p>
               <div className="mt-base flex flex-wrap gap-sm">
                 <span className="chip"><MapPin className="size-3.5" aria-hidden />{label(CITIES, s.city, lang)}</span>
                 <span className="chip">{label(SECTORS, s.sector, lang)}</span>

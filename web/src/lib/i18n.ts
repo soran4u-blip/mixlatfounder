@@ -100,7 +100,7 @@ const en = {
     inbox: "Founder inbox", noPendingIntros: "No pending introduction requests. New requests will appear here.",
     relationships: "Partner connections", noPartnerIntros: "No partner introductions yet.",
     proposed: "Awaiting your response", accepted: "Accepted", declined: "Declined", introduced: "Introduced", closed: "Closed",
-    openAccount: "Open full account", keepMomentum: "Keep building your presence", momentumNote: "You have {updates} startup updates published. Keep your profile current so partners and founders can follow your progress.",
+    openAccount: "Open full account", keepMomentum: "Keep building your presence", momentumNote: "Updates published so far: {updates}. Keep your profile current so partners and founders can follow your progress.",
     discoverCommunity: "Explore the community", account: "Account settings",
   },
   partnerWorkspace: {
@@ -365,7 +365,7 @@ const ar: Dictionary = {
     inbox: "صندوق المؤسس", noPendingIntros: "لا توجد طلبات تعارف معلّقة. ستظهر الطلبات الجديدة هنا.",
     relationships: "علاقات الشركاء", noPartnerIntros: "لا توجد تعارفات مع شركاء بعد.",
     proposed: "بانتظار ردّك", accepted: "مقبول", declined: "مرفوض", introduced: "تم التعارف", closed: "مغلق",
-    openAccount: "فتح الحساب الكامل", keepMomentum: "واصل بناء حضورك", momentumNote: "لديك {updates} من تحديثات الشركة المنشورة. حدّث ملفك باستمرار ليتمكن الشركاء والمؤسسون من متابعة تقدمك.",
+    openAccount: "فتح الحساب الكامل", keepMomentum: "واصل بناء حضورك", momentumNote: "عدد التحديثات المنشورة حتى الآن: {updates}. حدّث ملفك باستمرار ليتمكن الشركاء والمؤسسون من متابعة تقدمك.",
     discoverCommunity: "استكشف المجتمع", account: "إعدادات الحساب",
   },
   partnerWorkspace: {

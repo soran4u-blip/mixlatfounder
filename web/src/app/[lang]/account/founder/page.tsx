@@ -157,7 +157,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
         <section className="rounded-2xl border border-outline bg-surface p-xl text-center">
           <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-coral-tint text-coral-text"><Building2 className="size-7" aria-hidden /></div>
           <h2 className="mt-base font-headline text-title-lg text-on-surface">{t.founderWorkspace.emptyTitle}</h2>
-          <p className="mx-auto mt-xs max-w-xl text-body-md text-on-surface-muted">{t.founderWorkspace.emptyBody}</p>
+          <p className="mx-auto mt-xs max-w-[36rem] text-body-md text-on-surface-muted">{t.founderWorkspace.emptyBody}</p>
           <Link href={`/${lang}/account/startups/new`} className="btn-primary mt-lg"><Plus className="size-4" aria-hidden />{t.account.addStartup}</Link>
         </section>
       )}
