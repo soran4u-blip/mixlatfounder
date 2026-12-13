@@ -189,6 +189,24 @@ CREATE TABLE IF NOT EXISTS partner_intros (
   UNIQUE (inquiry_id, startup_id)
 );
 
+CREATE TABLE IF NOT EXISTS partner_members (
+  partner_id INTEGER NOT NULL REFERENCES partners(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (partner_id, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS partner_opportunities (
+  partner_id INTEGER NOT NULL REFERENCES partners(id) ON DELETE CASCADE,
+  opportunity_id INTEGER NOT NULL REFERENCES opportunities(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (partner_id, opportunity_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_partner_members_user ON partner_members(user_id);
+CREATE INDEX IF NOT EXISTS idx_partner_opportunities_partner ON partner_opportunities(partner_id);
+
 CREATE TABLE IF NOT EXISTS pages (
   slug TEXT PRIMARY KEY,
   title_en TEXT NOT NULL,

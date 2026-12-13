@@ -9,14 +9,13 @@ import {
   audit, createSession, currentSessionHash, destroySession, getCurrentUser, hashSecret, hasRole, newLinkSecret, requireRole, requireUser,
 } from "./auth";
 import { hashPassword, verifyPassword } from "./password";
-import { isLocale, type Locale } from "./i18n";
+import { formatDate, isLocale, type Locale } from "./i18n";
 import { getStartupById } from "./data";
 import { saveDraft } from "./drafts";
 import { sendMail, templates } from "./mail";
 import { sendEventReminders } from "./reminders";
 import { deleteFile } from "./uploads";
 import { EDITABLE_PAGES } from "./legal-docs";
-import { formatDate } from "./i18n";
 import {
   BUSINESS_MODELS, CITIES, CONTACT_TOPICS, EVENT_FORMATS, EVENT_TYPES, INQUIRY_KINDS, OPPORTUNITY_CATEGORIES, ROLES, SECTORS,
   SELF_SERVICE_ROLES, STAGES, TEAM_SIZES, PARTNER_KINDS } from "./taxonomy";
@@ -419,6 +418,62 @@ export async function submitOpportunityAction(form: FormData) {
   back(path, { sent: "1" });
 }
 
+export async function submitPartnerOpportunityAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const path = `/${lang}/account/partner`;
+  await guarded(form, path, async () => {
+    requireVerifiedEmail(user);
+    await rateLimit("partner-opportunity", 5);
+    const partnerId = Number(form.get("partner_id"));
+    const partner = db().prepare(
+      "SELECT p.id, p.name_en FROM partners p JOIN partner_members pm ON pm.partner_id = p.id WHERE p.id = ? AND pm.user_id = ? AND p.status = 'published'"
+    ).get(partnerId, user.id) as { id: number; name_en: string } | undefined;
+    if (!partner || !user.roles.includes("partner")) throw new FormError("missing");
+    const deadline = str(form, "deadline", 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline) || deadline < new Date().toISOString().slice(0, 10)) throw new FormError("deadline");
+    const r = db().prepare(
+      `INSERT INTO opportunities (title_en, title_ar, org_name, category, city, stage, deadline, apply_url,
+       description_en, description_ar, status, submitted_by, submitter_email, created_at, apply_mode)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 'external')`
+    ).run(
+      str(form, "title_en", 140), str(form, "title_ar", 140, false) || null, partner.name_en,
+      oneOf(form, "category", OPPORTUNITY_CATEGORIES), oneOf(form, "city", CITIES),
+      oneOf(form, "stage", { ...STAGES, any: 1 }, "any"), deadline,
+      safeUrl(str(form, "apply_url", 300)), str(form, "description_en", 2000),
+      str(form, "description_ar", 2000, false) || null, user.id, user.email, nowIso(),
+    );
+    const opportunityId = Number(r.lastInsertRowid);
+    db().prepare("INSERT INTO partner_opportunities (partner_id, opportunity_id, created_at) VALUES (?, ?, ?)").run(partnerId, opportunityId, nowIso());
+    audit(user.id, "partner.opportunity.submit", "opportunity", opportunityId, String(partnerId));
+  });
+  back(path, { sent: "1" });
+}
+
+export async function managePartnerMemberAction(form: FormData) {
+  const lang = langOf(form);
+  const admin = await requireRole(lang, "admin");
+  const partnerId = Number(form.get("partner_id"));
+  const userId = Number(form.get("user_id"));
+  const op = String(form.get("op"));
+  const base = `/${lang}/admin/partners?edit=${partnerId}`;
+  const partner = db().prepare("SELECT id FROM partners WHERE id = ?").get(partnerId);
+  const member = db().prepare("SELECT id, email_verified_at FROM users WHERE id = ?").get(userId) as { id: number; email_verified_at: string | null } | undefined;
+  if (!partner || !member || !["add", "remove"].includes(op)) back(base, { error: "missing" });
+  if (op === "add") {
+    if (!member.email_verified_at) back(base, { error: "unverified" });
+    db().prepare("INSERT OR IGNORE INTO partner_members (partner_id, user_id, created_by, created_at) VALUES (?, ?, ?, ?)").run(partnerId, userId, admin.id, nowIso());
+    db().prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, 'partner')").run(userId);
+  } else {
+    db().prepare("DELETE FROM partner_members WHERE partner_id = ? AND user_id = ?").run(partnerId, userId);
+    const stillAssigned = db().prepare("SELECT 1 FROM partner_members WHERE user_id = ? LIMIT 1").get(userId);
+    if (!stillAssigned) db().prepare("DELETE FROM user_roles WHERE user_id = ? AND role = 'partner'").run(userId);
+  }
+  audit(admin.id, `partner.member.${op}`, "partner", partnerId, String(userId));
+  revalidatePath(`/${lang}/account/partner`);
+  back(base, { saved: "1" });
+}
+
 export async function partnerInquiryAction(form: FormData) {
   const lang = langOf(form);
   const path = `/${lang}/partners`;
@@ -662,6 +717,46 @@ async function requireStartupOwner(lang: Locale, startupId: number) {
   const s = getStartupById(startupId);
   if (!s || (s.owner_id !== user.id && !hasRole(user, "admin"))) back(`/${lang}/account`, { error: "forbidden" });
   return { user, s };
+}
+
+export async function publishStartupUpdateAction(form: FormData) {
+  const lang = langOf(form);
+  const startupId = Number(form.get("startup_id"));
+  const path = `/${lang}/account/startups/${startupId}`;
+  const { user, s } = await requireStartupOwner(lang, startupId);
+  await guarded(form, path, () => {
+    const body = str(form, "body", 1000);
+    db().prepare("INSERT INTO startup_updates (startup_id, body, created_at) VALUES (?, ?, ?)").run(startupId, body, nowIso());
+  });
+  audit(user.id, "startup.update.publish", "startup", startupId);
+  if (s) revalidatePath(`/${lang}/startups/${s.slug}`);
+  revalidatePath(`/${lang}/account/founder`);
+  back(path, { update: "published" });
+}
+
+export async function deleteStartupUpdateAction(form: FormData) {
+  const lang = langOf(form);
+  const startupId = Number(form.get("startup_id"));
+  const updateId = Number(form.get("update_id"));
+  const path = `/${lang}/account/startups/${startupId}`;
+  const { user, s } = await requireStartupOwner(lang, startupId);
+  const result = db().prepare("DELETE FROM startup_updates WHERE id = ? AND startup_id = ?").run(updateId, startupId);
+  if (Number(result.changes) > 0) audit(user.id, "startup.update.delete", "startup", startupId, String(updateId));
+  if (s) revalidatePath(`/${lang}/startups/${s.slug}`);
+  revalidatePath(`/${lang}/account/founder`);
+  back(path, { update: "deleted" });
+}
+
+export async function revokeInviteAction(form: FormData) {
+  const lang = langOf(form);
+  const startupId = Number(form.get("startup_id"));
+  const tokenHash = str(form, "token_hash", 128);
+  const path = `/${lang}/account/startups/${startupId}`;
+  const { user, s } = await requireStartupOwner(lang, startupId);
+  const result = db().prepare("DELETE FROM startup_invites WHERE token_hash = ? AND startup_id = ? AND used_at IS NULL").run(tokenHash, startupId);
+  if (Number(result.changes) > 0) audit(user.id, "team.invite.revoke", "startup", startupId);
+  if (s) revalidatePath(`/${lang}/startups/${s.slug}`);
+  back(path, { team: "1" });
 }
 
 export async function createInviteAction(form: FormData) {

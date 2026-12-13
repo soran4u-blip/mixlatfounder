@@ -1,0 +1,113 @@
+import Link from "next/link";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { ArrowUpRight, Building2, ClipboardList, PlusCircle } from "lucide-react";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/auth";
+import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
+import { CITIES, OPPORTUNITY_CATEGORIES, PARTNER_KINDS, STAGES, label } from "@/lib/taxonomy";
+import { EmptyState, Notice, PageHeader } from "@/components/ui";
+import { Field, Select, TextArea } from "@/components/form-bits";
+import { submitPartnerOpportunityAction } from "@/lib/actions";
+import { first, formMessage } from "@/lib/form-messages";
+
+export const metadata: Metadata = { robots: { index: false } };
+
+type PartnerWorkspaceRow = {
+  id: number; slug: string; name_en: string; name_ar: string | null; kind: string;
+  website: string | null; description_en: string; description_ar: string | null; status: string;
+  opportunity_count: number; pending_count: number; published_count: number;
+};
+
+type PartnerOpportunity = {
+  id: number; title_en: string; title_ar: string | null; category: string; city: string; deadline: string; status: string; created_at: string;
+};
+
+export default async function PartnerWorkspacePage({ params, searchParams }: PageProps<"/[lang]/account/partner">) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  const user = await requireUser(lang);
+  if (!user.roles.includes("partner")) notFound();
+  const sp = await searchParams;
+  const t = getDictionary(lang);
+  const error = formMessage(first(sp.error), lang);
+  const partners = db().prepare(
+    `SELECT p.*,
+      (SELECT COUNT(*) FROM partner_opportunities po WHERE po.partner_id = p.id) AS opportunity_count,
+      (SELECT COUNT(*) FROM partner_opportunities po JOIN opportunities o ON o.id = po.opportunity_id WHERE po.partner_id = p.id AND o.status = 'pending') AS pending_count,
+      (SELECT COUNT(*) FROM partner_opportunities po JOIN opportunities o ON o.id = po.opportunity_id WHERE po.partner_id = p.id AND o.status = 'published') AS published_count
+     FROM partners p JOIN partner_members pm ON pm.partner_id = p.id
+     WHERE pm.user_id = ? AND p.status = 'published' AND p.logo_consent = 1 ORDER BY p.name_en`
+  ).all(user.id) as PartnerWorkspaceRow[];
+
+  if (!partners.length) notFound();
+
+  return (
+    <div className="container-page py-xl">
+      <PageHeader title={t.partnerWorkspace.title} intro={t.partnerWorkspace.intro} />
+      {first(sp.sent) && <div className="mb-base"><Notice kind="success">{t.partnerWorkspace.submitted}</Notice></div>}
+      {error && <div className="mb-base"><Notice kind="error">{error}</Notice></div>}
+      {!user.email_verified_at && <div className="mb-base"><Notice kind="warning">{t.partnerWorkspace.verifyEmail}</Notice></div>}
+      <div className="mb-lg flex flex-wrap items-center justify-between gap-sm">
+        <p className="text-body-md text-on-surface-muted">{t.partnerWorkspace.accessNote}</p>
+        <Link href={`/${lang}/account`} className="btn-ghost">{t.partnerWorkspace.account}</Link>
+      </div>
+      <div className="grid gap-lg">
+        {partners.map((p) => {
+          const opportunities = db().prepare(
+            `SELECT o.id, o.title_en, o.title_ar, o.category, o.city, o.deadline, o.status, o.created_at
+             FROM partner_opportunities po JOIN opportunities o ON o.id = po.opportunity_id
+             WHERE po.partner_id = ? ORDER BY o.created_at DESC LIMIT 12`
+          ).all(p.id) as PartnerOpportunity[];
+          return (
+            <section key={p.id} className="card">
+              <div className="flex flex-wrap items-start justify-between gap-base">
+                <div className="flex items-start gap-sm">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-coral-tint text-coral-text"><Building2 className="size-6" aria-hidden /></span>
+                  <div>
+                    <h2 className="font-headline text-title-lg">{pick(p, "name", lang)}</h2>
+                    <p className="text-label-md text-on-surface-subtle">{label(PARTNER_KINDS, p.kind, lang)}</p>
+                  </div>
+                </div>
+                <Link href={`/${lang}/partners/${p.slug}`} className="btn-ghost"><ArrowUpRight className="size-4" aria-hidden />{t.partnerWorkspace.publicProfile}</Link>
+              </div>
+              <div className="mt-lg grid grid-cols-3 gap-sm">
+                <div className="rounded-lg bg-panel p-md"><p className="text-label-md text-on-surface-subtle">{t.partnerWorkspace.total}</p><p className="mt-xs font-headline text-title-xl tabular-nums">{p.opportunity_count}</p></div>
+                <div className="rounded-lg bg-panel p-md"><p className="text-label-md text-on-surface-subtle">{t.partnerWorkspace.pending}</p><p className="mt-xs font-headline text-title-xl tabular-nums">{p.pending_count}</p></div>
+                <div className="rounded-lg bg-panel p-md"><p className="text-label-md text-on-surface-subtle">{t.partnerWorkspace.published}</p><p className="mt-xs font-headline text-title-xl tabular-nums">{p.published_count}</p></div>
+              </div>
+              <div className="mt-xl grid items-start gap-lg lg:grid-cols-[1.1fr_.9fr]">
+                <div>
+                  <h3 className="flex items-center gap-sm font-headline text-title-md"><ClipboardList className="size-5" aria-hidden />{t.partnerWorkspace.opportunityHistory}</h3>
+                  {opportunities.length ? (
+                    <ul className="mt-sm divide-y divide-outline">
+                      {opportunities.map((o) => <li key={o.id} className="flex flex-wrap items-center gap-sm py-sm"><div className="min-w-0 flex-1"><p className="font-headline text-label-lg">{pick(o, "title", lang)}</p><p className="text-label-md text-on-surface-subtle">{label(OPPORTUNITY_CATEGORIES, o.category, lang)} · {label(CITIES, o.city, lang)} · {t.partnerWorkspace.deadline}: {formatDate(o.deadline, lang)}</p></div><span className="chip">{o.status === "published" ? t.partnerWorkspace.published : o.status === "pending" ? t.partnerWorkspace.pending : o.status}</span></li>)}
+                    </ul>
+                  ) : <div className="mt-sm"><EmptyState>{t.partnerWorkspace.noOpportunities}</EmptyState></div>}
+                </div>
+                <div className="rounded-xl bg-panel p-lg">
+                  <div className="flex items-center gap-sm"><PlusCircle className="size-5 text-coral-text" aria-hidden /><h3 className="font-headline text-title-md">{t.partnerWorkspace.submitOpportunity}</h3></div>
+                  <p className="mt-xs text-body-md text-on-surface-muted">{t.partnerWorkspace.reviewNote}</p>
+                  <form action={submitPartnerOpportunityAction} className="mt-base grid gap-sm">
+                    <input type="hidden" name="lang" value={lang} />
+                    <input type="hidden" name="partner_id" value={p.id} />
+                    <Field label={t.partnerWorkspace.titleEn} name="title_en" id={`partner-title-en-${p.id}`} required />
+                    <Field label={t.partnerWorkspace.titleAr} name="title_ar" id={`partner-title-ar-${p.id}`} dir="rtl" />
+                    <Select label={t.partnerWorkspace.category} name="category" id={`partner-category-${p.id}`} options={OPPORTUNITY_CATEGORIES} lang={lang} required />
+                    <Select label={t.partnerWorkspace.city} name="city" id={`partner-city-${p.id}`} options={CITIES} lang={lang} required />
+                    <Select label={t.partnerWorkspace.stage} name="stage" id={`partner-stage-${p.id}`} options={{ any: { en: "Any stage", ar: "جميع المراحل" }, ...STAGES }} lang={lang} required />
+                    <Field label={t.partnerWorkspace.deadline} name="deadline" id={`partner-deadline-${p.id}`} type="date" required />
+                    <Field label={t.partnerWorkspace.applyUrl} name="apply_url" id={`partner-apply-url-${p.id}`} type="url" required dir="ltr" />
+                    <TextArea label={t.partnerWorkspace.descriptionEn} name="description_en" id={`partner-description-en-${p.id}`} required rows={3} />
+                    <TextArea label={t.partnerWorkspace.descriptionAr} name="description_ar" id={`partner-description-ar-${p.id}`} dir="rtl" rows={3} />
+                    <button className="btn-primary mt-xs" disabled={!user.email_verified_at}>{t.partnerWorkspace.submit}</button>
+                  </form>
+                </div>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

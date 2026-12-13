@@ -4,7 +4,7 @@ import { ShieldCheck, ShieldAlert } from "lucide-react";
 import { db } from "@/lib/db";
 import { getDictionary, isLocale, pick } from "@/lib/i18n";
 import { requireRole } from "@/lib/auth";
-import { partnerStatusAction, savePartnerAction } from "@/lib/actions";
+import { managePartnerMemberAction, partnerStatusAction, savePartnerAction } from "@/lib/actions";
 import type { Partner } from "@/lib/data";
 import { PARTNER_KINDS, label } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
@@ -23,6 +23,8 @@ export default async function AdminPartners({ params, searchParams }: PageProps<
   const p = t.pdir;
   const rows = db().prepare("SELECT * FROM partners ORDER BY sort, name_en").all() as Partner[];
   const editing = rows.find((r) => r.id === Number(first(sp.edit)));
+  const memberRows = editing ? db().prepare("SELECT u.id, u.name, u.email FROM partner_members pm JOIN users u ON u.id = pm.user_id WHERE pm.partner_id = ? ORDER BY u.name").all(editing.id) as { id: number; name: string; email: string }[] : [];
+  const userChoices = db().prepare("SELECT id, name, email FROM users WHERE email_verified_at IS NOT NULL ORDER BY name LIMIT 500").all() as { id: number; name: string; email: string }[];
   const base = `/${lang}/admin/partners`;
   const code = first(sp.error);
   const error = formMessage(code, lang);
@@ -82,6 +84,36 @@ export default async function AdminPartners({ params, searchParams }: PageProps<
         </section>
       )}
 
+      {editing && (
+        <section className="card">
+          <h2 className="font-headline text-title-lg">{t.partnerWorkspace.accessTitle}</h2>
+          <p className="mt-xs text-body-md text-on-surface-muted">{t.partnerWorkspace.accessIntro}</p>
+          {memberRows.length ? (
+            <ul className="mt-base divide-y divide-outline">
+              {memberRows.map((m) => (
+                <li key={m.id} className="flex flex-wrap items-center gap-sm py-sm">
+                  <div className="min-w-0 flex-1"><p className="font-headline text-label-lg">{m.name}</p><p className="text-label-md text-on-surface-subtle" dir="ltr">{m.email}</p></div>
+                  <form action={managePartnerMemberAction}>
+                    <input type="hidden" name="lang" value={lang} /><input type="hidden" name="partner_id" value={editing.id} />
+                    <input type="hidden" name="user_id" value={m.id} /><input type="hidden" name="op" value="remove" />
+                    <button className="btn-ghost min-h-9">{t.partnerWorkspace.removeAccess}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-sm text-body-md text-on-surface-subtle">{t.partnerWorkspace.noMembers}</p>}
+          <form action={managePartnerMemberAction} className="mt-base flex flex-wrap items-end gap-sm border-t border-outline pt-base">
+            <input type="hidden" name="lang" value={lang} /><input type="hidden" name="partner_id" value={editing.id} /><input type="hidden" name="op" value="add" />
+            <div className="min-w-0 flex-1"><label className="label" htmlFor="partner-member-user">{t.partnerWorkspace.assignUser}</label>
+              <select id="partner-member-user" name="user_id" className="field" required defaultValue="">
+                <option value="" disabled>{t.partnerWorkspace.selectAccount}</option>
+                {userChoices.filter((u) => !memberRows.some((m) => m.id === u.id)).map((u) => <option key={u.id} value={u.id}>{u.name} — {u.email}</option>)}
+              </select>
+            </div>
+            <button className="btn-primary">{t.partnerWorkspace.grantAccess}</button>
+          </form>
+        </section>
+      )}
       {rows.length === 0 ? (
         <EmptyState>{p.none}</EmptyState>
       ) : (
