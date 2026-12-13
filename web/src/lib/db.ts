@@ -367,6 +367,165 @@ CREATE TABLE IF NOT EXISTS mentorship_requests (
 );
 CREATE INDEX IF NOT EXISTS idx_mentorship_user ON mentorship_requests (user_id, status);
 
+-- Programs hub: vetted mentors and media (ids are stable text keys used in URLs and requests).
+CREATE TABLE IF NOT EXISTS mentors (
+  id TEXT PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  name_en TEXT NOT NULL,
+  name_ar TEXT,
+  initials_en TEXT NOT NULL,
+  initials_ar TEXT,
+  role_en TEXT NOT NULL,
+  role_ar TEXT,
+  expertise TEXT NOT NULL,
+  city TEXT NOT NULL,
+  bio_en TEXT NOT NULL,
+  bio_ar TEXT,
+  availability_en TEXT NOT NULL,
+  availability_ar TEXT,
+  brand_color TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'vetted',
+  is_sample INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mentors_user ON mentors (user_id);
+
+CREATE TABLE IF NOT EXISTS media_items (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  kind_en TEXT NOT NULL,
+  kind_ar TEXT,
+  title_en TEXT NOT NULL,
+  title_ar TEXT,
+  summary_en TEXT NOT NULL,
+  summary_ar TEXT,
+  guest_en TEXT NOT NULL,
+  guest_ar TEXT,
+  duration_en TEXT NOT NULL,
+  duration_ar TEXT,
+  cover_image TEXT,
+  url TEXT,
+  sponsored INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'published',
+  is_sample INTEGER NOT NULL DEFAULT 0,
+  published_at TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+-- Accelerator cohorts and the applications founders send to them.
+CREATE TABLE IF NOT EXISTS cohorts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  slug TEXT NOT NULL UNIQUE,
+  partner_id INTEGER REFERENCES partners(id) ON DELETE SET NULL,
+  title_en TEXT NOT NULL,
+  title_ar TEXT,
+  summary_en TEXT NOT NULL,
+  summary_ar TEXT,
+  city TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  deadline TEXT NOT NULL,
+  starts_at TEXT,
+  status TEXT NOT NULL DEFAULT 'open',
+  is_sample INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cohort_applications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cohort_id INTEGER NOT NULL REFERENCES cohorts(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  startup_id INTEGER REFERENCES startups(id) ON DELETE SET NULL,
+  startup_name TEXT NOT NULL,
+  stage TEXT NOT NULL,
+  city TEXT NOT NULL,
+  traction TEXT,
+  pitch TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'applied',
+  note TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (cohort_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_cohort_apps_user ON cohort_applications (user_id);
+
+-- Investors apply with a profile; admins verify it, which grants the investor role.
+CREATE TABLE IF NOT EXISTS investor_profiles (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  org_name TEXT NOT NULL,
+  investor_kind TEXT NOT NULL,
+  thesis_en TEXT NOT NULL,
+  thesis_ar TEXT,
+  sectors_json TEXT NOT NULL DEFAULT '[]',
+  stages_json TEXT NOT NULL DEFAULT '[]',
+  cities_json TEXT NOT NULL DEFAULT '[]',
+  website TEXT,
+  evidence TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  review_note TEXT,
+  is_sample INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  verified_at TEXT
+);
+
+-- Private, expiring pitch-deck links and investors' requests for deck access.
+CREATE TABLE IF NOT EXISTS deck_links (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  recipient_email TEXT NOT NULL,
+  recipient_name TEXT,
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  expires_at TEXT NOT NULL,
+  revoked_at TEXT,
+  view_count INTEGER NOT NULL DEFAULT 0,
+  last_viewed_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_deck_links_startup ON deck_links (startup_id, created_at);
+
+CREATE TABLE IF NOT EXISTS deck_access_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  decided_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_deck_requests ON deck_access_requests (startup_id, user_id, status);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  title_en TEXT NOT NULL,
+  title_ar TEXT,
+  body_en TEXT,
+  body_ar TEXT,
+  href TEXT,
+  read_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications (user_id, read_at, created_at);
+
+-- Investment-readiness checklist ticks per startup (one row per completed item).
+CREATE TABLE IF NOT EXISTS startup_readiness (
+  startup_id INTEGER NOT NULL REFERENCES startups(id) ON DELETE CASCADE,
+  item_id TEXT NOT NULL,
+  completed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (startup_id, item_id)
+);
+
+-- Saved startups, events and opportunities. target_id points at the table named by target_type.
+CREATE TABLE IF NOT EXISTS user_bookmarks (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  target_type TEXT NOT NULL,
+  target_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, target_type, target_id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_startups_filters ON startups (verification, sector, city, stage);
 CREATE INDEX IF NOT EXISTS idx_opps_status ON opportunities (status, category, deadline);
 CREATE INDEX IF NOT EXISTS idx_events_start ON events (status, starts_at);

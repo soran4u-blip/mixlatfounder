@@ -36,6 +36,8 @@ export default async function ProgramsPage({ params, searchParams }: PageProps<"
         .all(user.id) as { mentor_id: string }[]).map((r) => r.mentor_id)
     : [];
 
+  // node:sqlite returns rows with a null prototype; React only passes plain objects to client components,
+  // so rows handed to <ProgramsHub> are copied into plain objects.
   const myRequests = user
     ? (db()
         .prepare(
@@ -46,19 +48,19 @@ export default async function ProgramsPage({ params, searchParams }: PageProps<"
            WHERE mr.user_id = ?
            ORDER BY mr.created_at DESC LIMIT 20`
         )
-        .all(user.id) as MentorshipRequestView[])
+        .all(user.id) as MentorshipRequestView[]).map((r) => ({ ...r }))
     : [];
 
   const myCohortApps = user
     ? (db()
         .prepare("SELECT cohort_id, status, startup_name, note, created_at FROM cohort_applications WHERE user_id = ?")
-        .all(user.id) as CohortAppView[])
+        .all(user.id) as CohortAppView[]).map((r) => ({ ...r }))
     : [];
 
   const ownedStartups = user
     ? (db()
         .prepare("SELECT id, name_en, name_ar, city, stage FROM startups WHERE owner_id = ? ORDER BY created_at DESC")
-        .all(user.id) as OwnedStartupOption[])
+        .all(user.id) as OwnedStartupOption[]).map((r) => ({ ...r }))
     : [];
 
   const readinessByStartup: Record<number, string[]> = {};
