@@ -7,6 +7,7 @@ import { INQUIRY_KINDS } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { takeDraft } from "@/lib/drafts";
 import Link from "next/link";
+import Image from "next/image";
 import { Notice, PageHeader, RequiredNote } from "@/components/ui";
 import { PartnerLogo } from "@/components/partner-logo";
 import { publishedPartners } from "@/lib/data";
@@ -37,6 +38,18 @@ export default async function PartnersPage({ params, searchParams }: PageProps<"
   return (
     <div className="container-page">
       <PageHeader title={t.partners.title} intro={t.partners.intro} />
+      <div className="mb-2xl overflow-hidden rounded-3xl border border-outline bg-panel">
+        <div className="aspect-[21/9] w-full overflow-hidden">
+          <Image
+            src="/images/mixlat_hub_architecture_1796931697258.webp"
+            alt={t.programs.hubAlt}
+            width={1600}
+            height={680}
+            unoptimized
+            className="h-full w-full object-cover"
+          />
+        </div>
+      </div>
       {partners.length > 0 && (
         <section aria-labelledby="showcase" className="mb-2xl">
           <h2 id="showcase" className="font-headline text-headline-md">{t.pdir.showcase}</h2>

@@ -13,7 +13,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority,
       alternates: { languages: { en: `${SITE_URL}/en${path}`, ar: `${SITE_URL}/ar${path}` } },
     }));
-  const statics = ["", "/startups", "/events", "/opportunities", "/partners", "/about", "/news", "/legal/privacy", "/legal/terms"];
+  const statics = ["", "/startups", "/events", "/opportunities", "/programs", "/partners", "/about", "/news", "/legal/privacy", "/legal/terms"];
   const startups = db()
     .prepare("SELECT slug, created_at FROM startups WHERE verification IN ('verified','self_reported','pending')")
     .all() as { slug: string; created_at: string }[];

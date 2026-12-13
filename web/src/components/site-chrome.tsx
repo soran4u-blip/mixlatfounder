@@ -50,6 +50,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
     { href: `/${lang}/startups`, text: t.startups },
     { href: `/${lang}/events`, text: t.events },
     { href: `/${lang}/opportunities`, text: t.opportunities },
+    { href: `/${lang}/programs`, text: t.programs },
     { href: `/${lang}/partners`, text: t.partners },
   ];
   return (
@@ -94,7 +95,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
   const t = getDictionary(lang);
   const links = [
     [`/${lang}/startups`, t.nav.startups], [`/${lang}/events`, t.nav.events],
-    [`/${lang}/opportunities`, t.nav.opportunities], [`/${lang}/partners`, t.nav.partners],
+    [`/${lang}/opportunities`, t.nav.opportunities], [`/${lang}/programs`, t.nav.programs], [`/${lang}/partners`, t.nav.partners],
     [`/${lang}/about`, t.footer.aboutLink], [`/${lang}/news`, t.footer.news], [`/${lang}/about#contact`, t.footer.contact],
     [`/${lang}/legal/privacy`, t.footer.privacy], [`/${lang}/legal/terms`, t.footer.terms],
   ];

@@ -11,6 +11,7 @@
   "dependencies": {
     "jsqr": "^1.4.0",
     "lucide-react": "^0.561.0",
+    "motion": "^12.43.0",
     "next": "16.5.1",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
