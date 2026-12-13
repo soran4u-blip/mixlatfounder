@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { localNext } from "@/lib/text";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -32,7 +33,7 @@ export default async function RegisterPage({ params, searchParams }: PageProps<"
         {error && <div className="mt-base"><Notice kind="error">{error}</Notice></div>}
         <form key={draft?.token} action={registerAction} className="relative mt-lg flex flex-col gap-base">
           <input type="hidden" name="lang" value={lang} />
-          <input type="hidden" name="next" value={(() => { const n = first(sp.next) ?? d.next ?? ""; return n.startsWith(`/${lang}/`) ? n : ""; })()} />
+          <input type="hidden" name="next" value={localNext(first(sp.next) ?? d.next ?? "", lang)} />
           <Honeypot />
           <RequiredNote lang={lang} />
           <Field label={t.common.name} name="name" defaultValue={d.name} required autoComplete="name" />

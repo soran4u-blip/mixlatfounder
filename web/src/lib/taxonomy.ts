@@ -28,6 +28,23 @@ export const CITIES: Record<string, Bilingual> = {
   online: { en: "Online", ar: "عبر الإنترنت" },
 };
 
+/** Kind of round a fundraising startup is raising (shown only to vetted investors and the team). */
+export const RAISE_ROUNDS: Record<string, Bilingual> = {
+  pre_seed: { en: "Pre-seed", ar: "ما قبل البذرة" },
+  seed: { en: "Seed", ar: "بذرة" },
+  series_a: { en: "Series A", ar: "الجولة أ" },
+  bridge: { en: "Bridge", ar: "تمويل مرحلي" },
+  grant: { en: "Grant / non-dilutive", ar: "منحة / دون تنازل عن حصص" },
+};
+
+export const RAISE_INSTRUMENTS: Record<string, Bilingual> = {
+  equity: { en: "Equity", ar: "حصص ملكية" },
+  safe: { en: "SAFE", ar: "اتفاقية SAFE" },
+  convertible: { en: "Convertible note", ar: "سند قابل للتحويل" },
+  grant: { en: "Grant", ar: "منحة" },
+  revenue_based: { en: "Revenue-based", ar: "تمويل مرتبط بالإيرادات" },
+};
+
 export const STAGES: Record<string, Bilingual> = {
   idea: { en: "Idea", ar: "فكرة" },
   mvp: { en: "MVP", ar: "منتج أولي" },

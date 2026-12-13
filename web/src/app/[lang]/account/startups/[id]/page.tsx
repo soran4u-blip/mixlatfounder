@@ -6,10 +6,10 @@ import { db } from "@/lib/db";
 import { FileText, UserPlus } from "lucide-react";
 import { DeckFileField } from "@/components/deck-file-field";
 import { ImageUploadField } from "@/components/image-upload-field";
-import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
+import { formatDate, getDictionary, isLocale, pick, statusLabel } from "@/lib/i18n";
 import { hasRole, requireUser } from "@/lib/auth";
-import { getStartupById, startupReadinessItems, startupTeam, startupUpdates } from "@/lib/data";
-import { createDeckLinkAction, createInviteAction, decideDeckAccessAction, deleteStartupUpdateAction, publishStartupUpdateAction, removeMemberAction, revokeDeckLinkAction, revokeInviteAction } from "@/lib/actions";
+import { canManageStartup, getStartupById, startupReadinessItems, startupTeam, startupUpdates } from "@/lib/data";
+import { createDeckLinkAction, createInviteAction, decideDeckAccessAction, deleteStartupUpdateAction, publishStartupUpdateAction, removeMemberAction, revokeDeckLinkAction, revokeInviteAction, setMemberRoleAction } from "@/lib/actions";
 import { CopyField } from "@/components/copy-field";
 import { Field, TextArea } from "@/components/form-bits";
 import { first, formMessage } from "@/lib/form-messages";
@@ -26,7 +26,8 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
   if (!isLocale(lang)) notFound();
   const user = await requireUser(lang);
   const s = getStartupById(Number(id));
-  if (!s || (s.owner_id !== user.id && !hasRole(user, "admin"))) notFound();
+  if (!s || !canManageStartup(user, s)) notFound();
+  const isOwner = s.owner_id === user.id || hasRole(user, "admin");
   const sp = await searchParams;
   const t = getDictionary(lang);
   const error = formMessage(first(sp.error), lang);
@@ -63,6 +64,7 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
           <VerificationBadge status={s.verification} lang={lang} />
           <Link href={`/${lang}/programs?tab=ventures&startup=${s.id}`} className="chip hover:border-on-surface">{t.investors.readiness}: {readinessCount}/{READINESS_ITEM_IDS.length}</Link>
           <Link href={`/${lang}/startups/${s.slug}`} className="btn-ghost">{t.common.viewDetails}</Link>
+          <Link href={`/${lang}/opportunities/submit?startup=${s.id}`} className="btn-ghost">{t.founderWorkspace.postJob}</Link>
         </div>
       </PageHeader>
       {first(sp.saved) && <div className="mb-base"><Notice kind="success">{t.startupForm.created}</Notice></div>}
@@ -108,7 +110,7 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
       <section id="deck" className="card mt-lg scroll-mt-24">
         <h2 className="section-title flex items-center gap-sm"><FileText className="size-5" aria-hidden />{t.deck.title}</h2>
         <p className="mt-xs text-body-md text-on-surface-muted">{t.deck.note}</p>
-        {first(sp.deck) && <div className="mt-sm"><Notice kind="success">{first(sp.deck) === "removed" ? t.account.saved : t.deck.uploaded}</Notice></div>}
+        {first(sp.deck) && <div className="mt-sm"><Notice kind="success">{first(sp.deck) === "link_created" ? t.deckShare.linkCreated : first(sp.deck) === "revoked" ? t.deckShare.linkRevoked : first(sp.deck) === "removed" ? t.account.saved : t.deck.uploaded}</Notice></div>}
         <form method="post" action={`/api/v1/startups/${s.id}/deck`} encType="multipart/form-data" className="mt-base flex flex-col gap-base">
           <input type="hidden" name="lang" value={lang} />
           {s.deck_file ? (
@@ -212,7 +214,7 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
                       </p>
                       {req.req_headline && <p className="text-label-md text-on-surface-subtle">{req.req_headline}</p>}
                     </div>
-                    <span className="chip">{req.status}</span>
+                    <span className="chip">{statusLabel(req.status, lang)}</span>
                   </div>
                   {req.note && <p className="text-body-md text-on-surface-muted">{req.note}</p>}
                   {req.status === "pending" && (
@@ -243,17 +245,31 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
               </span>
               {m.id === s.owner_id ? (
                 <span className="chip">{t.invite.owner}</span>
+              ) : isOwner ? (
+                <div className="flex flex-wrap items-center gap-xs">
+                  <form action={setMemberRoleAction} className="flex items-center gap-xs">
+                    <input type="hidden" name="lang" value={lang} />
+                    <input type="hidden" name="startup_id" value={s.id} />
+                    <input type="hidden" name="user_id" value={m.id} />
+                    <span className="chip">{m.role === "manager" ? t.invite.manager : t.invite.member}</span>
+                    <button name="role" value={m.role === "manager" ? "member" : "manager"} className="btn-ghost min-h-9 px-base">
+                      {m.role === "manager" ? t.invite.makeMember : t.invite.makeManager}
+                    </button>
+                  </form>
+                  <form action={removeMemberAction}>
+                    <input type="hidden" name="lang" value={lang} />
+                    <input type="hidden" name="startup_id" value={s.id} />
+                    <input type="hidden" name="user_id" value={m.id} />
+                    <button className="btn-ghost min-h-9 px-base">{t.invite.remove}</button>
+                  </form>
+                </div>
               ) : (
-                <form action={removeMemberAction}>
-                  <input type="hidden" name="lang" value={lang} />
-                  <input type="hidden" name="startup_id" value={s.id} />
-                  <input type="hidden" name="user_id" value={m.id} />
-                  <button className="btn-ghost min-h-9 px-base">{t.invite.remove}</button>
-                </form>
+                <span className="chip">{m.role === "manager" ? t.invite.manager : t.invite.member}</span>
               )}
             </li>
           ))}
         </ul>
+        <p className="mt-sm text-label-md text-on-surface-subtle">{t.invite.rolesHelp}</p>
         <h3 className="mt-lg flex items-center gap-sm font-headline text-title-md"><UserPlus className="size-5" aria-hidden />{t.invite.invite}</h3>
         {inviteLink && (
           <div className="mt-sm flex flex-col gap-sm">
@@ -269,6 +285,7 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
           <input type="hidden" name="lang" value={lang} />
           <input type="hidden" name="startup_id" value={s.id} />
           <div className="flex-1"><Field label={t.invite.role} name="title" required /></div>
+          <div className="flex-1"><Field label={t.invite.emailOptional} name="email" type="email" autoComplete="off" dir="ltr" /></div>
           <button className="btn-primary">{t.invite.create}</button>
         </form>
       </section>

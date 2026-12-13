@@ -33,6 +33,25 @@ function subscribeStorage(cb: () => void) {
   };
 }
 
+const CACHE_NAME = "mixlat-tickets-v2";
+
+/** Saves this page plus the styles and scripts it uses, so it opens offline from the very first visit. */
+async function saveForOffline() {
+  if (typeof window === "undefined" || !("caches" in window)) return;
+  try {
+    const assets = [
+      ...Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')).map((l) => l.href),
+      ...Array.from(document.querySelectorAll<HTMLScriptElement>("script[src]")).map((s) => s.src),
+      ...Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="font"]')).map((l) => l.href),
+    ].filter((u) => u.startsWith(window.location.origin + "/_next/static/"));
+    const cache = await caches.open(CACHE_NAME);
+    await cache.add(window.location.pathname);
+    await Promise.all(assets.map((u) => cache.add(u).catch(() => {})));
+  } catch {
+    // Storage unavailable (private mode, quota): the ticket still shows online.
+  }
+}
+
 export function OfflineTicket({ lang, ticket }: { lang: Locale; ticket: CachedTicketPayload }) {
   const t = getDictionary(lang).offline;
   const key = `mixlat_ticket_${ticket.code}`;
@@ -54,6 +73,7 @@ export function OfflineTicket({ lang, ticket }: { lang: Locale; ticket: CachedTi
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+    void saveForOffline();
     try {
       window.localStorage.setItem(key, JSON.stringify(ticket));
       window.dispatchEvent(new Event("mixlat-ticket-cache"));
@@ -66,10 +86,7 @@ export function OfflineTicket({ lang, ticket }: { lang: Locale; ticket: CachedTi
     try {
       window.localStorage.setItem(key, JSON.stringify(ticket));
       window.dispatchEvent(new Event("mixlat-ticket-cache"));
-      if ("caches" in window) {
-        const cache = await caches.open("mixlat-tickets-v1");
-        await cache.add(window.location.href);
-      }
+      await saveForOffline();
     } catch {
       // Ignore storage/cache errors in restricted browsing modes
     }

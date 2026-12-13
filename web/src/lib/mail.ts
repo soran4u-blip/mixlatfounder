@@ -1,7 +1,7 @@
 import "server-only";
 import { db, nowIso } from "./db";
 import { SITE_URL } from "./site";
-import type { Locale } from "./i18n";
+import { statusLabel, type Locale } from "./i18n";
 
 /**
  * Outgoing email (plan §7: Resend/Postmark for email). With RESEND_API_KEY and MAIL_FROM set, mail goes out
@@ -117,10 +117,10 @@ export const templates = {
     lang === "ar"
       ? { subject: s.ok ? `تم توثيق ${s.startup}` : `نتيجة توثيق ${s.startup}`, body: `${s.ok ? `حصل ${s.startup} على شارة «موثّق من ميكسلات».` : `لم نتمكن من توثيق ${s.startup} حاليًا.`}${s.note ? `\n\nملاحظة الفريق: ${s.note}` : ""}\n\n${url(`/ar/startups/${s.slug}`)}${sign.ar}` }
       : { subject: s.ok ? `${s.startup} is now Mixlat Verified` : `Verification result for ${s.startup}`, body: `${s.ok ? `${s.startup} now carries the Mixlat Verified badge.` : `We couldn't verify ${s.startup} yet.`}${s.note ? `\n\nNote from the team: ${s.note}` : ""}\n\n${url(`/en/startups/${s.slug}`)}${sign.en}` },
-  oppDecided: (lang: Locale, o: { title: string; published: boolean }) =>
+  oppDecided: (lang: Locale, o: { title: string; published: boolean; note?: string | null; id?: number }) =>
     lang === "ar"
-      ? { subject: o.published ? `نُشرت فرصتك: ${o.title}` : `بخصوص الفرصة: ${o.title}`, body: `${o.published ? "راجع فريقنا الفرصة ونشرها." : "راجع فريقنا الفرصة ولم يتمكن من نشرها."}\n\n${url("/ar/opportunities")}${sign.ar}` }
-      : { subject: o.published ? `Published: ${o.title}` : `About your opportunity: ${o.title}`, body: `${o.published ? "Our team reviewed and published your opportunity." : "Our team reviewed your opportunity and could not publish it."}\n\n${url("/en/opportunities")}${sign.en}` },
+      ? { subject: o.published ? `نُشرت فرصتك: ${o.title}` : `بخصوص الفرصة: ${o.title}`, body: `${o.published ? "راجع فريقنا الفرصة ونشرها." : "راجع فريقنا الفرصة ولم يتمكن من نشرها."}${o.note ? `\n\nالسبب: ${o.note}` : ""}\n\n${url(o.published && o.id ? `/ar/opportunities/${o.id}` : "/ar/account#submissions")}${sign.ar}` }
+      : { subject: o.published ? `Published: ${o.title}` : `About your opportunity: ${o.title}`, body: `${o.published ? "Our team reviewed and published your opportunity." : "Our team reviewed your opportunity and could not publish it."}${o.note ? `\n\nReason: ${o.note}` : ""}\n\n${url(o.published && o.id ? `/en/opportunities/${o.id}` : "/en/account#submissions")}${sign.en}` },
   application: (lang: Locale, a: { title: string; name: string }) =>
     lang === "ar"
       ? { subject: `طلب جديد على: ${a.title}`, body: `قدّم ${a.name} على «${a.title}». راجع الطلبات من حسابك:\n${url("/ar/account")}${sign.ar}` }
@@ -129,11 +129,11 @@ export const templates = {
     lang === "ar"
       ? {
           subject: `تحديث جلسة الإرشاد مع ${m.mentor}`,
-          body: `حالة طلبك الآن: ${m.status}${m.scheduledAt ? `\nالموعد المقترح: ${m.scheduledAt}` : ""}${m.meetingUrl ? `\nرابط الجلسة: ${m.meetingUrl}` : ""}${m.note ? `\nملاحظة المرشد: ${m.note}` : ""}\n\n${url("/ar/programs")}${sign.ar}`,
+          body: `حالة طلبك الآن: ${statusLabel(m.status, "ar")}${m.scheduledAt ? `\nالموعد المقترح: ${m.scheduledAt}` : ""}${m.meetingUrl ? `\nرابط الجلسة: ${m.meetingUrl}` : ""}${m.note ? `\nملاحظة المرشد: ${m.note}` : ""}\n\n${url("/ar/programs")}${sign.ar}`,
         }
       : {
           subject: `Mentorship update from ${m.mentor}`,
-          body: `Your mentorship request status is now: ${m.status}${m.scheduledAt ? `\nScheduled time: ${m.scheduledAt}` : ""}${m.meetingUrl ? `\nMeeting link: ${m.meetingUrl}` : ""}${m.note ? `\nMentor note: ${m.note}` : ""}\n\n${url("/en/programs")}${sign.en}`,
+          body: `Your mentorship request status is now: ${statusLabel(m.status, "en")}${m.scheduledAt ? `\nScheduled time: ${m.scheduledAt}` : ""}${m.meetingUrl ? `\nMeeting link: ${m.meetingUrl}` : ""}${m.note ? `\nMentor note: ${m.note}` : ""}\n\n${url("/en/programs")}${sign.en}`,
         },
   deckAccessRequested: (lang: Locale, d: { startup: string; startupId: number; requester: string; note?: string | null }) =>
     lang === "ar"
@@ -169,10 +169,38 @@ export const templates = {
     lang === "ar"
       ? {
           subject: `تحديث طلب الدفعة: ${c.cohort}`,
-          body: `تم تحديث حالة طلب «${c.startup}» في ${c.cohort} إلى: ${c.status}.${c.note ? `\n\nملاحظة: ${c.note}` : ""}\n\n${url("/ar/programs?tab=cohorts")}${sign.ar}`,
+          body: `تم تحديث حالة طلب «${c.startup}» في ${c.cohort} إلى: ${statusLabel(c.status, "ar")}.${c.note ? `\n\nملاحظة: ${c.note}` : ""}\n\n${url("/ar/programs?tab=cohorts")}${sign.ar}`,
         }
       : {
           subject: `Cohort application update: ${c.cohort}`,
-          body: `Your application for "${c.startup}" in ${c.cohort} is now: ${c.status}.${c.note ? `\n\nNote: ${c.note}` : ""}\n\n${url("/en/programs?tab=cohorts")}${sign.en}`,
+          body: `Your application for "${c.startup}" in ${c.cohort} is now: ${statusLabel(c.status, "en")}.${c.note ? `\n\nNote: ${c.note}` : ""}\n\n${url("/en/programs?tab=cohorts")}${sign.en}`,
         },
+  teamInvite: (lang: Locale, t: { startup: string; inviter: string; title: string; link: string }) =>
+    lang === "ar"
+      ? { subject: `دعوة للانضمام إلى فريق ${t.startup}`, body: `دعاك ${t.inviter} للانضمام إلى فريق ${t.startup} على ميكسلات بصفة «${t.title}».\n\nالرابط صالح ٧ أيام ولمرة واحدة:\n${url(t.link)}${sign.ar}` }
+      : { subject: `Join the ${t.startup} team on Mixlat`, body: `${t.inviter} invited you to join the ${t.startup} team on Mixlat as "${t.title}".\n\nThis link works once and expires in 7 days:\n${url(t.link)}${sign.en}` },
+  applicationReceived: (lang: Locale, a: { title: string; org: string; id: number }) =>
+    lang === "ar"
+      ? { subject: `استلمنا طلبك: ${a.title}`, body: `أُرسل طلبك على «${a.title}» إلى ${a.org}. ستصلك رسالة عند تغيّر حالته، ويمكنك متابعته من حسابك:\n${url("/ar/account#my-applications")}${sign.ar}` }
+      : { subject: `Application sent: ${a.title}`, body: `Your application for "${a.title}" was sent to ${a.org}. We'll email you when its status changes, and you can follow it from your account:\n${url("/en/account#my-applications")}${sign.en}` },
+  applicationStatus: (lang: Locale, a: { title: string; org: string; status: string }) =>
+    lang === "ar"
+      ? { subject: `تحديث طلبك: ${a.title}`, body: `حالة طلبك على «${a.title}» لدى ${a.org} الآن: ${statusLabel(a.status, "ar")}.\n\n${url("/ar/account#my-applications")}${sign.ar}` }
+      : { subject: `Update on your application: ${a.title}`, body: `Your application for "${a.title}" at ${a.org} is now: ${statusLabel(a.status, "en")}.\n\n${url("/en/account#my-applications")}${sign.en}` },
+  eventCancelled: (lang: Locale, e: { title: string; when: string; note?: string | null }) =>
+    lang === "ar"
+      ? { subject: `أُلغيت الفعالية: ${e.title}`, body: `نأسف لإبلاغك بأن «${e.title}» (${e.when}) قد أُلغيت، وتذكرتك لم تعد صالحة.${e.note ? `\n\n${e.note}` : ""}\n\nفعاليات أخرى:\n${url("/ar/events")}${sign.ar}` }
+      : { subject: `Cancelled: ${e.title}`, body: `We're sorry: "${e.title}" (${e.when}) has been cancelled and your ticket is no longer valid.${e.note ? `\n\n${e.note}` : ""}\n\nOther events:\n${url("/en/events")}${sign.en}` },
+  eventChanged: (lang: Locale, e: { title: string; when: string; venue: string; code: string }) =>
+    lang === "ar"
+      ? { subject: `تغيّرت تفاصيل الفعالية: ${e.title}`, body: `تم تحديث موعد أو مكان «${e.title}».\n\nالموعد: ${e.when}\nالمكان: ${e.venue}\n\nتذكرتك ما زالت صالحة:\n${url(`/ar/tickets/${e.code}`)}${sign.ar}` }
+      : { subject: `Event details changed: ${e.title}`, body: `The time or place of "${e.title}" has changed.\n\nWhen: ${e.when}\nWhere: ${e.venue}\n\nYour ticket is still valid:\n${url(`/en/tickets/${e.code}`)}${sign.en}` },
+  mentorshipWithdrawn: (lang: Locale, m: { requester: string; topic: string }) =>
+    lang === "ar"
+      ? { subject: `سُحب طلب إرشاد`, body: `سحب ${m.requester} طلب الإرشاد «${m.topic}». لا حاجة لأي إجراء منك.\n\n${url("/ar/account/mentor")}${sign.ar}` }
+      : { subject: `A mentorship request was withdrawn`, body: `${m.requester} withdrew their mentorship request "${m.topic}". Nothing more is needed from you.\n\n${url("/en/account/mentor")}${sign.en}` },
+  mentorApplication: (lang: Locale, m: { approved: boolean; note?: string | null }) =>
+    lang === "ar"
+      ? { subject: m.approved ? "أصبحت مرشدًا على ميكسلات" : "بخصوص طلبك لتصبح مرشدًا", body: `${m.approved ? "تمت الموافقة على طلبك، وملفك ظاهر الآن في قائمة المرشدين. يمكنك تعديله من مساحة المرشد." : "راجع فريق ميكسلات طلبك ولم يوافق عليه حاليًا."}${m.note ? `\n\nملاحظة الفريق: ${m.note}` : ""}\n\n${url("/ar/account/mentor")}${sign.ar}` }
+      : { subject: m.approved ? "You're now a Mixlat mentor" : "About your mentor application", body: `${m.approved ? "Your application was approved and your profile is now listed. You can edit it from your mentor workspace." : "The Mixlat team reviewed your application and could not approve it for now."}${m.note ? `\n\nNote from the team: ${m.note}` : ""}\n\n${url("/en/account/mentor")}${sign.en}` },
 };

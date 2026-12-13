@@ -18,7 +18,7 @@ const en = {
     heroBody: "Discover verified startups, real events, and vetted opportunities across Baghdad, Erbil, Basra, Sulaymaniyah and beyond — in Arabic and English.",
     searchPlaceholder: "Search startups or sectors…",
     cityPicker: "City", allIraq: "All Iraq", popular: "Popular:",
-    popularLinks: { fintechBaghdad: "Fintech in Baghdad", grants: "Open grants", erbil: "Startups in Erbil", closingSoon: "Closing this week" },
+    popularLinks: { fintechBaghdad: "Fintech in Baghdad", grants: "Open grants", erbil: "Startups in Erbil", closingSoon: "Closing this month" },
     search: "Search",
     stats: { startups: "Verified startups", events: "Upcoming events", opportunities: "Open opportunities", cities: "Cities covered" },
     // Event count in the hero city card, by plural category (Intl.PluralRules).
@@ -71,6 +71,14 @@ const en = {
     submitted: "Thanks — your opportunity is waiting for review.", org: "Organization", category: "Category",
     applyUrl: "Application link", description: "Description", titleEn: "Title (English)", titleAr: "Title (Arabic)",
     descEn: "Description (English)", descAr: "Description (Arabic)", eligibility: "Eligible stage",
+    all: "All opportunities", pendingNotice: "Waiting for review — only you and the Mixlat team can see this page.",
+    rejectedNotice: "Not published.", closedNotice: "This opportunity's deadline has passed.",
+    forStartup: "Post it for one of your startups", forStartupNone: "Not for a startup",
+    forStartupHint: "Jobs posted for a startup appear on its profile, and its team reviews the applications.",
+    orgOptional: "Organization (leave empty to use the startup's name)",
+    myApps: "My applications", noApps: "You haven't applied to anything on Mixlat yet.", appliedOn: "Applied",
+    mySubs: "My submissions", noSubs: "You haven't submitted any opportunities yet.", reason: "Reason",
+    applicants: "Applicants", viewApplicants: "Review applications",
   },
   partners: {
     title: "Partner with Mixlat",
@@ -91,6 +99,7 @@ const en = {
     weak: "Use at least 10 characters for your password.", consentNeeded: "You need to accept the terms to continue.",
   },
   account: {
+    sentIntros: "Introductions I requested", sentIntrosNote: "When a startup accepts, their contact details are emailed to you.",
     title: "My account", profile: "Profile", headline: "Headline", bio: "Short bio", visibility: "Profile visibility",
     public: "Public", members: "Members only", private: "Private", saved: "Saved.", tickets: "My tickets",
     noTickets: "You have not registered for any events yet.", myStartups: "My startups", addStartup: "Add a startup",
@@ -101,6 +110,7 @@ const en = {
     noIntros: "No requests yet.", roles: "Roles",
   },
   founderWorkspace: {
+    postJob: "Post a job",
     title: "Founder workspace", intro: "A focused home for your startups, team, opportunities and incoming connections.",
     overview: "Workspace overview", startups: "Startups", pendingIntros: "Pending introductions", teamMembers: "Team members",
     openRoles: "Open roles", yourPortfolio: "Your portfolio", manageStartups: "Manage your startups",
@@ -113,7 +123,18 @@ const en = {
     openAccount: "Open full account", keepMomentum: "Keep building your presence", momentumNote: "Updates published so far: {updates}. Keep your profile current so partners and founders can follow your progress.",
     discoverCommunity: "Explore the community", account: "Account settings",
   },
+  eventEdit: {
+    edit: "Edit event details", notifyNote: "If you change the time, place or format, everyone registered gets an email.",
+    savedNotified: "Saved. Everyone registered was emailed the new details.",
+    cancel: "Cancel this event", cancelNote: "The event leaves the listings, tickets stop working and everyone registered gets an email. This can't be undone.",
+    cancelMessage: "Message to attendees (optional)", confirm: "Yes, cancel the event and email everyone registered",
+    cancelledDone: "Event cancelled. People emailed:",
+    unregister: "Cancel my registration", unregistered: "Your registration was cancelled and your seat freed.",
+    cancelledPublic: "This event was cancelled.",
+  },
   partnerWorkspace: {
+    proposeCohort: "Propose a cohort or programme", cohortProposed: "Thanks — the Mixlat team will review it and open applications.",
+    editProfile: "Edit your public profile", profileNote: "Your name, type and logo are managed by the Mixlat team — contact us to change them.",
     notListed: "Not listed publicly yet",
     title: "Partner workspace", intro: "Review your organisation's public profile and submit opportunities for community review.",
     accessNote: "This workspace is available only to organisation members explicitly assigned by a Mixlat administrator.",
@@ -133,6 +154,9 @@ const en = {
     verificationNote: "To earn the Mixlat Verified badge we check: identity and existence (company registration or documented program affiliation), an active presence, and a complete core profile. Verification is free and cannot be bought.",
     requestVerification: "Request verification", created: "Startup saved.", yourTitle: "Your title",
     fundraising: "We are currently fundraising (shown only to vetted investors)",
+    raiseDetails: "Round details (optional)", raiseRound: "Round", raiseAmount: "Amount sought (USD)", raiseUse: "What the money is for",
+    raiseInstrument: "Instrument", raiseValuation: "Pre-money valuation (USD, optional)", raiseClose: "Target close date", raiseTraction: "Key traction (users, revenue, growth)",
+    raiseNote: "Saved only while “currently fundraising” is ticked. Visible to vetted investors and your team.",
   },
   admin: {
     title: "Admin console", dashboard: "Dashboard", verification: "Verification queue", opportunities: "Opportunities",
@@ -141,6 +165,7 @@ const en = {
     kpiEvents: "Upcoming events", kpiRegs: "Event registrations", kpiOpps: "Active opportunities",
     kpiInquiries: "Open partner inquiries", queueEmpty: "Nothing waiting for review.", note: "Note (optional)",
     checkIn: "Check in", ticketCode: "Ticket code", checkedIn: "Checked in", notCheckedIn: "Not checked in",
+    rejectReason: "Reason (required to reject; sent to the submitter)", inboxTitle: "Waiting for you", inboxEmpty: "Nothing is waiting for review.", waiting: "waiting", manage: "Check-in & edit",
     checkinOk: "Checked in successfully.", checkinMissing: "Ticket not found for this event.", checkinDup: "Already checked in.",
     exportCsv: "Export attendees (CSV)", registrations: "Registrations", newEvent: "Create event", addRole: "Add role",
     removeRole: "Remove", seedWarning: "Sample data is loaded. Delete all sample rows before any public launch (plan §19).",
@@ -167,6 +192,13 @@ const en = {
     founder: "Founder profile", startups: "Startups", privateTitle: "This profile is private",
     privateBody: "The member has chosen not to show their profile.", membersTitle: "Members only",
     membersBody: "Sign in to see this member's profile.", noBio: "No bio yet.",
+    kinds: { founder: "Founder", mentor: "Mentor", investor: "Investor", member: "Member" } as Record<string, string>,
+    skills: "Skills", skillsLabel: "Skills (comma-separated)", skillsHint: "For example: React, sales, Arabic copywriting",
+    cvLabel: "CV or portfolio link (optional)", cv: "CV / portfolio", openToWork: "Open to work",
+    openToWorkLabel: "I'm open to work — show me in the people directory's “open to work” filter",
+    title: "People", intro: "Founders, mentors, investors and talent in Iraq's startup community. Only people who chose a public (or members-only) profile are listed.",
+    search: "Name, role or skill", onlyOpen: "Open to work only", anyKind: "Everyone", roleLabel: "Role", empty: "No one matches these filters.",
+    privateNote: "Want to be listed? Set your profile to public or members-only in your account.",
   },
   security: {
     title: "Sign-in and security", devices: "Signed-in devices", thisDevice: "This device", since: "Signed in",
@@ -175,7 +207,7 @@ const en = {
     forgotBody: "Password reset by email is not switched on yet. Send us a message from the Contact form using the email on your account, and an administrator will send you a one-time reset link after checking it is you.",
     forgotCta: "Contact the Mixlat team",
     resetTitle: "Choose a new password", newPassword: "New password", resetBtn: "Save new password",
-    resetDone: "Your password was changed. Please sign in.", resetInvalid: "This reset link is invalid, already used or expired. Ask an administrator for a new one.",
+    resetDone: "Your password was changed. Please sign in.", resetInvalid: "This reset link is invalid, already used or expired. Request a new one below.",
     suspend: "Suspend account", unsuspend: "Restore account", suspended: "Suspended",
     makeReset: "Create reset link", resetLink: "One-time reset link (valid 24 hours). Send it to the member yourself — it is shown here only for a few minutes:",
     copy: "Copy link",
@@ -186,6 +218,11 @@ const en = {
     remove: "Remove", owner: "Owner", joinTitle: "Join a startup team", joinBody: "You have been invited to join",
     as: "as", accept: "Join the team", signIn: "Sign in or create an account to accept", invalid: "This invite link is invalid, already used or expired.",
     joined: "You joined the team.", already: "You are already on this team.",
+    manager: "Can edit", member: "Listed only", accessLabel: "Access", emailOptional: "Their email (optional — we send the link)",
+    rolesHelp: "“Can edit” teammates update the profile, deck, jobs and answer introductions. Only the owner removes people or changes access.",
+    makeManager: "Allow editing", makeMember: "Listed only",
+    leave: "Leave this team", leaveConfirm: "You will be removed from the team list and lose editing access.", left: "You left the team.",
+    yourStartups: "Your startups", owned: "Owner", joinedTeam: "Team member",
   },
   scan: {
     title: "Scan tickets", start: "Scan with camera", stop: "Stop camera", hint: "Point the camera at the ticket's QR code.",
@@ -314,7 +351,7 @@ const en = {
     readinessLocal: "Your ticks are saved on this device only.",
     requestMentorship: "Request Mentorship",
     capReached: "Limit reached (2 open)",
-    mentorshipRequested: "Request sent. The Mixlat team reviews each request and will email you to arrange the session.",
+    mentorshipRequested: "Request sent. The mentor replies here and by email; if they are not on Mixlat yet, our team arranges the session with you.",
     sponsoredLabel: "Sponsored / Commercial Content",
     readinessTitle: "Investment Readiness Self-Assessment",
     readinessFirewall: "Regulatory Firewall: Mixlat does not hold funds, broker securities, or operate as an investment fund. These diagnostics prepare teams for partner accelerators and vetted angels.",
@@ -336,6 +373,15 @@ const en = {
       { id: "metrics", title: "Auditable Customer or Merchant Retention Data", detail: "3+ months of active cohort retention or signed B2B pilot agreements." },
       { id: "legal", title: "IP Ownership & Cap-Table Clarity", detail: "Clean founder equity split agreement and registered domain/trademark custody." },
     ],
+  },
+  mentorForm: {
+    title: "Become a mentor", intro: "Share your experience with Iraqi founders. The Mixlat team reviews every application before your profile is listed.",
+    signIn: "Sign in or create an account to apply.", sent: "Thanks — your application is with the Mixlat team. We'll email you when it's reviewed.",
+    status: "Your application", nameNote: "Your profile uses your account name:", nameAr: "Your name in Arabic (optional)",
+    roleEn: "Your role (English)", roleAr: "Your role (Arabic)", expertise: "Main area of expertise",
+    availEn: "Availability (English)", availAr: "Availability (Arabic)", bioEn: "Short bio (English)", bioAr: "Short bio (Arabic)",
+    evidence: "Your experience and a public link (e.g. LinkedIn) so we can check it",
+    cta: "Become a mentor", editProfile: "Edit my profile", edit: "Edit", evidenceLabel: "Application",
   },
   mentorWorkspace: {
     title: "Mentor workspace",
@@ -387,6 +433,8 @@ const en = {
     dealsCount: "fundraising startups",
   },
   deckShare: {
+    linkCreated: "Share link created. Copy it and send it to the recipient yourself — Mixlat does not email it.",
+    linkRevoked: "Share link revoked. It no longer opens the deck.",
     linksTitle: "Expiring watermarked share links",
     createBtn: "Create expiring link",
     recipientName: "Recipient name (optional)",
@@ -479,7 +527,7 @@ const ar: Dictionary = {
     heroBody: "اكتشف شركات ناشئة موثّقة وفعاليات حقيقية وفرصًا مدقّقة في بغداد وأربيل والبصرة والسليمانية وغيرها — بالعربية والإنجليزية.",
     searchPlaceholder: "ابحث عن شركات أو قطاعات…",
     cityPicker: "المدينة", allIraq: "كل العراق", popular: "الأكثر بحثًا:",
-    popularLinks: { fintechBaghdad: "التقنية المالية في بغداد", grants: "منح متاحة", erbil: "شركات في أربيل", closingSoon: "تُغلق هذا الأسبوع" },
+    popularLinks: { fintechBaghdad: "التقنية المالية في بغداد", grants: "منح متاحة", erbil: "شركات في أربيل", closingSoon: "تُغلق هذا الشهر" },
     search: "بحث",
     stats: { startups: "شركة ناشئة موثّقة", events: "فعالية قادمة", opportunities: "فرصة متاحة", cities: "مدن مشمولة" },
     cityEvents: { one: "فعالية واحدة", two: "فعاليتان", few: "{n} فعاليات", many: "{n} فعالية", other: "{n} فعالية" },
@@ -531,6 +579,14 @@ const ar: Dictionary = {
     submitted: "شكرًا — فرصتك بانتظار المراجعة.", org: "الجهة", category: "الفئة",
     applyUrl: "رابط التقديم", description: "الوصف", titleEn: "العنوان (بالإنجليزية)", titleAr: "العنوان (بالعربية)",
     descEn: "الوصف (بالإنجليزية)", descAr: "الوصف (بالعربية)", eligibility: "المرحلة المؤهّلة",
+    all: "كل الفرص", pendingNotice: "بانتظار المراجعة — هذه الصفحة تظهر لك ولفريق ميكسلات فقط.",
+    rejectedNotice: "لم تُنشر.", closedNotice: "انتهى الموعد النهائي لهذه الفرصة.",
+    forStartup: "انشرها لإحدى شركاتك", forStartupNone: "ليست لشركة",
+    forStartupHint: "تظهر الوظائف المنشورة لشركة في ملفها، ويراجع فريقها الطلبات.",
+    orgOptional: "الجهة (اتركها فارغة لاستخدام اسم الشركة)",
+    myApps: "طلباتي", noApps: "لم تقدّم على أي فرصة عبر ميكسلات بعد.", appliedOn: "تاريخ التقديم",
+    mySubs: "فرصي المقترحة", noSubs: "لم تقترح أي فرصة بعد.", reason: "السبب",
+    applicants: "المتقدّمون", viewApplicants: "مراجعة الطلبات",
   },
   partners: {
     title: "كن شريكًا لميكسلات",
@@ -551,6 +607,7 @@ const ar: Dictionary = {
     weak: "استخدم ١٠ أحرف على الأقل لكلمة المرور.", consentNeeded: "يجب الموافقة على الشروط للمتابعة.",
   },
   account: {
+    sentIntros: "طلبات التعارف التي أرسلتها", sentIntrosNote: "عند قبول الطلب تصلك بيانات التواصل بالبريد الإلكتروني.",
     title: "حسابي", profile: "الملف الشخصي", headline: "المسمّى", bio: "نبذة قصيرة", visibility: "ظهور الملف",
     public: "عام", members: "للأعضاء فقط", private: "خاص", saved: "تم الحفظ.", tickets: "تذاكري",
     noTickets: "لم تسجّل في أي فعالية بعد.", myStartups: "شركاتي", addStartup: "أضف شركة",
@@ -561,6 +618,7 @@ const ar: Dictionary = {
     noIntros: "لا توجد طلبات بعد.", roles: "الأدوار",
   },
   founderWorkspace: {
+    postJob: "نشر وظيفة",
     title: "مساحة المؤسس", intro: "مساحة موحّدة لإدارة شركاتك وفريقك والفرص وطلبات التواصل.",
     overview: "نظرة عامة", startups: "الشركات الناشئة", pendingIntros: "طلبات تعارف معلّقة", teamMembers: "أعضاء الفريق",
     openRoles: "الوظائف المتاحة", yourPortfolio: "محفظتك", manageStartups: "إدارة شركاتك",
@@ -573,7 +631,18 @@ const ar: Dictionary = {
     openAccount: "فتح الحساب الكامل", keepMomentum: "واصل بناء حضورك", momentumNote: "عدد التحديثات المنشورة حتى الآن: {updates}. حدّث ملفك باستمرار ليتمكن الشركاء والمؤسسون من متابعة تقدمك.",
     discoverCommunity: "استكشف المجتمع", account: "إعدادات الحساب",
   },
+  eventEdit: {
+    edit: "تعديل تفاصيل الفعالية", notifyNote: "إذا غيّرت الموعد أو المكان أو الصيغة، يصل بريد إلى كل المسجّلين.",
+    savedNotified: "تم الحفظ، وأُرسلت التفاصيل الجديدة إلى كل المسجّلين.",
+    cancel: "إلغاء هذه الفعالية", cancelNote: "تختفي الفعالية من القوائم وتتوقف التذاكر ويصل بريد إلى كل المسجّلين. لا يمكن التراجع عن ذلك.",
+    cancelMessage: "رسالة إلى الحضور (اختياري)", confirm: "نعم، ألغِ الفعالية وأرسل بريدًا إلى كل المسجّلين",
+    cancelledDone: "أُلغيت الفعالية. عدد من أُرسل إليهم:",
+    unregister: "إلغاء تسجيلي", unregistered: "أُلغي تسجيلك وأُتيح مقعدك لغيرك.",
+    cancelledPublic: "أُلغيت هذه الفعالية.",
+  },
   partnerWorkspace: {
+    proposeCohort: "اقترح دفعة أو برنامجًا", cohortProposed: "شكرًا — سيراجعها فريق ميكسلات ويفتح باب التقديم.",
+    editProfile: "تعديل ملفك العام", profileNote: "يدير فريق ميكسلات الاسم والنوع والشعار — تواصل معنا لتغييرها.",
     notListed: "غير معروض للعامة بعد",
     title: "مساحة الشريك", intro: "راجع الملف العام لمؤسستك وقدّم الفرص لمراجعتها قبل نشرها للمجتمع.",
     accessNote: "هذه المساحة متاحة فقط لأعضاء المؤسسة الذين يعيّنهم مسؤول في ميكسلات.",
@@ -593,6 +662,9 @@ const ar: Dictionary = {
     verificationNote: "للحصول على شارة «موثّق من ميكسلات» نتحقق من: الهوية والوجود الفعلي (تسجيل الشركة أو ارتباط موثّق ببرنامج)، والنشاط الفعلي، واكتمال الملف الأساسي. التوثيق مجاني ولا يمكن شراؤه.",
     requestVerification: "اطلب التوثيق", created: "تم حفظ الشركة.", yourTitle: "منصبك",
     fundraising: "نجمع تمويلًا حاليًا (يظهر للمستثمرين الموثّقين فقط)",
+    raiseDetails: "تفاصيل الجولة (اختياري)", raiseRound: "نوع الجولة", raiseAmount: "المبلغ المطلوب (بالدولار)", raiseUse: "أوجه استخدام التمويل",
+    raiseInstrument: "أداة التمويل", raiseValuation: "التقييم قبل الاستثمار (بالدولار، اختياري)", raiseClose: "الموعد المستهدف لإغلاق الجولة", raiseTraction: "أبرز المؤشرات (المستخدمون، الإيرادات، النمو)",
+    raiseNote: "تُحفظ فقط عند تحديد «نجمع تمويلًا حاليًا». تظهر للمستثمرين الموثّقين ولفريقك.",
   },
   admin: {
     title: "لوحة الإدارة", dashboard: "نظرة عامة", verification: "قائمة التوثيق", opportunities: "الفرص",
@@ -601,6 +673,7 @@ const ar: Dictionary = {
     kpiEvents: "الفعاليات القادمة", kpiRegs: "تسجيلات الفعاليات", kpiOpps: "الفرص النشطة",
     kpiInquiries: "طلبات شراكة مفتوحة", queueEmpty: "لا يوجد ما ينتظر المراجعة.", note: "ملاحظة (اختياري)",
     checkIn: "تسجيل الحضور", ticketCode: "رمز التذكرة", checkedIn: "تم الحضور", notCheckedIn: "لم يحضر بعد",
+    rejectReason: "السبب (مطلوب عند الرفض؛ يُرسل إلى صاحب الطلب)", inboxTitle: "بانتظارك", inboxEmpty: "لا شيء بانتظار المراجعة.", waiting: "بالانتظار", manage: "تسجيل الحضور والتعديل",
     checkinOk: "تم تسجيل الحضور بنجاح.", checkinMissing: "لم يتم العثور على التذكرة لهذه الفعالية.", checkinDup: "تم تسجيل الحضور مسبقًا.",
     exportCsv: "تصدير الحضور (CSV)", registrations: "التسجيلات", newEvent: "إنشاء فعالية", addRole: "إضافة دور",
     removeRole: "إزالة", seedWarning: "البيانات التجريبية محمّلة. احذف كل البيانات التجريبية قبل أي إطلاق عام (الخطة §19).",
@@ -627,6 +700,13 @@ const ar: Dictionary = {
     founder: "ملف المؤسس", startups: "الشركات الناشئة", privateTitle: "هذا الملف خاص",
     privateBody: "اختار العضو عدم إظهار ملفه.", membersTitle: "للأعضاء فقط",
     membersBody: "سجّل الدخول لعرض ملف هذا العضو.", noBio: "لا توجد نبذة بعد.",
+    kinds: { founder: "مؤسس", mentor: "مرشد", investor: "مستثمر", member: "عضو" } as Record<string, string>,
+    skills: "المهارات", skillsLabel: "المهارات (افصل بينها بفواصل)", skillsHint: "مثال: React، المبيعات، كتابة المحتوى بالعربية",
+    cvLabel: "رابط السيرة الذاتية أو أعمالك (اختياري)", cv: "السيرة الذاتية / الأعمال", openToWork: "متاح للعمل",
+    openToWorkLabel: "أنا متاح للعمل — أظهرني في فلتر «متاح للعمل» في دليل الأشخاص",
+    title: "الأشخاص", intro: "مؤسسون ومرشدون ومستثمرون وكفاءات في مجتمع الشركات الناشئة في العراق. لا يظهر إلا من اختار ملفًا عامًا (أو للأعضاء).",
+    search: "الاسم أو الدور أو المهارة", onlyOpen: "المتاحون للعمل فقط", anyKind: "الجميع", roleLabel: "الدور", empty: "لا أحد يطابق هذه الفلاتر.",
+    privateNote: "تريد الظهور هنا؟ اجعل ملفك عامًا أو للأعضاء من صفحة حسابك.",
   },
   security: {
     title: "تسجيل الدخول والأمان", devices: "الأجهزة المسجّل دخولها", thisDevice: "هذا الجهاز", since: "تاريخ الدخول",
@@ -635,7 +715,7 @@ const ar: Dictionary = {
     forgotBody: "إعادة التعيين عبر البريد الإلكتروني غير مفعّلة بعد. أرسل لنا رسالة من نموذج التواصل باستخدام البريد المسجّل في حسابك، وسيرسل لك أحد المسؤولين رابط إعادة تعيين لمرة واحدة بعد التحقق من هويتك.",
     forgotCta: "تواصل مع فريق ميكسلات",
     resetTitle: "اختر كلمة مرور جديدة", newPassword: "كلمة المرور الجديدة", resetBtn: "حفظ كلمة المرور الجديدة",
-    resetDone: "تم تغيير كلمة المرور. يرجى تسجيل الدخول.", resetInvalid: "رابط إعادة التعيين غير صالح أو مستخدم أو منتهي الصلاحية. اطلب رابطًا جديدًا من أحد المسؤولين.",
+    resetDone: "تم تغيير كلمة المرور. يرجى تسجيل الدخول.", resetInvalid: "رابط إعادة التعيين غير صالح أو مستخدم أو منتهي الصلاحية. اطلب رابطًا جديدًا من الأسفل.",
     suspend: "إيقاف الحساب", unsuspend: "إعادة تفعيل الحساب", suspended: "موقوف",
     makeReset: "إنشاء رابط إعادة تعيين", resetLink: "رابط إعادة تعيين لمرة واحدة (صالح ٢٤ ساعة). أرسله إلى العضو بنفسك — يظهر هنا لبضع دقائق فقط:",
     copy: "نسخ الرابط",
@@ -646,6 +726,11 @@ const ar: Dictionary = {
     remove: "إزالة", owner: "المالك", joinTitle: "الانضمام إلى فريق شركة ناشئة", joinBody: "تمت دعوتك للانضمام إلى",
     as: "بصفة", accept: "انضم إلى الفريق", signIn: "سجّل الدخول أو أنشئ حسابًا لقبول الدعوة", invalid: "رابط الدعوة غير صالح أو مستخدم أو منتهي الصلاحية.",
     joined: "انضممت إلى الفريق.", already: "أنت عضو في هذا الفريق مسبقًا.",
+    manager: "يمكنه التعديل", member: "مُدرج فقط", accessLabel: "الصلاحية", emailOptional: "بريده الإلكتروني (اختياري — نرسل له الرابط)",
+    rolesHelp: "يستطيع أعضاء الفريق الذين «يمكنهم التعديل» تحديث الملف والعرض التقديمي والوظائف والرد على طلبات التعارف. وحده المالك يزيل الأعضاء أو يغيّر الصلاحيات.",
+    makeManager: "السماح بالتعديل", makeMember: "مُدرج فقط",
+    leave: "مغادرة هذا الفريق", leaveConfirm: "ستُزال من قائمة الفريق وتفقد صلاحية التعديل.", left: "غادرت الفريق.",
+    yourStartups: "شركاتك", owned: "المالك", joinedTeam: "عضو في الفريق",
   },
   scan: {
     title: "مسح التذاكر", start: "المسح بالكاميرا", stop: "إيقاف الكاميرا", hint: "وجّه الكاميرا نحو رمز QR في التذكرة.",
@@ -774,7 +859,7 @@ const ar: Dictionary = {
     readinessLocal: "تُحفظ اختياراتك على هذا الجهاز فقط.",
     requestMentorship: "طلب جلسة إرشاد",
     capReached: "بلغت الحد الأقصى (طلبان مفتوحان)",
-    mentorshipRequested: "تم إرسال الطلب. يراجع فريق ميكسلات كل طلب وسيتواصل معك عبر البريد الإلكتروني لترتيب الجلسة.",
+    mentorshipRequested: "تم إرسال الطلب. يردّ المرشد هنا وعبر البريد الإلكتروني، وإن لم يكن على ميكسلات بعد يرتّب فريقنا الجلسة معك.",
     sponsoredLabel: "محتوى برعاية / محتوى تجاري",
     readinessTitle: "التقييم الذاتي للجاهزية الاستثمارية",
     readinessFirewall: "الضوابط التنظيمية: ميكسلات لا تحتفظ بأموال ولا تقدّم وساطة مالية أو طروحات أوراق مالية. هذه الأدوات تهيّئ الفرق لبرامج المسرّعات والمستثمرين.",
@@ -796,6 +881,15 @@ const ar: Dictionary = {
       { id: "metrics", title: "بيانات احتفاظ موثّقة بالمستخدمين أو التجّار", detail: "سجل استخدام فعلي لأكثر من ٣ أشهر أو عقود تجريبية موقّعة." },
       { id: "legal", title: "وضوح الملكية الفكرية وتوزيع الحصص", detail: "اتفاقية واضحة بين المؤسسين وملكية النطاق والعلامة التجارية." },
     ],
+  },
+  mentorForm: {
+    title: "كن مرشدًا", intro: "شارك خبرتك مع المؤسسين في العراق. يراجع فريق ميكسلات كل طلب قبل عرض ملفك.",
+    signIn: "سجّل الدخول أو أنشئ حسابًا للتقديم.", sent: "شكرًا — وصل طلبك إلى فريق ميكسلات، وسنراسلك عند مراجعته.",
+    status: "طلبك", nameNote: "يستخدم ملفك اسم حسابك:", nameAr: "اسمك بالعربية (اختياري)",
+    roleEn: "منصبك (بالإنجليزية)", roleAr: "منصبك (بالعربية)", expertise: "مجال خبرتك الرئيسي",
+    availEn: "الأوقات المتاحة (بالإنجليزية)", availAr: "الأوقات المتاحة (بالعربية)", bioEn: "نبذة قصيرة (بالإنجليزية)", bioAr: "نبذة قصيرة (بالعربية)",
+    evidence: "خبرتك ورابط عام (مثل لينكدإن) للتحقق منها",
+    cta: "كن مرشدًا", editProfile: "تعديل ملفي", edit: "تعديل", evidenceLabel: "الطلب",
   },
   mentorWorkspace: {
     title: "مساحة عمل المرشد",
@@ -847,6 +941,8 @@ const ar: Dictionary = {
     dealsCount: "شركة تبحث عن تمويل",
   },
   deckShare: {
+    linkCreated: "تم إنشاء رابط المشاركة. انسخه وأرسله إلى المستلم بنفسك، فميكسلات لا ترسله بالبريد.",
+    linkRevoked: "تم إلغاء رابط المشاركة ولم يعد يفتح العرض.",
     linksTitle: "روابط مشاركة مؤقتة ومحمية بعلامة مائية",
     createBtn: "إنشاء رابط مؤقت",
     recipientName: "اسم المستلم (اختياري)",
@@ -940,4 +1036,67 @@ export function formatDate(iso: string, lang: Locale, opts: Intl.DateTimeFormatO
 
 export function formatNumber(n: number, lang: Locale) {
   return new Intl.NumberFormat(lang === "ar" ? "ar-IQ" : "en-US").format(n);
+}
+
+export type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+
+/** A count in words with the language's plural rules and digits, e.g. "3 days left" / "٣ أيام متبقية". */
+export function plural(n: number, lang: Locale, forms: PluralForms) {
+  const rule = new Intl.PluralRules(lang === "ar" ? "ar" : "en").select(n);
+  return (forms[rule] ?? forms.other).replace("{n}", formatNumber(n, lang));
+}
+
+export const COUNTS: Record<Locale, Record<"daysLeft" | "seatsLeft" | "startups" | "opportunities" | "deals" | "people", PluralForms>> = {
+  en: {
+    daysLeft: { one: "1 day left", other: "{n} days left" },
+    seatsLeft: { one: "1 seat left", other: "{n} seats left" },
+    startups: { one: "1 startup", other: "{n} startups" },
+    opportunities: { one: "1 opportunity", other: "{n} opportunities" },
+    deals: { one: "1 fundraising startup", other: "{n} fundraising startups" },
+    people: { one: "1 person", other: "{n} people" },
+  },
+  ar: {
+    daysLeft: { one: "يوم واحد متبقٍ", two: "يومان متبقيان", few: "{n} أيام متبقية", many: "{n} يومًا متبقيًا", other: "{n} يوم متبقٍ" },
+    seatsLeft: { one: "مقعد واحد متبقٍ", two: "مقعدان متبقيان", few: "{n} مقاعد متبقية", many: "{n} مقعدًا متبقيًا", other: "{n} مقعد متبقٍ" },
+    startups: { zero: "لا شركات", one: "شركة واحدة", two: "شركتان", few: "{n} شركات", many: "{n} شركة", other: "{n} شركة" },
+    opportunities: { zero: "لا فرص", one: "فرصة واحدة", two: "فرصتان", few: "{n} فرص", many: "{n} فرصة", other: "{n} فرصة" },
+    deals: { zero: "لا شركات تبحث عن تمويل", one: "شركة واحدة تبحث عن تمويل", two: "شركتان تبحثان عن تمويل", few: "{n} شركات تبحث عن تمويل", many: "{n} شركة تبحث عن تمويل", other: "{n} شركة تبحث عن تمويل" },
+    people: { zero: "لا أحد", one: "شخص واحد", two: "شخصان", few: "{n} أشخاص", many: "{n} شخصًا", other: "{n} شخص" },
+  },
+};
+
+const STATUS_LABELS: Record<Locale, Record<string, string>> = {
+  en: {
+    pending: "Pending", accepted: "Accepted", declined: "Declined", approved: "Approved", rejected: "Rejected",
+    published: "Published", draft: "Draft", archived: "Archived", raising: "Fundraising", open: "Open", closed: "Closed",
+    scheduled: "Scheduled", completed: "Completed", cancelled: "Cancelled", applied: "Applied", reviewed: "Reviewed",
+    shortlisted: "Shortlisted", verified: "Verified", new: "New", in_review: "In review", introduced: "Introduced",
+    proposed: "Proposed", sent: "Sent", failed: "Failed", queued: "Queued", logged: "Logged", vetted: "Vetted",
+  },
+  ar: {
+    pending: "قيد المراجعة", accepted: "مقبول", declined: "مرفوض", approved: "معتمد", rejected: "مرفوض",
+    published: "منشور", draft: "مسودة", archived: "مؤرشف", raising: "تبحث عن تمويل", open: "مفتوح", closed: "مغلق",
+    scheduled: "مجدول", completed: "مكتمل", cancelled: "ملغى", applied: "تم التقديم", reviewed: "تمت المراجعة",
+    shortlisted: "في القائمة المختصرة", verified: "موثّق", new: "جديد", in_review: "قيد المراجعة", introduced: "تم التعارف",
+    proposed: "مقترح", sent: "مُرسل", failed: "فشل", queued: "في الانتظار", logged: "مسجّل", vetted: "معتمد",
+  },
+};
+
+/** A stored status key in the reader's language (falls back to the key itself). */
+export function statusLabel(status: string | null | undefined, lang: Locale) {
+  return status ? (STATUS_LABELS[lang][status] ?? status) : "";
+}
+
+/** "Seed · $250,000" — a fundraising round in one line, in the reader's language. */
+export function raiseLine(
+  s: { raise_round?: string | null; raise_amount_usd?: number | null; raise_instrument?: string | null },
+  lang: Locale,
+  rounds: Record<string, { en: string; ar: string }>,
+  instruments?: Record<string, { en: string; ar: string }>,
+) {
+  const parts: string[] = [];
+  if (s.raise_round && rounds[s.raise_round]) parts.push(rounds[s.raise_round][lang]);
+  if (instruments && s.raise_instrument && instruments[s.raise_instrument]) parts.push(instruments[s.raise_instrument][lang]);
+  if (s.raise_amount_usd) parts.push(new Intl.NumberFormat(lang === "ar" ? "ar-IQ" : "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(s.raise_amount_usd));
+  return parts.join(" · ");
 }

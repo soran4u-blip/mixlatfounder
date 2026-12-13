@@ -1,10 +1,14 @@
 import { notFound } from "next/navigation";
 import { Download } from "lucide-react";
 import { db } from "@/lib/db";
-import { formatDate, formatNumber, getDictionary, isLocale, pick } from "@/lib/i18n";
+import { formatDate, formatNumber, getDictionary, isLocale, pick, statusLabel } from "@/lib/i18n";
 import { hasRole, requireRole } from "@/lib/auth";
-import { checkInAction, sendRemindersAction } from "@/lib/actions";
-import { first } from "@/lib/form-messages";
+import { cancelEventAction, checkInAction, sendRemindersAction, updateEventAction } from "@/lib/actions";
+import { CITIES, EVENT_FORMATS, EVENT_TYPES } from "@/lib/taxonomy";
+import { Field, Select, TextArea } from "@/components/form-bits";
+import type { EventRow } from "@/lib/data";
+import { hoursUntil, MANUAL_REMINDER_HOURS } from "@/lib/reminders";
+import { first, formMessage } from "@/lib/form-messages";
 import { Notice } from "@/components/ui";
 import { QrScanner } from "@/components/qr-scanner";
 
@@ -14,8 +18,7 @@ export default async function AdminEventDetail({ params, searchParams }: PagePro
   const { lang, id } = await params;
   if (!isLocale(lang)) notFound();
   const me = await requireRole(lang, "admin", "organizer");
-  const ev = db().prepare("SELECT * FROM events WHERE id = ?").get(Number(id)) as
-    | { id: number; title_en: string; title_ar: string | null; starts_at: string; capacity: number; organizer_id: number | null } | undefined;
+  const ev = db().prepare("SELECT * FROM events WHERE id = ?").get(Number(id)) as (Omit<EventRow, "registered"> & { review_note: string | null }) | undefined;
   // Organisers only see attendees of their own events.
   if (!ev || (!hasRole(me, "admin") && ev.organizer_id !== me.id)) notFound();
   const sp = await searchParams;
@@ -25,6 +28,10 @@ export default async function AdminEventDetail({ params, searchParams }: PagePro
     .all(ev.id) as Reg[];
   const checked = regs.filter((r) => r.checked_in_at).length;
   const result = first(sp.checkin);
+  const tooEarly = hoursUntil(ev.starts_at) > MANUAL_REMINDER_HOURS;
+  const regId = Number(first(sp.reg) ?? 0);
+  const who = regId ? regs.find((r) => r.id === regId) : undefined;
+  const error = formMessage(first(sp.error), lang);
   const pendingReminders = (db().prepare("SELECT COUNT(*) AS n FROM event_registrations WHERE event_id = ? AND remind = 1 AND reminded_at IS NULL").get(ev.id) as { n: number }).n;
 
   return (
@@ -38,6 +45,10 @@ export default async function AdminEventDetail({ params, searchParams }: PagePro
         </div>
         <a href={`/api/v1/admin/events/${ev.id}/attendees.csv`} className="btn-ghost"><Download className="size-4" aria-hidden /> CSV</a>
       </div>
+
+      {ev.status === "cancelled" && <Notice kind="warning">{statusLabel("cancelled", lang)}{ev.review_note ? ` — ${ev.review_note}` : ""}</Notice>}
+      {first(sp.cancelled) && <Notice kind="success">{t.eventEdit.cancelledDone} {formatNumber(Number(first(sp.cancelled)), lang)}</Notice>}
+      {first(sp.edited) && <Notice kind="success">{first(sp.edited) === "notified" ? t.eventEdit.savedNotified : t.account.saved}</Notice>}
 
       <form action={checkInAction} className="card grid gap-sm sm:grid-cols-[1fr_auto] sm:items-end">
         <div className="sm:col-span-2"><QrScanner labels={t.scan} /></div>
@@ -54,14 +65,38 @@ export default async function AdminEventDetail({ params, searchParams }: PagePro
         <input type="hidden" name="event_id" value={ev.id} />
         <div className="flex-1">
           <p className="font-headline text-label-lg">{t.mail.remindersNote} {formatNumber(pendingReminders, lang)}</p>
-          <p className="text-label-md text-on-surface-subtle">{t.mail.remindersAuto}</p>
+          <p className="text-label-md text-on-surface-subtle">{tooEarly ? formMessage("remind_early", lang) : t.mail.remindersAuto}</p>
         </div>
-        <button className="btn-ghost" disabled={pendingReminders === 0}>{t.mail.remindersBtn}</button>
+        <button className="btn-ghost" disabled={pendingReminders === 0 || tooEarly}>{t.mail.remindersBtn}</button>
       </form>
       {first(sp.reminded) && <Notice kind="success">{t.mail.reminded} {formatNumber(Number(first(sp.reminded)), lang)}</Notice>}
-      {result === "ok" && <Notice kind="success">{t.admin.checkinOk}</Notice>}
-      {result === "dup" && <Notice kind="warning">{t.admin.checkinDup}</Notice>}
+      {error && <Notice kind="error">{error}</Notice>}
+      {result === "ok" && <Notice kind="success">{t.admin.checkinOk}{who && <> — <strong>{who.name}</strong></>}</Notice>}
+      {result === "dup" && <Notice kind="warning">{t.admin.checkinDup}{who && <> — <strong>{who.name}</strong></>}</Notice>}
       {result === "missing" && <Notice kind="error">{t.admin.checkinMissing}</Notice>}
+
+      {ev.status !== "cancelled" && (
+        <details id="edit" className="card scroll-mt-24" open={!!error && !result}>
+          <summary className="cursor-pointer font-headline text-title-md">{t.eventEdit.edit}</summary>
+          <form action={updateEventAction} className="mt-base grid gap-base sm:grid-cols-2">
+            <input type="hidden" name="lang" value={lang} />
+            <input type="hidden" name="event_id" value={ev.id} />
+            <Field label={t.opportunities.titleEn} name="title_en" defaultValue={ev.title_en} required dir="ltr" />
+            <Field label={t.opportunities.titleAr} name="title_ar" defaultValue={ev.title_ar} dir="rtl" />
+            <TextArea label={`${t.events.summary} (EN)`} name="summary_en" defaultValue={ev.summary_en} required dir="ltr" rows={3} />
+            <TextArea label={`${t.events.summary} (AR)`} name="summary_ar" defaultValue={ev.summary_ar ?? ""} dir="rtl" rows={3} />
+            <Select label={t.events.type} name="type" defaultValue={ev.type} options={EVENT_TYPES} lang={lang} required />
+            <Select label={t.events.format} name="format" defaultValue={ev.format} options={EVENT_FORMATS} lang={lang} required />
+            <Select label={t.common.city} name="city" defaultValue={ev.city} options={CITIES} lang={lang} required />
+            <Field label={t.events.venue} name="venue" defaultValue={ev.venue} required />
+            <Field label={t.admin.startsAt} name="starts_at" defaultValue={ev.starts_at.slice(0, 16)} type="datetime-local" required />
+            <Field label={t.admin.endsAt} name="ends_at" defaultValue={ev.ends_at.slice(0, 16)} type="datetime-local" required />
+            <Field label={t.events.capacity} name="capacity" type="number" required defaultValue={ev.capacity} />
+            <p className="self-end text-label-md text-on-surface-subtle">{t.eventEdit.notifyNote}</p>
+            <div className="sm:col-span-2"><button className="btn-primary">{t.common.save}</button></div>
+          </form>
+        </details>
+      )}
 
       <div className="card overflow-x-auto p-0">
         <table className="w-full text-body-md">
@@ -88,6 +123,22 @@ export default async function AdminEventDetail({ params, searchParams }: PagePro
           </tbody>
         </table>
       </div>
+      {ev.status !== "cancelled" && (
+        <section id="cancel" className="card scroll-mt-24 border-error/40">
+          <h2 className="font-headline text-title-md text-error">{t.eventEdit.cancel}</h2>
+          <p className="mt-xs text-body-md text-on-surface-muted">{t.eventEdit.cancelNote}</p>
+          <form action={cancelEventAction} className="mt-base flex flex-col gap-sm">
+            <input type="hidden" name="lang" value={lang} />
+            <input type="hidden" name="event_id" value={ev.id} />
+            <label htmlFor="cancel-note" className="label">{t.eventEdit.cancelMessage}</label>
+            <textarea id="cancel-note" name="note" rows={2} maxLength={500} className="field" />
+            <label className="flex items-center gap-sm text-body-md">
+              <input type="checkbox" name="confirm" className="size-5 accent-error" required /> {t.eventEdit.confirm}
+            </label>
+            <button className="btn self-start border border-error text-error">{t.eventEdit.cancel}</button>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

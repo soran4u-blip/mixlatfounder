@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { localNext } from "@/lib/text";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -40,7 +41,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
         {error && <div className="mt-base"><Notice kind="error">{error}</Notice></div>}
         <form key={draft?.token} action={loginAction} className="mt-lg flex flex-col gap-base">
           <input type="hidden" name="lang" value={lang} />
-          <input type="hidden" name="next" value={next.startsWith(`/${lang}/`) ? next : ""} />
+          <input type="hidden" name="next" value={localNext(next, lang)} />
           <Field label={t.common.email} name="email" defaultValue={d.email} type="email" required autoComplete="email" dir="ltr" />
           <Field label={t.common.password} name="password" defaultValue={d.password} type="password" required autoComplete="current-password" dir="ltr" />
           <Link href={`/${lang}/forgot-password`} className="-mt-sm self-end text-label-lg text-on-surface-muted underline">{t.security.forgot}</Link>

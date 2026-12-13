@@ -9,17 +9,17 @@ import {
   audit, createSession, currentSessionHash, destroySession, getCurrentUser, hashSecret, hasRole, newLinkSecret, requireRole, requireUser,
 } from "./auth";
 import { hashPassword, verifyPassword } from "./password";
-import { formatDate, isLocale, type Locale } from "./i18n";
-import { canViewDeck, getStartupById, notifyUser } from "./data";
+import { formatDate, isLocale, statusLabel, type Locale } from "./i18n";
+import { canManageStartup, canViewDeck, getStartupById, notifyUser, startupManagerIds } from "./data";
 import { saveDraft } from "./drafts";
 import { sendMail, templates } from "./mail";
-import { sendEventReminders } from "./reminders";
+import { baghdadNow, hoursUntil, MANUAL_REMINDER_HOURS, sendEventReminders } from "./reminders";
 import { deleteFile } from "./uploads";
 import { EDITABLE_PAGES } from "./legal-docs";
 import { READINESS_ITEM_IDS } from "./programs";
 import {
   BUSINESS_MODELS, CITIES, CONTACT_TOPICS, EVENT_FORMATS, EVENT_TYPES, INQUIRY_KINDS, OPPORTUNITY_CATEGORIES, ROLES, SECTORS,
-  SELF_SERVICE_ROLES, STAGES, TEAM_SIZES, PARTNER_KINDS, INVESTOR_KINDS, MENTOR_EXPERTISE, COHORT_APP_STATUSES } from "./taxonomy";
+  SELF_SERVICE_ROLES, STAGES, RAISE_ROUNDS, RAISE_INSTRUMENTS, TEAM_SIZES, PARTNER_KINDS, INVESTOR_KINDS, MENTOR_EXPERTISE, COHORT_APP_STATUSES } from "./taxonomy";
 
 // ---------- helpers ----------
 
@@ -114,8 +114,20 @@ async function guarded(form: FormData, path: string, fn: () => Promise<void> | v
 
 const ticketCode = () => randomBytes(6).toString("hex").toUpperCase();
 
+const AR_LATIN: Record<string, string> = {
+  ا: "a", أ: "a", إ: "i", آ: "a", ء: "", ؤ: "u", ئ: "i", ب: "b", ت: "t", ث: "th", ج: "j", ح: "h", خ: "kh", د: "d", ذ: "dh",
+  ر: "r", ز: "z", س: "s", ش: "sh", ص: "s", ض: "d", ط: "t", ظ: "z", ع: "a", غ: "gh", ف: "f", ق: "q", ك: "k", ل: "l", م: "m",
+  ن: "n", ه: "h", ة: "a", و: "w", ي: "y", ى: "a", پ: "p", چ: "ch", ڤ: "v", گ: "g", ک: "k", ی: "y", ڕ: "r", ڵ: "l", ۆ: "o", ێ: "e",
+};
+
+/** A readable web address from a name. Arabic/Kurdish letters are spelled out in Latin letters, so Arabic-only names work too. */
+function latinSlug(name: string, fallback: string) {
+  const latin = [...name].map((c) => AR_LATIN[c] ?? c).join("");
+  return latin.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40) || fallback;
+}
+
 function slugify(name: string) {
-  const base = name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40) || "startup";
+  const base = latinSlug(name, "startup");
   let slug = base;
   let i = 2;
   while (db().prepare("SELECT 1 FROM startups WHERE slug = ?").get(slug)) slug = `${base}-${i++}`;
@@ -208,7 +220,7 @@ export async function updateProfileAction(form: FormData) {
   const path = `/${lang}/account`;
   await guarded(form, path, () => {
     db()
-      .prepare("UPDATE users SET name = ?, headline = ?, bio = ?, phone = ?, city = ?, visibility = ? WHERE id = ?")
+      .prepare("UPDATE users SET name = ?, headline = ?, bio = ?, phone = ?, city = ?, visibility = ?, skills = ?, cv_url = ?, open_to_work = ? WHERE id = ?")
       .run(
         str(form, "name", 120),
         str(form, "headline", 160, false) || null,
@@ -216,6 +228,10 @@ export async function updateProfileAction(form: FormData) {
         str(form, "phone", 40, false) || null,
         oneOf(form, "city", CITIES, "") || null,
         oneOf(form, "visibility", { public: 1, members: 1, private: 1 }),
+        // Comma-separated, tidied: "React,  sales ,," -> "React, sales" (at most 12).
+        str(form, "skills", 300, false).split(/[,،]/).map((x) => x.trim()).filter(Boolean).slice(0, 12).join(", ") || null,
+        safeUrl(str(form, "cv_url", 300, false)) || null,
+        form.get("open_to_work") === "on" ? 1 : 0,
         user.id,
       );
   });
@@ -269,8 +285,7 @@ export async function saveStartupAction(form: FormData) {
   let savedId = id;
   await guarded(form, path, () => {
     if (id) {
-      const s = getStartupById(id);
-      if (!s || (s.owner_id !== user.id && !hasRole(user, "admin"))) throw new FormError("forbidden");
+      if (!canManageStartup(user, getStartupById(id))) throw new FormError("forbidden");
     }
     const values = {
       name_en: str(form, "name_en", 80),
@@ -289,6 +304,14 @@ export async function saveStartupAction(form: FormData) {
       registration_no: str(form, "registration_no", 60, false) || null,
       affiliation: str(form, "affiliation", 160, false) || null,
       fundraising_status: form.get("fundraising") === "on" ? "raising" : null,
+      // Round details are kept only while the startup says it is fundraising.
+      raise_round: form.get("fundraising") === "on" && String(form.get("raise_round") ?? "") ? oneOf(form, "raise_round", RAISE_ROUNDS) : null,
+      raise_amount_usd: form.get("fundraising") === "on" ? Math.max(0, Math.min(1_000_000_000, Math.round(Number(form.get("raise_amount_usd")) || 0))) || null : null,
+      raise_use: form.get("fundraising") === "on" ? str(form, "raise_use", 300, false) || null : null,
+      raise_instrument: form.get("fundraising") === "on" && String(form.get("raise_instrument") ?? "") ? oneOf(form, "raise_instrument", RAISE_INSTRUMENTS) : null,
+      raise_valuation_usd: form.get("fundraising") === "on" ? Math.max(0, Math.min(100_000_000_000, Math.round(Number(form.get("raise_valuation_usd")) || 0))) || null : null,
+      raise_traction: form.get("fundraising") === "on" ? str(form, "raise_traction", 300, false) || null : null,
+      raise_close: form.get("fundraising") === "on" && /^\d{4}-\d{2}-\d{2}$/.test(String(form.get("raise_close") ?? "")) ? String(form.get("raise_close")) : null,
     };
     const wantsVerification = form.get("request_verification") === "on";
     if (id) {
@@ -296,6 +319,7 @@ export async function saveStartupAction(form: FormData) {
         .prepare(
           `UPDATE startups SET name_en=?, name_ar=?, tagline_en=?, tagline_ar=?, about_en=?, about_ar=?, sector=?, city=?,
            stage=?, team_size=?, business_model=?, website=?, founded_year=?, registration_no=?, affiliation=?, fundraising_status=?,
+           raise_round=?, raise_amount_usd=?, raise_use=?, raise_instrument=?, raise_valuation_usd=?, raise_traction=?, raise_close=?,
            verification = CASE WHEN ? AND verification IN ('self_reported','rejected') THEN 'pending' ELSE verification END
            WHERE id = ?`,
         )
@@ -307,8 +331,9 @@ export async function saveStartupAction(form: FormData) {
           .prepare(
             `INSERT INTO startups (slug, name_en, name_ar, tagline_en, tagline_ar, about_en, about_ar, sector, city, stage,
              team_size, business_model, website, founded_year, registration_no, affiliation, fundraising_status,
+             raise_round, raise_amount_usd, raise_use, raise_instrument, raise_valuation_usd, raise_traction, raise_close,
              verification, owner_id, created_at, brand_color)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .run(
             slugify(values.name_en), ...Object.values(values),
@@ -334,6 +359,9 @@ export async function requestIntroAction(form: FormData) {
   const s = getStartupById(startupId);
   if (!s) redirect(`/${lang}/startups`);
   const path = `/${lang}/startups/${s.slug}`;
+  // Nobody needs an introduction to their own team.
+  const onTeam = s.owner_id === user.id || !!db().prepare("SELECT 1 FROM startup_members WHERE startup_id = ? AND user_id = ?").get(startupId, user.id);
+  if (onTeam) back(path, { error: "own_startup" });
   await guarded(form, path, async () => {
     requireVerifiedEmail(user);
     await rateLimit("intro", 10, 24 * 3600_000);
@@ -345,18 +373,14 @@ export async function requestIntroAction(form: FormData) {
       db().prepare("INSERT INTO intro_requests (requester_id, startup_id, message, created_at) VALUES (?, ?, ?, ?)")
         .run(user.id, startupId, message, nowIso());
       audit(user.id, "intro.request", "startup", startupId);
-      const owner = s.owner_id ? userContact(s.owner_id) : undefined;
-      if (owner && s.owner_id) {
-        await sendMail(owner.email, templates.introNew(owner.lang, { startup: s.name_en, requester: user.name }), "intro_new");
-        notifyUser(s.owner_id, {
-          kind: "intro",
-          titleEn: `New intro request for ${s.name_en}`,
-          titleAr: `طلب تعارف جديد لـ ${s.name_en}`,
-          bodyEn: `${user.name} asked to connect.`,
-          bodyAr: `طلب ${user.name} التعارف معك.`,
-          href: `/${owner.lang}/account#intro-inbox`,
-        });
-      }
+      await tellStartupTeam(startupId, (l) => templates.introNew(l, { startup: s.name_en, requester: user.name }), "intro_new", (l) => ({
+        kind: "intro",
+        titleEn: `New intro request for ${s.name_en}`,
+        titleAr: `طلب تعارف جديد لـ ${s.name_en}`,
+        bodyEn: `${user.name} asked to connect.`,
+        bodyAr: `طلب ${user.name} التعارف معك.`,
+        href: `/${l}/account#intro-inbox`,
+      }));
     }
   });
   back(`${path}#request-intro`, { intro: "sent" });
@@ -369,9 +393,9 @@ export async function decideIntroAction(form: FormData) {
   const id = Number(form.get("id"));
   const decision = form.get("decision") === "accept" ? "accepted" : "declined";
   const row = db()
-    .prepare("SELECT i.id, i.requester_id, s.owner_id, s.name_en FROM intro_requests i JOIN startups s ON s.id = i.startup_id WHERE i.id = ?")
-    .get(id) as { id: number; requester_id: number; owner_id: number; name_en: string } | undefined;
-  if (row && row.owner_id === user.id) {
+    .prepare("SELECT i.id, i.requester_id, s.id AS startup_id, s.owner_id, s.name_en FROM intro_requests i JOIN startups s ON s.id = i.startup_id WHERE i.id = ?")
+    .get(id) as { id: number; requester_id: number; startup_id: number; owner_id: number | null; name_en: string } | undefined;
+  if (row && canManageStartup(user, { id: row.startup_id, owner_id: row.owner_id })) {
     const changed = db().prepare("UPDATE intro_requests SET status = ?, decided_at = ? WHERE id = ? AND status = 'pending'").run(decision, nowIso(), id).changes;
     audit(user.id, `intro.${decision}`, "intro_request", id);
     const requester = userContact(row.requester_id);
@@ -453,17 +477,24 @@ export async function submitOpportunityAction(form: FormData) {
     const deadline = str(form, "deadline", 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline) || deadline < new Date().toISOString().slice(0, 10)) throw new FormError("deadline");
     const mode = oneOf(form, "apply_mode", { external: 1, native: 1 }, "external");
+    // Optionally posted for a startup the person runs: it then shows on that startup's profile.
+    const startupId = Number(form.get("startup_id") ?? 0);
+    const startup = startupId > 0 ? getStartupById(startupId) : undefined;
+    if (startupId > 0 && !canManageStartup(user, startup)) throw new FormError("forbidden");
+    const org = str(form, "org_name", 120, false) || startup?.name_en || "";
+    if (!org) throw new FormError("missing");
     const r = db()
       .prepare(
         `INSERT INTO opportunities (title_en, title_ar, org_name, category, city, stage, deadline, apply_url,
-         description_en, description_ar, status, submitted_by, submitter_email, created_at, apply_mode)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)`,
+         description_en, description_ar, status, submitted_by, submitter_email, created_at, apply_mode, startup_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?)`,
       )
       .run(
-        str(form, "title_en", 140), str(form, "title_ar", 140, false) || null, str(form, "org_name", 120),
+        str(form, "title_en", 140), str(form, "title_ar", 140, false) || null, org,
         oneOf(form, "category", OPPORTUNITY_CATEGORIES), oneOf(form, "city", CITIES), oneOf(form, "stage", { ...STAGES, any: 1 }, "any"),
         deadline, mode === "native" ? "" : safeUrl(str(form, "apply_url", 300)), str(form, "description_en", 2000),
         str(form, "description_ar", 2000, false) || null, user?.id ?? null, user ? user.email : emailOf(form, "contact_email"), nowIso(), mode,
+        startup?.id ?? null,
       );
     audit(user?.id ?? null, "opportunity.submit", "opportunity", Number(r.lastInsertRowid));
   });
@@ -484,22 +515,45 @@ export async function submitPartnerOpportunityAction(form: FormData) {
     if (!partner || !user.roles.includes("partner")) throw new FormError("missing");
     const deadline = str(form, "deadline", 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline) || deadline < new Date().toISOString().slice(0, 10)) throw new FormError("deadline");
+    // "native": people apply on Mixlat and the partner reviews them in this workspace; "external": a link to their own form.
+    const mode = oneOf(form, "apply_mode", { external: 1, native: 1 }, "external");
     const r = db().prepare(
       `INSERT INTO opportunities (title_en, title_ar, org_name, category, city, stage, deadline, apply_url,
        description_en, description_ar, status, submitted_by, submitter_email, created_at, apply_mode)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, 'external')`
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)`
     ).run(
       str(form, "title_en", 140), str(form, "title_ar", 140, false) || null, partner.name_en,
       oneOf(form, "category", OPPORTUNITY_CATEGORIES), oneOf(form, "city", CITIES),
       oneOf(form, "stage", { ...STAGES, any: 1 }, "any"), deadline,
-      safeUrl(str(form, "apply_url", 300)), str(form, "description_en", 2000),
-      str(form, "description_ar", 2000, false) || null, user.id, user.email, nowIso(),
+      mode === "native" ? "" : safeUrl(str(form, "apply_url", 300)), str(form, "description_en", 2000),
+      str(form, "description_ar", 2000, false) || null, user.id, user.email, nowIso(), mode,
     );
     const opportunityId = Number(r.lastInsertRowid);
     db().prepare("INSERT INTO partner_opportunities (partner_id, opportunity_id, created_at) VALUES (?, ?, ?)").run(partnerId, opportunityId, nowIso());
     audit(user.id, "partner.opportunity.submit", "opportunity", opportunityId, String(partnerId));
   });
   back(path, { sent: "1" });
+}
+
+/** Partner members keep their own public description and website current. Name, type, logo and consent stay with admins. */
+export async function updatePartnerProfileAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const path = `/${lang}/account/partner`;
+  const partnerId = Number(form.get("partner_id"));
+  const member = user.roles.includes("partner") &&
+    !!db().prepare("SELECT 1 FROM partner_members WHERE partner_id = ? AND user_id = ?").get(partnerId, user.id);
+  if (!member && !hasRole(user, "admin")) back(path, { error: "forbidden" });
+  await guarded(form, `${path}#profile-${partnerId}`, () => {
+    db().prepare("UPDATE partners SET description_en = ?, description_ar = ?, website = ? WHERE id = ?").run(
+      str(form, "description_en", 1500), str(form, "description_ar", 1500, false) || null,
+      safeUrl(str(form, "website", 300, false)) || null, partnerId,
+    );
+  });
+  audit(user.id, "partner.self_edit", "partner", partnerId);
+  const slug = (db().prepare("SELECT slug FROM partners WHERE id = ?").get(partnerId) as { slug: string } | undefined)?.slug;
+  if (slug) revalidatePath(`/${lang}/partners/${slug}`);
+  back(`${path}#profile-${partnerId}`, { profile: "1" });
 }
 
 export async function managePartnerMemberAction(form: FormData) {
@@ -557,6 +611,16 @@ export async function verifyStartupAction(form: FormData) {
   const st = getStartupById(id);
   const owner = st?.owner_id ? userContact(st.owner_id) : undefined;
   if (st && owner) await sendMail(owner.email, templates.verified(owner.lang, { startup: st.name_en, slug: st.slug, ok: decision === "verified", note }), "verification");
+  if (st) {
+    await tellStartupTeam(st.id, null, "verification", (l) => ({
+      kind: "verification",
+      titleEn: decision === "verified" ? `${st.name_en} is now Mixlat Verified` : `Verification result for ${st.name_en}`,
+      titleAr: decision === "verified" ? `تم توثيق ${st.name_ar ?? st.name_en}` : `نتيجة توثيق ${st.name_ar ?? st.name_en}`,
+      bodyEn: note ?? undefined,
+      bodyAr: note ?? undefined,
+      href: `/${l}/account/startups/${st.id}`,
+    }));
+  }
   revalidatePath(`/${lang}/admin`);
   back(`/${lang}/admin/verification`, { saved: "1" });
 }
@@ -575,12 +639,28 @@ export async function moderateOpportunityAction(form: FormData) {
   const admin = await requireRole(lang, "admin", "editor");
   const id = Number(form.get("id"));
   const status = oneOf(form, "status", { published: 1, rejected: 1, archived: 1 });
-  const before = db().prepare("SELECT status, title_en, submitter_email FROM opportunities WHERE id = ?").get(id) as
-    { status: string; title_en: string; submitter_email: string | null } | undefined;
-  db().prepare("UPDATE opportunities SET status = ? WHERE id = ?").run(status, id);
-  audit(admin.id, `opportunity.${status}`, "opportunity", id);
-  if (before?.status === "pending" && before.submitter_email && status !== "archived") {
-    await sendMail(before.submitter_email, templates.oppDecided(lang, { title: before.title_en, published: status === "published" }), "opportunity");
+  // A reason is kept with the item and shown to the submitter (required when rejecting, so they know what to fix).
+  const note = str(form, "note", 500, false) || null;
+  if (status === "rejected" && !note) back(`/${lang}/admin/opportunities#opp-${id}`, { error: "reason_required" });
+  const before = db().prepare("SELECT status, title_en, title_ar, submitted_by, submitter_email FROM opportunities WHERE id = ?").get(id) as
+    { status: string; title_en: string; title_ar: string | null; submitted_by: number | null; submitter_email: string | null } | undefined;
+  if (!before) back(`/${lang}/admin/opportunities`, {});
+  db().prepare("UPDATE opportunities SET status = ?, review_note = ? WHERE id = ?").run(status, status === "published" ? null : note, id);
+  audit(admin.id, `opportunity.${status}`, "opportunity", id, note ?? undefined);
+  if (before.status === "pending" && before.submitter_email && status !== "archived") {
+    const published = status === "published";
+    const l = before.submitted_by ? (userContact(before.submitted_by)?.lang ?? lang) : langForEmail(before.submitter_email, lang);
+    await sendMail(before.submitter_email, templates.oppDecided(l, { title: l === "ar" ? (before.title_ar ?? before.title_en) : before.title_en, published, note, id }), "opportunity");
+    if (before.submitted_by) {
+      notifyUser(before.submitted_by, {
+        kind: "opportunity",
+        titleEn: published ? `Published: ${before.title_en}` : `Not published: ${before.title_en}`,
+        titleAr: published ? `نُشرت: ${before.title_ar ?? before.title_en}` : `لم تُنشر: ${before.title_ar ?? before.title_en}`,
+        bodyEn: note ?? undefined,
+        bodyAr: note ?? undefined,
+        href: published ? `/${l}/opportunities/${id}` : `/${l}/account#submissions`,
+      });
+    }
   }
   back(`/${lang}/admin/opportunities`, { saved: "1" });
 }
@@ -599,15 +679,27 @@ export async function checkInAction(form: FormData) {
   const lang = langOf(form);
   const eventId = Number(form.get("event_id"));
   const staff = await requireEventStaff(lang, eventId);
-  const code = String(form.get("code") ?? "").trim().toUpperCase();
+  // A hardware QR scanner types the whole QR payload ("MIXLAT-TICKET:ABC123"); accept it as well as the bare code.
+  const code = String(form.get("code") ?? "").trim().toUpperCase().replace(/^MIXLAT-TICKET:/, "");
   const path = `/${lang}/admin/events/${eventId}`;
   const reg = db().prepare("SELECT id, checked_in_at FROM event_registrations WHERE event_id = ? AND ticket_code = ?").get(eventId, code) as
     | { id: number; checked_in_at: string | null } | undefined;
   if (!reg) back(path, { checkin: "missing" });
-  if (reg.checked_in_at) back(path, { checkin: "dup" });
+  // The registration id (not the name) goes in the address; the page shows the attendee's name to confirm identity.
+  if (reg.checked_in_at) back(path, { checkin: "dup", reg: String(reg.id) });
   db().prepare("UPDATE event_registrations SET checked_in_at = ? WHERE id = ?").run(nowIso(), reg.id);
   audit(staff.id, "event.check_in", "registration", reg.id);
-  back(path, { checkin: "ok" });
+  back(path, { checkin: "ok", reg: String(reg.id) });
+}
+
+/** Start and end from a datetime-local pair: well-formed, end after start, and (for new or moved events) not in the past. */
+function eventTimes(form: FormData, allowPastStart = false) {
+  const startsAt = str(form, "starts_at", 16);
+  const endsAt = str(form, "ends_at", 16);
+  const ok = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+  if (!ok.test(startsAt) || !ok.test(endsAt) || endsAt <= startsAt) throw new FormError("dates");
+  if (!allowPastStart && startsAt < baghdadNow()) throw new FormError("past_date");
+  return { startsAt, endsAt };
 }
 
 export async function createEventAction(form: FormData) {
@@ -615,11 +707,9 @@ export async function createEventAction(form: FormData) {
   const staff = await requireRole(lang, "admin", "organizer");
   const path = `/${lang}/admin/events`;
   await guarded(form, path, () => {
-    const startsAt = str(form, "starts_at", 16);
-    const endsAt = str(form, "ends_at", 16);
-    if (endsAt <= startsAt) throw new FormError("dates");
+    const { startsAt, endsAt } = eventTimes(form);
     const titleEn = str(form, "title_en", 140);
-    const base = titleEn.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40) || "event";
+    const base = latinSlug(titleEn, "event");
     let slug = base;
     let i = 2;
     while (db().prepare("SELECT 1 FROM events WHERE slug = ?").get(slug)) slug = `${base}-${i++}`;
@@ -638,6 +728,92 @@ export async function createEventAction(form: FormData) {
     audit(staff.id, "event.create", "event", Number(r.lastInsertRowid));
   });
   back(path, { saved: "1" });
+}
+
+/** Organiser or admin edits an event. Registered people are told when the time or place changes. */
+export async function updateEventAction(form: FormData) {
+  const lang = langOf(form);
+  const eventId = Number(form.get("event_id"));
+  const staff = await requireEventStaff(lang, eventId);
+  const path = `/${lang}/admin/events/${eventId}`;
+  const before = db().prepare("SELECT * FROM events WHERE id = ?").get(eventId) as
+    | { status: string; starts_at: string; ends_at: string; venue: string; city: string; format: string; title_en: string; title_ar: string | null } | undefined;
+  if (!before || before.status === "cancelled") back(path, { error: "event_state" });
+  let moved = false;
+  await guarded(form, `${path}#edit`, () => {
+    // An event already under way may keep its start; a new start must not be in the past.
+    const startUnchanged = String(form.get("starts_at") ?? "") === before.starts_at.slice(0, 16);
+    const { startsAt, endsAt } = eventTimes(form, startUnchanged);
+    const registered = (db().prepare("SELECT COUNT(*) AS n FROM event_registrations WHERE event_id = ?").get(eventId) as { n: number }).n;
+    const capacity = Math.max(1, Math.min(5000, Number(form.get("capacity")) || 50));
+    if (capacity < registered) throw new FormError("capacity_low");
+    const venue = str(form, "venue", 160);
+    const city = oneOf(form, "city", CITIES);
+    const format = oneOf(form, "format", EVENT_FORMATS);
+    db().prepare(
+      `UPDATE events SET title_en = ?, title_ar = ?, summary_en = ?, summary_ar = ?, type = ?, format = ?, city = ?, venue = ?,
+       starts_at = ?, ends_at = ?, capacity = ? WHERE id = ?`,
+    ).run(
+      str(form, "title_en", 140), str(form, "title_ar", 140, false) || null, str(form, "summary_en", 600),
+      str(form, "summary_ar", 600, false) || null, oneOf(form, "type", EVENT_TYPES), format, city, venue,
+      `${startsAt}:00`, `${endsAt}:00`, capacity, eventId,
+    );
+    moved = before.starts_at.slice(0, 16) !== startsAt || before.ends_at.slice(0, 16) !== endsAt || before.venue !== venue || before.city !== city || before.format !== format;
+  });
+  audit(staff.id, "event.edit", "event", eventId, moved ? "moved" : undefined);
+  if (moved && before.status === "published") {
+    const ev = db().prepare("SELECT title_en, title_ar, venue, starts_at FROM events WHERE id = ?").get(eventId) as { title_en: string; title_ar: string | null; venue: string; starts_at: string };
+    const regs = db().prepare("SELECT email, ticket_code, lang, user_id FROM event_registrations WHERE event_id = ?").all(eventId) as
+      { email: string; ticket_code: string; lang: string | null; user_id: number | null }[];
+    for (const r of regs) {
+      const l: Locale = r.lang && isLocale(r.lang) ? r.lang : "en";
+      const title = (l === "ar" ? ev.title_ar : null) ?? ev.title_en;
+      await sendMail(r.email, templates.eventChanged(l, { title, venue: ev.venue, code: r.ticket_code, when: formatDate(ev.starts_at, l, { dateStyle: "full", timeStyle: "short" }) }), "event_changed");
+      if (r.user_id) notifyUser(r.user_id, { kind: "event", titleEn: `Event details changed: ${ev.title_en}`, titleAr: `تغيّرت تفاصيل الفعالية: ${ev.title_ar ?? ev.title_en}`, href: `/${l}/tickets/${r.ticket_code}` });
+    }
+  }
+  revalidatePath(`/${lang}/events`);
+  back(path, { edited: moved ? "notified" : "1" });
+}
+
+/** Cancels an event: it leaves the listings, tickets stop working, and everyone registered is told. */
+export async function cancelEventAction(form: FormData) {
+  const lang = langOf(form);
+  const eventId = Number(form.get("event_id"));
+  const staff = await requireEventStaff(lang, eventId);
+  const path = `/${lang}/admin/events/${eventId}`;
+  if (form.get("confirm") !== "on") back(`${path}#cancel`, { error: "confirm_cancel" });
+  const note = str(form, "note", 500, false) || null;
+  const changed = db().prepare("UPDATE events SET status = 'cancelled', review_note = COALESCE(?, review_note) WHERE id = ? AND status IN ('published', 'pending')").run(note, eventId).changes;
+  if (!changed) back(path, { error: "event_state" });
+  audit(staff.id, "event.cancel", "event", eventId, note ?? undefined);
+  const ev = db().prepare("SELECT title_en, title_ar, starts_at FROM events WHERE id = ?").get(eventId) as { title_en: string; title_ar: string | null; starts_at: string };
+  const regs = db().prepare("SELECT email, lang, user_id FROM event_registrations WHERE event_id = ?").all(eventId) as { email: string; lang: string | null; user_id: number | null }[];
+  for (const r of regs) {
+    const l: Locale = r.lang && isLocale(r.lang) ? r.lang : "en";
+    await sendMail(r.email, templates.eventCancelled(l, { title: (l === "ar" ? ev.title_ar : null) ?? ev.title_en, when: formatDate(ev.starts_at, l, { dateStyle: "full", timeStyle: "short" }), note }), "event_cancelled");
+    if (r.user_id) notifyUser(r.user_id, { kind: "event", titleEn: `Cancelled: ${ev.title_en}`, titleAr: `أُلغيت: ${ev.title_ar ?? ev.title_en}`, bodyEn: note ?? undefined, bodyAr: note ?? undefined, href: `/${l}/events` });
+  }
+  revalidatePath(`/${lang}/events`);
+  back(path, { cancelled: String(regs.length) });
+}
+
+/** A signed-in attendee gives up their seat before the event starts. */
+export async function cancelRegistrationAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const code = String(form.get("code") ?? "");
+  const backTo = String(form.get("back") ?? `/${lang}/account`);
+  const path = backTo.startsWith(`/${lang}/`) ? backTo : `/${lang}/account`;
+  const reg = db()
+    .prepare("SELECT r.id, r.event_id, r.checked_in_at, e.starts_at FROM event_registrations r JOIN events e ON e.id = r.event_id WHERE r.ticket_code = ? AND r.user_id = ?")
+    .get(code, user.id) as { id: number; event_id: number; checked_in_at: string | null; starts_at: string } | undefined;
+  if (!reg) back(path, {});
+  if (reg.checked_in_at || reg.starts_at.slice(0, 16) <= baghdadNow()) back(path, { error: "event_started" });
+  db().prepare("DELETE FROM event_registrations WHERE id = ?").run(reg.id);
+  audit(user.id, "event.unregister", "event", reg.event_id);
+  revalidatePath(`/${lang}/events`);
+  back(path, { unregistered: "1" });
 }
 
 export async function updateInquiryAction(form: FormData) {
@@ -755,13 +931,14 @@ export async function requestMentorshipAction(form: FormData) {
       .run(user.id, mentorId, startupName, topic, nowIso());
     audit(user.id, "mentorship.request", "mentorship_request", Number(lastInsertRowid), mentorId);
     if (mentor.user_id) {
+      const ml = userContact(mentor.user_id)?.lang ?? lang;
       notifyUser(mentor.user_id, {
         kind: "mentorship",
         titleEn: `New mentorship request from ${user.name}`,
         titleAr: `طلب إرشاد جديد من ${user.name}`,
         bodyEn: topic.slice(0, 140),
         bodyAr: topic.slice(0, 140),
-        href: `/${lang}/account/mentor`,
+        href: `/${ml}/account/mentor`,
       });
     }
   });
@@ -776,7 +953,25 @@ export async function cancelMentorshipAction(form: FormData) {
   const changed = db()
     .prepare("UPDATE mentorship_requests SET status = 'cancelled', updated_at = ? WHERE id = ? AND user_id = ? AND status IN ('open', 'scheduled')")
     .run(nowIso(), id, user.id).changes;
-  if (changed) audit(user.id, "mentorship.cancel", "mentorship_request", id);
+  if (changed) {
+    audit(user.id, "mentorship.cancel", "mentorship_request", id);
+    // The mentor may have set time aside: tell them the request is off.
+    const row = db()
+      .prepare("SELECT r.topic, m.user_id AS mentor_user_id FROM mentorship_requests r JOIN mentors m ON m.id = r.mentor_id WHERE r.id = ?")
+      .get(id) as { topic: string; mentor_user_id: number | null } | undefined;
+    const mentor = row?.mentor_user_id ? userContact(row.mentor_user_id) : undefined;
+    if (row && mentor && row.mentor_user_id) {
+      await sendMail(mentor.email, templates.mentorshipWithdrawn(mentor.lang, { requester: user.name, topic: row.topic.slice(0, 120) }), "mentorship_withdrawn");
+      notifyUser(row.mentor_user_id, {
+        kind: "mentorship",
+        titleEn: `${user.name} withdrew a mentorship request`,
+        titleAr: `سحب ${user.name} طلب إرشاد`,
+        bodyEn: row.topic.slice(0, 140),
+        bodyAr: row.topic.slice(0, 140),
+        href: `/${mentor.lang}/account/mentor`,
+      });
+    }
+  }
   back(`/${lang}/programs`, { saved: "1" });
 }
 
@@ -790,7 +985,7 @@ export async function mentorRespondAction(form: FormData) {
     `SELECT mr.id, mr.user_id AS founder_id, mr.mentor_id, m.user_id AS mentor_user_id, m.name_en, m.name_ar
      FROM mentorship_requests mr JOIN mentors m ON m.id = mr.mentor_id WHERE mr.id = ?`
   ).get(id) as { id: number; founder_id: number; mentor_id: string; mentor_user_id: number | null; name_en: string; name_ar: string | null } | undefined;
-  if (!row || (row.mentor_user_id !== user.id && !hasRole(user, "admin"))) back(path, { error: "forbidden" });
+  if (!row || (row.mentor_user_id !== user.id && !hasRole(user, "admin"))) back(path, { error: "mentor_forbidden" });
   const decision = oneOf(form, "decision", { scheduled: 1, completed: 1, declined: 1 });
   let scheduledAt: string | null = null;
   let meetingUrl: string | null = null;
@@ -839,6 +1034,16 @@ export async function mentorshipStatusAction(form: FormData) {
   const changed = db().prepare(`UPDATE mentorship_requests SET status = ?, updated_at = ? WHERE id = ? AND ${from}`).run(status, nowIso(), id).changes;
   if (!changed) back(`/${lang}/admin/inquiries`, { error: "mentor_state" });
   audit(admin.id, `mentorship.${status}`, "mentorship_request", id);
+  const req = db().prepare("SELECT user_id FROM mentorship_requests WHERE id = ?").get(id) as { user_id: number } | undefined;
+  const who = req ? userContact(req.user_id) : undefined;
+  if (req && who) {
+    notifyUser(req.user_id, {
+      kind: "mentorship",
+      titleEn: status === "closed" ? "The Mixlat team closed your mentorship request" : "Your mentorship request was reopened",
+      titleAr: status === "closed" ? "أغلق فريق ميكسلات طلب الإرشاد الخاص بك" : "أُعيد فتح طلب الإرشاد الخاص بك",
+      href: `/${who.lang}/programs`,
+    });
+  }
   back(`/${lang}/admin/inquiries`, { saved: "1" });
 }
 
@@ -902,11 +1107,37 @@ export async function resetPasswordAction(form: FormData) {
 
 // ---------- startup team ----------
 
+/** Owner, team manager or admin. */
 async function requireStartupOwner(lang: Locale, startupId: number) {
   const user = await requireUser(lang);
   const s = getStartupById(startupId);
-  if (!s || (s.owner_id !== user.id && !hasRole(user, "admin"))) back(`/${lang}/account`, { error: "forbidden" });
+  if (!s || !canManageStartup(user, s)) back(`/${lang}/account`, { error: "forbidden" });
   return { user, s };
+}
+
+/** Only the owner (or an admin): for removing people and changing who may edit. */
+async function requireStartupOwnerOnly(lang: Locale, startupId: number) {
+  const user = await requireUser(lang);
+  const s = getStartupById(startupId);
+  if (!s || (s.owner_id !== user.id && !hasRole(user, "admin"))) back(`/${lang}/account/startups/${startupId}`, { error: "owner_only" });
+  return { user, s };
+}
+
+/** Emails and notifies the owner and every team manager, each in their own language. */
+async function tellStartupTeam(
+  startupId: number,
+  mail: ((l: Locale) => { subject: string; body: string }) | null,
+  mailKind: string,
+  note: (l: Locale) => Parameters<typeof notifyUser>[1],
+  exceptUserId?: number,
+) {
+  for (const id of startupManagerIds(startupId)) {
+    if (id === exceptUserId) continue;
+    const who = userContact(id);
+    if (!who) continue;
+    if (mail) await sendMail(who.email, mail(who.lang), mailKind);
+    notifyUser(id, note(who.lang));
+  }
 }
 
 export async function publishStartupUpdateAction(form: FormData) {
@@ -953,17 +1184,28 @@ export async function createInviteAction(form: FormData) {
   const lang = langOf(form);
   const startupId = Number(form.get("startup_id"));
   const path = `/${lang}/account/startups/${startupId}`;
-  const { user } = await requireStartupOwner(lang, startupId);
+  const { user, s } = await requireStartupOwner(lang, startupId);
   let token = "";
-  await guarded(form, path, () => {
-    const title = str(form, "title", 80);
+  let title = "";
+  let email = "";
+  await guarded(form, path, async () => {
+    title = str(form, "title", 80);
+    // Optional: Mixlat emails the link too, in the invitee's language if they already have an account.
+    if (String(form.get("email") ?? "").trim()) {
+      email = emailOf(form);
+      await rateLimit("team-invite-mail", 20, 24 * 3600_000);
+    }
     const secret = newLinkSecret();
     token = secret.token;
     db()
       .prepare("INSERT INTO startup_invites (token_hash, startup_id, title, created_by, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?)")
       .run(secret.hash, startupId, title, user.id, new Date(Date.now() + 7 * 86400_000).toISOString(), nowIso());
   });
-  audit(user.id, "team.invite", "startup", startupId);
+  audit(user.id, "team.invite", "startup", startupId, email ? "emailed" : undefined);
+  if (email) {
+    const l = langForEmail(email, lang);
+    await sendMail(email, templates.teamInvite(l, { startup: s.name_en, inviter: user.name, title, link: `/${l}/invite/${token}` }), "team_invite");
+  }
   await flashLink("mixlat_link", `${startupId}:/${lang}/invite/${token}`, path);
   back(path, { invited: "1" });
 }
@@ -986,6 +1228,14 @@ export async function acceptInviteAction(form: FormData) {
       db().prepare("UPDATE startup_invites SET used_by = ?, used_at = ? WHERE token_hash = ?").run(user.id, nowIso(), hashSecret(token));
     });
     audit(user.id, "team.join", "startup", row.startup_id);
+    if (s) {
+      await tellStartupTeam(s.id, null, "team_join", (l) => ({
+        kind: "team",
+        titleEn: `${user.name} joined the ${s.name_en} team`,
+        titleAr: `انضمّ ${user.name} إلى فريق ${s.name_ar ?? s.name_en}`,
+        href: `/${l}/account/startups/${s.id}#team`,
+      }), user.id);
+    }
   }
   revalidatePath(`/${lang}/startups/${s?.slug}`);
   back(`/${lang}/startups/${s?.slug}`, { joined: exists ? "already" : "1" });
@@ -995,14 +1245,63 @@ export async function removeMemberAction(form: FormData) {
   const lang = langOf(form);
   const startupId = Number(form.get("startup_id"));
   const memberId = Number(form.get("user_id"));
-  const { user, s } = await requireStartupOwner(lang, startupId);
+  const { user, s } = await requireStartupOwnerOnly(lang, startupId);
   if (memberId !== s?.owner_id) {
-    db().prepare("DELETE FROM startup_members WHERE startup_id = ? AND user_id = ?").run(startupId, memberId);
+    const removed = db().prepare("DELETE FROM startup_members WHERE startup_id = ? AND user_id = ?").run(startupId, memberId).changes;
     audit(user.id, "team.remove", "startup", startupId, String(memberId));
+    const who = removed ? userContact(memberId) : undefined;
+    if (who) {
+      notifyUser(memberId, {
+        kind: "team",
+        titleEn: `You were removed from the ${s.name_en} team`,
+        titleAr: `أُزلت من فريق ${s.name_ar ?? s.name_en}`,
+        href: `/${who.lang}/account`,
+      });
+    }
   }
   back(`/${lang}/account/startups/${startupId}`, { team: "1" });
 }
 
+/** The owner decides who may edit the startup ("manager") and who is only listed ("member"). */
+export async function setMemberRoleAction(form: FormData) {
+  const lang = langOf(form);
+  const startupId = Number(form.get("startup_id"));
+  const memberId = Number(form.get("user_id"));
+  const role = form.get("role") === "member" ? "member" : "manager";
+  const { user } = await requireStartupOwnerOnly(lang, startupId);
+  const r = db().prepare("UPDATE startup_members SET role = ? WHERE startup_id = ? AND user_id = ?").run(role, startupId, memberId);
+  if (r.changes) audit(user.id, `team.role_${role}`, "startup", startupId, String(memberId));
+  back(`/${lang}/account/startups/${startupId}`, { team: "1" });
+}
+
+/** A team member takes themselves off a startup. The owner cannot leave (they delete or hand over instead). */
+export async function leaveTeamAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const startupId = Number(form.get("startup_id"));
+  const s = getStartupById(startupId);
+  if (!s) back(`/${lang}/account`, {});
+  if (s.owner_id === user.id) back(`/${lang}/account`, { error: "owner_leave" });
+  const r = db().prepare("DELETE FROM startup_members WHERE startup_id = ? AND user_id = ?").run(startupId, user.id);
+  if (r.changes) {
+    audit(user.id, "team.leave", "startup", startupId);
+    await tellStartupTeam(startupId, null, "team_leave", (l) => ({
+      kind: "team",
+      titleEn: `${user.name} left the ${s.name_en} team`,
+      titleAr: `غادر ${user.name} فريق ${s.name_en}`,
+      href: `/${l}/account/startups/${startupId}#team`,
+    }), user.id);
+    revalidatePath(`/${lang}/startups/${s.slug}`);
+  }
+  back(`/${lang}/account`, { left: "1" });
+}
+
+
+/** The language a person chose on their account, for emails sent to them by someone else (falls back to `fallback`). */
+function langForEmail(email: string, fallback: Locale): Locale {
+  const u = db().prepare("SELECT locale FROM users WHERE email = ?").get(email.toLowerCase()) as { locale: string } | undefined;
+  return u && isLocale(u.locale) ? u.locale : fallback;
+}
 
 /** Email and preferred language of a member, for notifications. */
 function userContact(id: number): { email: string; lang: Locale } | undefined {
@@ -1082,6 +1381,8 @@ export async function sendRemindersAction(form: FormData) {
   const lang = langOf(form);
   const eventId = Number(form.get("event_id"));
   const staff = await requireEventStaff(lang, eventId);
+  const ev = db().prepare("SELECT starts_at FROM events WHERE id = ?").get(eventId) as { starts_at: string } | undefined;
+  if (!ev || hoursUntil(ev.starts_at) > MANUAL_REMINDER_HOURS) back(`/${lang}/admin/events/${eventId}`, { error: "remind_early" });
   const n = await sendEventReminders(eventId);
   audit(staff.id, "event.reminders", "event", eventId, String(n));
   back(`/${lang}/admin/events/${eventId}`, { reminded: String(n) });
@@ -1136,22 +1437,38 @@ export async function applyToOpportunityAction(form: FormData) {
   const path = `/${lang}/opportunities/${id}/apply`;
   const user = await getCurrentUser();
   const o = db()
-    .prepare("SELECT id, title_en, submitter_email FROM opportunities WHERE id = ? AND status = 'published' AND apply_mode = 'native' AND deadline >= date('now')")
-    .get(id) as { id: number; title_en: string; submitter_email: string | null } | undefined;
+    .prepare("SELECT id, title_en, title_ar, org_name, startup_id, submitted_by, submitter_email FROM opportunities WHERE id = ? AND status = 'published' AND apply_mode = 'native' AND deadline >= date('now')")
+    .get(id) as { id: number; title_en: string; title_ar: string | null; org_name: string; startup_id: number | null; submitted_by: number | null; submitter_email: string | null } | undefined;
   if (!o) redirect(`/${lang}/opportunities`);
   let name = "";
+  let applicantEmail = "";
   await guarded(form, path, async () => {
     honeypot(form);
     await rateLimit("apply", 10);
     name = str(form, "name", 120);
     const email = emailOf(form);
+    applicantEmail = email;
     if (db().prepare("SELECT 1 FROM opportunity_applications WHERE opportunity_id = ? AND email = ?").get(id, email)) throw new FormError("applied");
     db()
       .prepare("INSERT INTO opportunity_applications (opportunity_id, user_id, name, email, phone, link, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
       .run(id, user?.id ?? null, name, email, str(form, "phone", 40, false) || null, safeUrl(str(form, "link", 300, false)) || null, str(form, "message", 3000), nowIso());
   });
   audit(user?.id ?? null, "opportunity.apply", "opportunity", id);
-  if (o.submitter_email) await sendMail(o.submitter_email, templates.application(lang, { title: o.title_en, name }), "application");
+  if (o.submitter_email) await sendMail(o.submitter_email, templates.application(langForEmail(o.submitter_email, lang), { title: o.title_en, name }), "application");
+  // Jobs posted for a startup: its team reviews applications too.
+  if (o.startup_id) {
+    await tellStartupTeam(o.startup_id, (l) => templates.application(l, { title: o.title_en, name }), "application", (l) => ({
+      kind: "application",
+      titleEn: `New application: ${o.title_en}`,
+      titleAr: `طلب جديد على: ${o.title_ar ?? o.title_en}`,
+      bodyEn: name,
+      bodyAr: name,
+      href: `/${l}/account#applications`,
+    }), o.submitted_by ?? undefined);
+  }
+  // Confirmation for the applicant, in their language (the page language if they have no account).
+  const al = langForEmail(applicantEmail, lang);
+  await sendMail(applicantEmail, templates.applicationReceived(al, { title: al === "ar" ? (o.title_ar ?? o.title_en) : o.title_en, org: o.org_name, id: o.id }), "application_received");
   back(path, { sent: "1" });
 }
 
@@ -1162,19 +1479,37 @@ export async function applicationStatusAction(form: FormData) {
   const status = oneOf(form, "status", { new: 1, reviewed: 1, shortlisted: 1, declined: 1 });
   const row = db()
     .prepare(
-      `SELECT o.submitted_by, po.partner_id
+      `SELECT o.submitted_by, o.startup_id, o.title_en, o.title_ar, o.org_name, po.partner_id, a.status AS current, a.email, a.user_id
        FROM opportunity_applications a
        JOIN opportunities o ON o.id = a.opportunity_id
        LEFT JOIN partner_opportunities po ON po.opportunity_id = o.id
        WHERE a.id = ?`
     )
-    .get(id) as { submitted_by: number | null; partner_id: number | null } | undefined;
+    .get(id) as {
+      submitted_by: number | null; startup_id: number | null; title_en: string; title_ar: string | null; org_name: string;
+      partner_id: number | null; current: string; email: string; user_id: number | null;
+    } | undefined;
   const isPartnerMember = row?.partner_id
     ? !!db().prepare("SELECT 1 FROM partner_members WHERE partner_id = ? AND user_id = ?").get(row.partner_id, user.id)
     : false;
-  if (row && (row.submitted_by === user.id || isPartnerMember || hasRole(user, "admin"))) {
+  const isStartupTeam = !!row?.startup_id && canManageStartup(user, getStartupById(row.startup_id));
+  if (row && (row.submitted_by === user.id || isPartnerMember || isStartupTeam || hasRole(user, "admin"))) {
     db().prepare("UPDATE opportunity_applications SET status = ? WHERE id = ?").run(status, id);
     audit(user.id, `application.${status}`, "application", id);
+    // Tell the applicant when their application moves forward or is declined ("new" is only the reviewer's undo).
+    if (status !== row.current && status !== "new") {
+      const l = row.user_id ? (userContact(row.user_id)?.lang ?? lang) : langForEmail(row.email, lang);
+      const title = l === "ar" ? (row.title_ar ?? row.title_en) : row.title_en;
+      await sendMail(row.email, templates.applicationStatus(l, { title, org: row.org_name, status }), "application_status");
+      if (row.user_id) {
+        notifyUser(row.user_id, {
+          kind: "application",
+          titleEn: `Your application for ${row.title_en}: ${statusLabel(status, "en")}`,
+          titleAr: `طلبك على ${row.title_ar ?? row.title_en}: ${statusLabel(status, "ar")}`,
+          href: `/${l}/account#my-applications`,
+        });
+      }
+    }
   }
   back(String(form.get("back") ?? `/${lang}/account`).startsWith(`/${lang}/`) ? String(form.get("back")) : `/${lang}/account`, { saved: "1" });
 }
@@ -1263,8 +1598,12 @@ export async function proposePartnerIntroAction(form: FormData) {
   if (r.changes) {
     db().prepare("UPDATE partner_inquiries SET status = 'in_review' WHERE id = ? AND status = 'new'").run(inquiryId);
     audit(admin.id, "partner_intro.propose", "partner_inquiry", inquiryId, String(startupId));
-    const owner = userContact(s.owner_id);
-    if (owner) await sendMail(owner.email, templates.partnerIntro(owner.lang, { org: inquiry.org_name, startup: s.name_en, note }), "partner_intro");
+    await tellStartupTeam(startupId, (l) => templates.partnerIntro(l, { org: inquiry.org_name, startup: s.name_en, note }), "partner_intro", (l) => ({
+      kind: "intro",
+      titleEn: `${inquiry.org_name} would like to meet ${s.name_en}`,
+      titleAr: `ترغب ${inquiry.org_name} في التعرّف على ${s.name_en}`,
+      href: `/${l}/account#partner-inbox`,
+    }));
   }
   back(`/${lang}/admin/inquiries`, { intro: "1" });
 }
@@ -1275,17 +1614,17 @@ export async function decidePartnerIntroAction(form: FormData) {
   const id = Number(form.get("id"));
   const accept = form.get("decision") === "accept";
   const row = db()
-    .prepare(`SELECT pi.id, pi.status, s.owner_id, s.name_en AS startup, q.org_name, q.contact_name, q.email, q.phone
+    .prepare(`SELECT pi.id, pi.status, s.id AS startup_id, s.owner_id, s.name_en AS startup, q.org_name, q.contact_name, q.email, q.phone
               FROM partner_intros pi JOIN startups s ON s.id = pi.startup_id JOIN partner_inquiries q ON q.id = pi.inquiry_id WHERE pi.id = ?`)
-    .get(id) as { id: number; status: string; owner_id: number; startup: string; org_name: string; contact_name: string; email: string; phone: string | null } | undefined;
-  if (!row || row.owner_id !== user.id || row.status !== "proposed") back(`/${lang}/account`, {});
+    .get(id) as { id: number; status: string; startup_id: number; owner_id: number | null; startup: string; org_name: string; contact_name: string; email: string; phone: string | null } | undefined;
+  if (!row || !canManageStartup(user, { id: row.startup_id, owner_id: row.owner_id }) || row.status !== "proposed") back(`/${lang}/account`, {});
   db().prepare("UPDATE partner_intros SET status = ?, decided_at = ? WHERE id = ?").run(accept ? "accepted" : "declined", nowIso(), id);
   audit(user.id, `partner_intro.${accept ? "accept" : "decline"}`, "partner_intro", id);
   if (accept) {
     // Both sides opted in (the partner by enquiring, the founder now): exchange contacts.
     const founder = `${user.name} <${user.email}>${user.phone ? ` · ${user.phone}` : ""}`;
     const partner = `${row.contact_name}, ${row.org_name} <${row.email}>${row.phone ? ` · ${row.phone}` : ""}`;
-    await sendMail(row.email, templates.partnerIntroAccepted("en", { other: row.startup, contact: founder }), "partner_intro_accepted");
+    await sendMail(row.email, templates.partnerIntroAccepted(langForEmail(row.email, "en"), { other: row.startup, contact: founder }), "partner_intro_accepted");
     const me = userContact(user.id);
     await sendMail(user.email, templates.partnerIntroAccepted(me?.lang ?? lang, { other: row.org_name, contact: partner }), "partner_intro_accepted");
   }
@@ -1330,7 +1669,17 @@ export async function decideFounderAction(form: FormData) {
     .run(verified ? "verified" : "rejected", note, id);
   audit(admin.id, `founder.${verified ? "verify" : "reject"}`, "user", id);
   const who = userContact(id);
-  if (who) await sendMail(who.email, templates.founderVerified(who.lang, { verified, note }), "founder_verification");
+  if (who) {
+    await sendMail(who.email, templates.founderVerified(who.lang, { verified, note }), "founder_verification");
+    notifyUser(id, {
+      kind: "verification",
+      titleEn: verified ? "You're a verified founder" : "Founder verification: not approved yet",
+      titleAr: verified ? "تم توثيقك كمؤسس" : "توثيق المؤسس: لم تتم الموافقة بعد",
+      bodyEn: note ?? undefined,
+      bodyAr: note ?? undefined,
+      href: `/${who.lang}/account#founder`,
+    });
+  }
   back(`/${lang}/admin/verification`, { saved: "1" });
 }
 
@@ -1347,7 +1696,17 @@ export async function reviewEventAction(form: FormData) {
     db().prepare("UPDATE events SET status = ?, review_note = ? WHERE id = ?").run(approved ? "published" : "rejected", note, id);
     audit(admin.id, `event.${approved ? "approve" : "reject"}`, "event", id);
     const who = ev.organizer_id ? userContact(ev.organizer_id) : undefined;
-    if (who && ev.organizer_id !== admin.id) await sendMail(who.email, templates.eventReviewed(who.lang, { title: ev.title_en, approved, note, slug: ev.slug }), "event_review");
+    if (who && ev.organizer_id && ev.organizer_id !== admin.id) {
+      await sendMail(who.email, templates.eventReviewed(who.lang, { title: ev.title_en, approved, note, slug: ev.slug }), "event_review");
+      notifyUser(ev.organizer_id, {
+        kind: "event",
+        titleEn: approved ? `Your event is live: ${ev.title_en}` : `Your event was not published: ${ev.title_en}`,
+        titleAr: approved ? `نُشرت فعاليتك: ${ev.title_en}` : `لم تُنشر فعاليتك: ${ev.title_en}`,
+        bodyEn: note ?? undefined,
+        bodyAr: note ?? undefined,
+        href: approved ? `/${who.lang}/events/${ev.slug}` : `/${who.lang}/admin/events`,
+      });
+    }
   }
   back(`/${lang}/admin/events`, { saved: "1" });
 }
@@ -1434,7 +1793,7 @@ export async function toggleReadinessAction(form: FormData) {
   const safeBack = backTo.startsWith(`/${lang}/`) ? backTo : `/${lang}/programs?tab=ventures`;
   if (!(READINESS_ITEM_IDS as readonly string[]).includes(itemId)) back(safeBack, { error: "invalid" });
   const s = getStartupById(startupId);
-  if (!s || (s.owner_id !== user.id && !hasRole(user, "admin"))) back(safeBack, { error: "forbidden" });
+  if (!s || !canManageStartup(user, s)) back(safeBack, { error: "forbidden" });
   const exists = db().prepare("SELECT 1 FROM startup_readiness WHERE startup_id = ? AND item_id = ?").get(startupId, itemId);
   if (exists) {
     db().prepare("DELETE FROM startup_readiness WHERE startup_id = ? AND item_id = ?").run(startupId, itemId);
@@ -1455,7 +1814,7 @@ export async function createDeckLinkAction(form: FormData) {
   const startupId = Number(form.get("startup_id"));
   const path = `/${lang}/account/startups/${startupId}#deck`;
   const s = getStartupById(startupId);
-  if (!s || (s.owner_id !== user.id && !hasRole(user, "admin"))) back(path, { error: "forbidden" });
+  if (!s || !canManageStartup(user, s)) back(path, { error: "forbidden" });
   if (!s.deck_file) back(path, { error: "deck_missing" });
   await guarded(form, path, () => {
     const email = emailOf(form, "recipient_email");
@@ -1477,7 +1836,7 @@ export async function revokeDeckLinkAction(form: FormData) {
   const id = Number(form.get("id"));
   const row = db().prepare("SELECT d.startup_id, s.owner_id FROM deck_links d JOIN startups s ON s.id = d.startup_id WHERE d.id = ?").get(id) as
     | { startup_id: number; owner_id: number | null } | undefined;
-  if (!row || (row.owner_id !== user.id && !hasRole(user, "admin"))) redirect(`/${lang}/account`);
+  if (!row || !canManageStartup(user, { id: row.startup_id, owner_id: row.owner_id })) redirect(`/${lang}/account`);
   db().prepare("UPDATE deck_links SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL").run(nowIso(), id);
   audit(user.id, "deck.link_revoke", "deck_link", id);
   back(`/${lang}/account/startups/${row.startup_id}#deck`, { deck: "revoked" });
@@ -1503,20 +1862,14 @@ export async function requestDeckAccessAction(form: FormData) {
       .prepare("INSERT INTO deck_access_requests (startup_id, user_id, note, created_at) VALUES (?, ?, ?, ?)")
       .run(startupId, user.id, note, nowIso());
     audit(user.id, "deck.access_request", "deck_access_request", Number(lastInsertRowid), String(startupId));
-    if (s.owner_id) {
-      const owner = userContact(s.owner_id);
-      if (owner && s.owner_id) {
-        await sendMail(owner.email, templates.deckAccessRequested(owner.lang, { startup: s.name_en, startupId, requester: user.name, note }), "deck_request");
-        notifyUser(s.owner_id, {
-          kind: "deck",
-          titleEn: `${user.name} requested ${s.name_en}'s pitch deck`,
-          titleAr: `طلب ${user.name} الاطلاع على العرض التقديمي لـ ${s.name_en}`,
-          bodyEn: note ?? undefined,
-          bodyAr: note ?? undefined,
-          href: `/${owner.lang}/account/startups/${startupId}#deck`,
-        });
-      }
-    }
+    await tellStartupTeam(startupId, (l) => templates.deckAccessRequested(l, { startup: s.name_en, startupId, requester: user.name, note }), "deck_request", (l) => ({
+      kind: "deck",
+      titleEn: `${user.name} requested ${s.name_en}'s pitch deck`,
+      titleAr: `طلب ${user.name} الاطلاع على العرض التقديمي لـ ${s.name_en}`,
+      bodyEn: note ?? undefined,
+      bodyAr: note ?? undefined,
+      href: `/${l}/account/startups/${startupId}#deck`,
+    }));
   });
   back(path, { deckreq: "sent" });
 }
@@ -1536,7 +1889,7 @@ export async function decideDeckAccessAction(form: FormData) {
     id: number; startup_id: number; user_id: number; status: string; owner_id: number | null; name_en: string;
     deck_file: string | null; req_name: string; req_email: string; req_locale: string;
   } | undefined;
-  if (!req || (req.owner_id !== user.id && !hasRole(user, "admin"))) redirect(`/${lang}/account`);
+  if (!req || !canManageStartup(user, { id: req.startup_id, owner_id: req.owner_id })) redirect(`/${lang}/account`);
   const path = `/${lang}/account/startups/${req.startup_id}#deck`;
   if (req.status !== "pending") back(path, {});
   if (decision === "approved" && !req.deck_file) back(path, { error: "deck_missing" });
@@ -1685,8 +2038,8 @@ export async function applyCohortAction(form: FormData) {
     let startupId: number | null = null;
     let startupName = str(form, "startup_name", 120, false);
     if (startupIdRaw > 0) {
-      const owned = db().prepare("SELECT id, name_en FROM startups WHERE id = ? AND owner_id = ?").get(startupIdRaw, user.id) as
-        | { id: number; name_en: string } | undefined;
+      const cand = getStartupById(startupIdRaw);
+      const owned = cand && canManageStartup(user, cand) ? { id: cand.id, name_en: cand.name_en } : undefined;
       if (owned) {
         startupId = owned.id;
         if (!startupName) startupName = owned.name_en;
@@ -1785,13 +2138,91 @@ export async function saveMentorAction(form: FormData) {
   back(path, { saved: "1" });
 }
 
+/** Fields a mentor profile shares between the application, self-edit and admin forms. */
+function mentorFields(form: FormData) {
+  return {
+    roleEn: str(form, "role_en", 160),
+    roleAr: str(form, "role_ar", 160, false) || null,
+    expertise: oneOf(form, "expertise", MENTOR_EXPERTISE),
+    city: oneOf(form, "city", CITIES),
+    bioEn: str(form, "bio_en", 1000),
+    bioAr: str(form, "bio_ar", 1000, false) || null,
+    availEn: str(form, "availability_en", 80),
+    availAr: str(form, "availability_ar", 80, false) || null,
+  };
+}
+
+/** A member applies to mentor. The profile stays hidden ("pending") until the team vets it. */
+export async function applyMentorAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const path = `/${lang}/programs/become-a-mentor`;
+  await guarded(form, path, async () => {
+    requireVerifiedEmail(user);
+    await rateLimit("mentor-apply", 3, 24 * 3600_000);
+    if (db().prepare("SELECT 1 FROM mentors WHERE user_id = ?").get(user.id)) throw new FormError("mentor_exists");
+    const f = mentorFields(form);
+    const evidence = str(form, "evidence", 800);
+    const nameAr = str(form, "name_ar", 120, false) || null;
+    const initialsEn = user.name.split(/\s+/).map((w) => w[0] ?? "").slice(0, 2).join("").toUpperCase() || "MX";
+    const initialsAr = (nameAr || user.name).split(/\s+/).map((w) => w[0] ?? "").slice(0, 2).join("") || initialsEn;
+    const id = cmsSlug(user.name, "mnt");
+    db().prepare(
+      `INSERT INTO mentors (id, user_id, name_en, name_ar, initials_en, initials_ar, role_en, role_ar, expertise, city, bio_en, bio_ar,
+       availability_en, availability_ar, brand_color, status, is_sample, created_at, evidence)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '#131313', 'pending', 0, ?, ?)`
+    ).run(id, user.id, user.name, nameAr, initialsEn, initialsAr, f.roleEn, f.roleAr, f.expertise, f.city, f.bioEn, f.bioAr, f.availEn, f.availAr, nowIso(), evidence);
+    audit(user.id, "mentor.apply", "mentor", id);
+  });
+  back(path, { sent: "1" });
+}
+
+/** A mentor keeps their own profile current. Name and vetting status stay with the team. */
+export async function updateMyMentorAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const id = String(form.get("id") ?? "");
+  const path = `/${lang}/account/mentor`;
+  const m = db().prepare("SELECT user_id FROM mentors WHERE id = ?").get(id) as { user_id: number | null } | undefined;
+  if (!m || (m.user_id !== user.id && !hasRole(user, "admin"))) back(path, { error: "mentor_forbidden" });
+  await guarded(form, `${path}#profile-${id}`, () => {
+    const f = mentorFields(form);
+    db().prepare(
+      `UPDATE mentors SET role_en = ?, role_ar = ?, expertise = ?, city = ?, bio_en = ?, bio_ar = ?, availability_en = ?, availability_ar = ? WHERE id = ?`
+    ).run(f.roleEn, f.roleAr, f.expertise, f.city, f.bioEn, f.bioAr, f.availEn, f.availAr, id);
+  });
+  audit(user.id, "mentor.self_edit", "mentor", id);
+  revalidatePath(`/${lang}/programs`);
+  back(path, { saved: "1" });
+}
+
 export async function mentorStatusAction(form: FormData) {
   const lang = langOf(form);
   const editor = await requireRole(lang, "admin", "editor");
   const id = String(form.get("id") ?? "");
   const status = oneOf(form, "status", { vetted: 1, pending: 1, archived: 1 });
-  db().prepare("UPDATE mentors SET status = ? WHERE id = ?").run(status, id);
-  audit(editor.id, `mentor.${status}`, "mentor", id);
+  const note = str(form, "note", 500, false) || null;
+  const before = db().prepare("SELECT status, user_id FROM mentors WHERE id = ?").get(id) as { status: string; user_id: number | null } | undefined;
+  if (!before) back(`/${lang}/admin/programs`, {});
+  db().prepare("UPDATE mentors SET status = ?, review_note = COALESCE(?, review_note) WHERE id = ?").run(status, note, id);
+  audit(editor.id, `mentor.${status}`, "mentor", id, note ?? undefined);
+  // An application decided: the applicant gets the mentor role (if approved) and hears back either way.
+  if (before.status === "pending" && before.user_id && status !== "pending") {
+    const approved = status === "vetted";
+    if (approved) db().prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, 'mentor')").run(before.user_id);
+    const who = userContact(before.user_id);
+    if (who) {
+      await sendMail(who.email, templates.mentorApplication(who.lang, { approved, note }), "mentor_application");
+      notifyUser(before.user_id, {
+        kind: "mentorship",
+        titleEn: approved ? "You're now a Mixlat mentor" : "About your mentor application",
+        titleAr: approved ? "أصبحت مرشدًا على ميكسلات" : "بخصوص طلبك لتصبح مرشدًا",
+        bodyEn: note ?? undefined,
+        bodyAr: note ?? undefined,
+        href: `/${who.lang}/${approved ? "account/mentor" : "programs/become-a-mentor"}`,
+      });
+    }
+  }
   revalidatePath(`/${lang}/programs`);
   back(`/${lang}/admin/programs`, { saved: "1" });
 }
@@ -1868,6 +2299,32 @@ export async function saveCohortAction(form: FormData) {
   });
   revalidatePath(`/${lang}/programs`);
   back(path, { saved: "1" });
+}
+
+/** A partner proposes a cohort or programme it runs. It stays hidden ("pending") until an admin opens it. */
+export async function proposeCohortAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const path = `/${lang}/account/partner`;
+  const partnerId = Number(form.get("partner_id"));
+  const member = user.roles.includes("partner") &&
+    !!db().prepare("SELECT 1 FROM partner_members WHERE partner_id = ? AND user_id = ?").get(partnerId, user.id);
+  if (!member) back(path, { error: "forbidden" });
+  await guarded(form, `${path}#cohort-${partnerId}`, async () => {
+    requireVerifiedEmail(user);
+    await rateLimit("cohort-propose", 5, 24 * 3600_000);
+    const titleEn = str(form, "title_en", 160);
+    const deadline = str(form, "deadline", 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline) || deadline < new Date().toISOString().slice(0, 10)) throw new FormError("deadline");
+    const startsAt = str(form, "starts_at", 10, false) || null;
+    const { lastInsertRowid } = db().prepare(
+      `INSERT INTO cohorts (slug, partner_id, title_en, title_ar, summary_en, summary_ar, city, stage, deadline, starts_at, status, is_sample, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 0, ?)`
+    ).run(cmsSlug(titleEn, "cohort"), partnerId, titleEn, str(form, "title_ar", 160, false) || null, str(form, "summary_en", 1200),
+      str(form, "summary_ar", 1200, false) || null, oneOf(form, "city", CITIES), oneOf(form, "stage", STAGES), deadline, startsAt, nowIso());
+    audit(user.id, "cohort.propose", "cohort", Number(lastInsertRowid), String(partnerId));
+  });
+  back(`${path}#cohort-${partnerId}`, { cohort: "1" });
 }
 
 export async function cohortStatusAction(form: FormData) {

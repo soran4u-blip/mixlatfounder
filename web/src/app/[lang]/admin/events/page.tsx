@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { formatDate, formatNumber, getDictionary, isLocale, pick } from "@/lib/i18n";
+import { formatDate, formatNumber, getDictionary, isLocale, pick, statusLabel } from "@/lib/i18n";
 import { hasRole, requireRole } from "@/lib/auth";
 import { createEventAction, reviewEventAction } from "@/lib/actions";
 import { allEvents } from "@/lib/data";
@@ -67,11 +67,11 @@ export default async function AdminEvents({ params, searchParams }: PageProps<"/
               <tr key={e.id} className="border-t border-outline">
                 <td className="p-md font-headline">
                   {pick(e, "title", lang)}
-                  {e.status !== "published" && <span className="chip ms-sm align-middle font-body">{e.status === "pending" ? t.erev.pending : t.erev.rejected}</span>}
+                  {e.status !== "published" && <span className="chip ms-sm align-middle font-body">{e.status === "pending" ? t.erev.pending : e.status === "rejected" ? t.erev.rejected : statusLabel(e.status, lang)}</span>}
                 </td>
                 <td className="p-md">{formatDate(e.starts_at, lang)}</td>
                 <td className="p-md tabular-nums">{formatNumber(e.registered, lang)} / {formatNumber(e.capacity, lang)}</td>
-                <td className="p-md"><Link href={`/${lang}/admin/events/${e.id}`} className="btn-ghost py-xs">{t.admin.checkIn}</Link></td>
+                <td className="p-md"><Link href={`/${lang}/admin/events/${e.id}`} className="btn-ghost py-xs">{t.admin.manage}</Link></td>
               </tr>
             ))}
           </tbody>

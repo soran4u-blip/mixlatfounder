@@ -3,9 +3,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarClock, CheckCircle2, GraduationCap, Link2 } from "lucide-react";
 import { db } from "@/lib/db";
-import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
+import { formatDate, getDictionary, isLocale, pick, statusLabel } from "@/lib/i18n";
 import { hasRole, requireUser } from "@/lib/auth";
-import { mentorRespondAction } from "@/lib/actions";
+import { mentorRespondAction, updateMyMentorAction } from "@/lib/actions";
+import { MentorFields } from "@/components/mentor-fields";
 import { CITIES, MENTOR_EXPERTISE, label } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
@@ -23,6 +24,8 @@ type MentorProfileRow = {
   city: string;
   availability_en: string;
   availability_ar: string | null;
+  bio_en: string;
+  bio_ar: string | null;
   status: string;
 };
 
@@ -89,7 +92,7 @@ export default async function MentorWorkspacePage({ params, searchParams }: Page
           </h2>
           <div className="grid gap-base md:grid-cols-2">
             {profiles.map((m) => (
-              <div key={m.id} className="card">
+              <div key={m.id} id={`profile-${m.id}`} className="card scroll-mt-24">
                 <div className="flex items-start justify-between gap-sm">
                   <div>
                     <h3 className="font-headline text-title-md">{pick(m, "name", lang)}</h3>
@@ -99,7 +102,19 @@ export default async function MentorWorkspacePage({ params, searchParams }: Page
                 </div>
                 <p className="mt-sm text-label-md text-on-surface-subtle">
                   {label(CITIES, m.city, lang)} · {pick(m, "availability", lang)}
+                  {m.status !== "vetted" && <> · <span className="chip">{statusLabel(m.status === "archived" ? "archived" : "pending", lang)}</span></>}
                 </p>
+                {(m.user_id === user.id || isAdmin) && (
+                  <details className="mt-sm">
+                    <summary className="cursor-pointer text-label-lg text-deep-teal">{t.mentorForm.editProfile}</summary>
+                    <form action={updateMyMentorAction} className="mt-sm grid gap-sm sm:grid-cols-2">
+                      <input type="hidden" name="lang" value={lang} />
+                      <input type="hidden" name="id" value={m.id} />
+                      <MentorFields lang={lang} idp={`p-${m.id}`} v={m} />
+                      <div className="sm:col-span-2"><button className="btn-primary">{t.common.save}</button></div>
+                    </form>
+                  </details>
+                )}
               </div>
             ))}
           </div>

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { audit, getCurrentUser, hasRole } from "@/lib/auth";
-import { canViewDeck, getStartupById } from "@/lib/data";
+import { canManageStartup, canViewDeck, getStartupById } from "@/lib/data";
 import { isLocale } from "@/lib/i18n";
 import { checkPdf, deleteFile, readFile, saveFile } from "@/lib/uploads";
 
@@ -43,7 +43,7 @@ export async function POST(req: Request, ctx: Ctx) {
   if (origin && new URL(origin).host !== new URL(req.url).host) return new Response("Forbidden", { status: 403 });
   const user = await getCurrentUser();
   const s = getStartupById(id);
-  if (!user || !s || (s.owner_id !== user.id && !hasRole(user, "admin"))) return new Response("Forbidden", { status: 403 });
+  if (!user || !s || !canManageStartup(user, s)) return new Response("Forbidden", { status: 403 });
 
   if (form.get("op") === "delete") {
     await deleteFile(s.deck_file);

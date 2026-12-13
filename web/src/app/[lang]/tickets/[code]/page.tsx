@@ -12,7 +12,7 @@ import { OfflineTicket } from "@/components/offline-ticket";
 export const metadata: Metadata = { robots: { index: false } };
 
 type TicketRow = {
-  ticket_code: string; name: string; checked_in_at: string | null; slug: string; title_en: string; title_ar: string | null;
+  ticket_code: string; name: string; checked_in_at: string | null; slug: string; title_en: string; title_ar: string | null; status: string;
   starts_at: string; venue: string; city: string;
 };
 
@@ -22,7 +22,7 @@ export default async function TicketPage({ params }: PageProps<"/[lang]/tickets/
   if (!isLocale(lang) || !/^[A-F0-9]{12}$/.test(code)) notFound();
   const row = db()
     .prepare(
-      `SELECT r.ticket_code, r.name, r.checked_in_at, e.slug, e.title_en, e.title_ar, e.starts_at, e.venue, e.city
+      `SELECT r.ticket_code, r.name, r.checked_in_at, e.slug, e.title_en, e.title_ar, e.starts_at, e.venue, e.city, e.status
        FROM event_registrations r JOIN events e ON e.id = r.event_id WHERE r.ticket_code = ?`,
     )
     .get(code) as TicketRow | undefined;
@@ -50,7 +50,9 @@ export default async function TicketPage({ params }: PageProps<"/[lang]/tickets/
           <div className="w-56" role="img" aria-label={`QR ${row.ticket_code}`} dangerouslySetInnerHTML={{ __html: svg }} />
           <p className="font-mono text-title-lg tracking-widest text-deep-teal" dir="ltr">{row.ticket_code}</p>
           <p className="font-headline text-title-md">{row.name}</p>
-          {row.checked_in_at ? (
+          {row.status === "cancelled" ? (
+            <p className="rounded-full bg-error-tint px-md py-xs font-headline text-label-md text-error">{t.eventEdit.cancelledPublic}</p>
+          ) : row.checked_in_at ? (
             <p className="rounded-full bg-success-tint px-md py-xs font-headline text-label-md text-success">✓ {getDictionary(lang).admin.checkedIn}</p>
           ) : (
             <p className="text-center text-body-md text-on-surface-subtle">{t.events.ticketNote}</p>

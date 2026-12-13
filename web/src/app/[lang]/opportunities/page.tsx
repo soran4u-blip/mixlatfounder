@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { X } from "lucide-react";
-import { formatNumber, getDictionary, isLocale } from "@/lib/i18n";
+import { COUNTS, formatNumber, getDictionary, isLocale, plural } from "@/lib/i18n";
 import { CLOSES_WITHIN, listOpportunities, opportunityCounts, logSearch, userBookmarkSet } from "@/lib/data";
 import { getCurrentUser } from "@/lib/auth";
 import { BookmarkButton } from "@/components/bookmark-button";
@@ -113,9 +113,10 @@ export default async function OpportunitiesPage({ params, searchParams }: PagePr
       </form>
 
       <section aria-live="polite">
+        <h2 className="sr-only">{lang === "ar" ? "النتائج" : "Results"}</h2>
         <div className="mb-base flex flex-wrap items-center gap-sm">
           <p className="font-headline text-label-lg text-on-surface-subtle">
-            {formatNumber(rows.length, lang)} {rows.length === 1 ? t.opportunities.resultOne : t.opportunities.results}
+            {plural(rows.length, lang, COUNTS[lang].opportunities)}
           </p>
           {applied.map((a) => (
             <Link key={a.key} href={a.href} className="chip min-h-8 hover:border-on-surface hover:text-on-surface" aria-label={`${t.common.remove}: ${a.text}`}>

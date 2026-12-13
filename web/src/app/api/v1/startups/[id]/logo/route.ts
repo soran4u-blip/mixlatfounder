@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { audit, getCurrentUser, hasRole } from "@/lib/auth";
-import { getStartupById } from "@/lib/data";
+import { canManageStartup, getStartupById } from "@/lib/data";
 import { storeImage } from "@/lib/images";
 import { deleteFile } from "@/lib/uploads";
 import { formLang, sameOrigin, seeOther } from "@/lib/route-helpers";
@@ -14,7 +14,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/v1/startups/[id
   const back = (q: string) => seeOther(req, `/${lang}/account/startups/${id}?${q}#logo`);
   const user = await getCurrentUser();
   const s = getStartupById(id);
-  if (!user || !s || (s.owner_id !== user.id && !hasRole(user, "admin"))) return new Response("Forbidden", { status: 403 });
+  if (!user || !s || !canManageStartup(user, s)) return new Response("Forbidden", { status: 403 });
 
   if (form.get("op") === "delete") {
     await deleteFile(s.logo);

@@ -324,7 +324,7 @@ export function LivingHero({
                   [`/${lang}/startups?sector=fintech&city=baghdad`, t.home.popularLinks.fintechBaghdad],
                   [`/${lang}/opportunities?category=grant`, t.home.popularLinks.grants],
                   [`/${lang}/startups?city=erbil`, t.home.popularLinks.erbil],
-                  [`/${lang}/opportunities?closes=7`, t.home.popularLinks.closingSoon],
+                  [`/${lang}/opportunities?closes=30`, t.home.popularLinks.closingSoon],
                 ] as const
               ).map(([href, text]) => (
                 <Link

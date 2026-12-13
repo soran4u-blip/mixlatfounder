@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { imageUrl } from "@/lib/image-url";
 import { BadgeCheck, Clock, MapPin, ShieldQuestion } from "lucide-react";
-import { getDictionary, type Locale, pick, formatDate } from "@/lib/i18n";
+import { COUNTS, getDictionary, plural, type Locale, pick, formatDate } from "@/lib/i18n";
 import { BUSINESS_MODELS, CITIES, EVENT_FORMATS, EVENT_TYPES, OPPORTUNITY_CATEGORIES, SECTORS, STAGES, label } from "@/lib/taxonomy";
 import { daysUntil, type EventRow, type Opportunity, type Startup } from "@/lib/data";
 import { MagneticSurface } from "@/components/motion";
@@ -122,7 +122,7 @@ export function EventCard({ e, lang, coverImage }: { e: EventRow; lang: Locale; 
             <p className="mt-xs line-clamp-2 text-body-md text-on-surface-muted">{pick(e, "summary", lang)}</p>
             <p className="mt-sm font-headline text-label-md text-on-surface-subtle tabular-nums">
               {formatDate(e.starts_at, lang, { weekday: "short", hour: "2-digit", minute: "2-digit" })} ·{" "}
-              {left > 0 ? `${left} ${t.seats}` : t.full}
+              {left > 0 ? plural(left, lang, COUNTS[lang].seatsLeft) : t.full}
             </p>
           </div>
         </div>
@@ -134,7 +134,7 @@ export function EventCard({ e, lang, coverImage }: { e: EventRow; lang: Locale; 
 export function DeadlinePill({ deadline, lang }: { deadline: string; lang: Locale }) {
   const t = getDictionary(lang).common;
   const n = daysUntil(deadline);
-  const text = n < 0 ? t.closed : n === 0 ? t.closesToday : `${n} ${n === 1 ? t.dayLeft : t.daysLeft}`;
+  const text = n < 0 ? t.closed : n === 0 ? t.closesToday : plural(n, lang, COUNTS[lang].daysLeft);
   // Urgency by colour as well as the day count (never colour alone): ≤7 days red, ≤21 amber, later green.
   const tone =
     n < 0 ? "bg-panel text-on-surface-subtle"
@@ -163,7 +163,8 @@ export function OpportunityCard({ o, lang, actionSlot }: { o: Opportunity; lang:
             <DeadlinePill deadline={o.deadline} lang={lang} />
           </div>
           <h3 className="mt-sm font-headline text-title-md text-on-surface">
-            {pick(o, "title", lang)} <SampleTag show={o.is_sample} lang={lang} />
+            <Link href={`/${lang}/opportunities/${o.id}`} className="hover:underline hover:underline-offset-4">{pick(o, "title", lang)}</Link>{" "}
+            <SampleTag show={o.is_sample} lang={lang} />
           </h3>
           <p className="mt-1 text-label-md font-medium text-on-surface-subtle">
             {o.startup_slug ? (
@@ -171,7 +172,7 @@ export function OpportunityCard({ o, lang, actionSlot }: { o: Opportunity; lang:
             ) : (
               o.org_name
             )}{" "}
-            · {label(CITIES, o.city, lang)} · {label(STAGES, o.stage, lang)}
+            · {label(CITIES, o.city, lang)}{o.stage in STAGES ? <> · {label(STAGES, o.stage, lang)}</> : null}
           </p>
           <p className="mt-sm line-clamp-2 text-body-md text-on-surface-muted">{pick(o, "description", lang)}</p>
         </div>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MenuDetails } from "@/components/menu-details";
 import { Suspense } from "react";
 import { Bell, Menu, UserRound } from "lucide-react";
 import { NavLinks } from "./nav-links";
@@ -61,6 +62,11 @@ export function SiteHeader({ lang }: { lang: Locale }) {
     { href: `/${lang}/programs`, text: t.programs },
     { href: `/${lang}/partners`, text: t.partners },
   ];
+  const d = getDictionary(lang);
+  const moreLinks = [
+    [`/${lang}/investors`, d.investors.nav], [`/${lang}/people`, d.people.title], [`/${lang}/news`, d.footer.news],
+    [`/${lang}/about`, d.footer.aboutLink], [`/${lang}/about#contact`, d.footer.contact],
+  ] as const;
   return (
     <header className="sticky top-0 z-30 border-b border-transparent bg-cream/95 backdrop-blur transition-colors duration-250 [.scrolled_&]:border-outline/70">
       <div className="container-page flex h-16 items-center justify-between gap-base">
@@ -74,7 +80,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
             <UserMenu lang={lang} />
           </Suspense>
         </div>
-        <details className="relative lg:hidden">
+        <MenuDetails className="relative lg:hidden">
           <summary className="btn-ghost list-none" aria-label={t.menu}>
             <Menu className="size-5" aria-hidden />
           </summary>
@@ -85,8 +91,14 @@ export function SiteHeader({ lang }: { lang: Locale }) {
             <Suspense fallback={null}>
               <UserMenu lang={lang} />
             </Suspense>
+            {/* Sections that don't fit in the scrolling bar: reachable from the menu, not only from the footer. */}
+            <ul className="flex flex-col border-t border-outline pt-sm text-label-lg">
+              {moreLinks.map(([href, text]) => (
+                <li key={href}><Link href={href} className="flex min-h-11 items-center rounded-md px-sm hover:bg-surface-subtle">{text}</Link></li>
+              ))}
+            </ul>
           </div>
-        </details>
+        </MenuDetails>
       </div>
       {/* Mobile: keep the 4 main sections visible instead of hiding them in the menu (NN/g hidden-navigation research). */}
       <div className="container-page">
@@ -103,7 +115,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
   const t = getDictionary(lang);
   const links = [
     [`/${lang}/startups`, t.nav.startups], [`/${lang}/events`, t.nav.events],
-    [`/${lang}/opportunities`, t.nav.opportunities], [`/${lang}/programs`, t.nav.programs], [`/${lang}/partners`, t.nav.partners], [`/${lang}/investors`, t.investors.nav],
+    [`/${lang}/opportunities`, t.nav.opportunities], [`/${lang}/programs`, t.nav.programs], [`/${lang}/partners`, t.nav.partners], [`/${lang}/investors`, t.investors.nav], [`/${lang}/people`, t.people.title],
     [`/${lang}/about`, t.footer.aboutLink], [`/${lang}/news`, t.footer.news], [`/${lang}/about#contact`, t.footer.contact],
     [`/${lang}/legal/privacy`, t.footer.privacy], [`/${lang}/legal/terms`, t.footer.terms],
   ];

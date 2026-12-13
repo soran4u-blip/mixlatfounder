@@ -19,6 +19,9 @@ export type CurrentUser = {
   phone: string | null;
   locale: string;
   visibility: string;
+  skills: string | null;
+  cv_url: string | null;
+  open_to_work: number;
   roles: string[];
 };
 
@@ -52,7 +55,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (!token) return null;
   const row = db()
     .prepare(
-      `SELECT u.id, u.email, u.name, u.city, u.headline, u.bio, u.phone, u.locale, u.visibility, u.email_verified_at, u.disabled_at, s.expires_at
+      `SELECT u.id, u.email, u.name, u.city, u.headline, u.bio, u.phone, u.locale, u.visibility, u.skills, u.cv_url, u.open_to_work, u.email_verified_at, u.disabled_at, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
     )
     .get(hashToken(token)) as (Omit<CurrentUser, "roles"> & { expires_at: string; disabled_at: string | null }) | undefined;
@@ -69,13 +72,18 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 
 export async function requireUser(lang: Locale): Promise<CurrentUser> {
   const user = await getCurrentUser();
-  if (!user) redirect(`/${lang}/login`);
+  if (!user) {
+    // Come back to the page that was asked for once signed in (set by proxy.ts; only same-site paths).
+    const asked = (await headers()).get("x-mixlat-path") ?? "";
+    const next = asked.startsWith(`/${lang}/`) && !asked.startsWith(`/${lang}/login`) ? asked : "";
+    redirect(`/${lang}/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  }
   return user;
 }
 
 export async function requireRole(lang: Locale, ...roles: string[]): Promise<CurrentUser> {
   const user = await requireUser(lang);
-  if (!roles.some((r) => user.roles.includes(r))) redirect(`/${lang}`);
+  if (!roles.some((r) => user.roles.includes(r))) redirect(`/${lang}/account?error=no_access`);
   return user;
 }
 

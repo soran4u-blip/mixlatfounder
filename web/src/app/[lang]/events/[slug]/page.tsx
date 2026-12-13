@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarDays, CalendarPlus, MapPin, MonitorSmartphone, Ticket } from "lucide-react";
-import { formatDate, getDictionary, isLocale, pick, formatNumber } from "@/lib/i18n";
+import { COUNTS, formatDate, formatNumber, getDictionary, isLocale, pick, plural } from "@/lib/i18n";
 import { getEvent, isBookmarked, userRegistration } from "@/lib/data";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { getCurrentUser } from "@/lib/auth";
-import { registerForEventAction } from "@/lib/actions";
+import { cancelRegistrationAction, registerForEventAction } from "@/lib/actions";
 import { CITIES, EVENT_FORMATS, EVENT_TYPES, label } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { takeDraft } from "@/lib/drafts";
@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/events/[sl
   const { lang, slug } = await params;
   const e = getEvent(slug);
   if (!e || !isLocale(lang)) return {};
-  return { title: pick(e, "title", lang), description: pick(e, "summary", lang) };
+  return { title: pick(e, "title", lang), description: pick(e, "summary", lang), ...(e.status === "cancelled" ? { robots: { index: false } } : {}) };
 }
 
 export default async function EventPage({ params, searchParams }: PageProps<"/[lang]/events/[slug]">) {
@@ -124,17 +124,30 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
             <div className="mt-sm h-2 overflow-hidden rounded-full bg-surface-subtle" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
               <div className={`h-full rounded-full ${pct > 85 ? "bg-vibrant-coral" : "bg-deep-teal"}`} style={{ width: `${pct}%` }} />
             </div>
-            <p className="mt-xs text-label-md text-on-surface-subtle">{left > 0 ? `${formatNumber(left, lang)} ${t.common.seats}` : t.events.full}</p>
+            <p className="mt-xs text-label-md text-on-surface-subtle">{left > 0 ? plural(left, lang, COUNTS[lang].seatsLeft) : t.events.full}</p>
 
             {error && <div className="mt-base"><Notice kind="error">{error}</Notice></div>}
+            {first(sp.unregistered) && <div className="mt-base"><Notice kind="success">{t.eventEdit.unregistered}</Notice></div>}
 
             <div className="mt-lg">
-              {isPast ? (
+              {e.status === "cancelled" ? (
+                <Notice kind="warning">{t.eventEdit.cancelledPublic}</Notice>
+              ) : isPast ? (
                 <Notice>{t.events.past}</Notice>
               ) : reg ? (
-                <Link href={`/${lang}/tickets/${reg.ticket_code}`} className="btn-teal w-full">
-                  <Ticket className="size-4" aria-hidden /> {t.events.registered} — {t.events.ticket}
-                </Link>
+                <div className="flex flex-col gap-sm">
+                  <Link href={`/${lang}/tickets/${reg.ticket_code}`} className="btn-teal w-full">
+                    <Ticket className="size-4" aria-hidden /> {t.events.registered} — {t.events.ticket}
+                  </Link>
+                  {!reg.checked_in_at && (
+                    <form action={cancelRegistrationAction}>
+                      <input type="hidden" name="lang" value={lang} />
+                      <input type="hidden" name="code" value={reg.ticket_code} />
+                      <input type="hidden" name="back" value={`/${lang}/events/${e.slug}`} />
+                      <button className="btn-ghost w-full text-label-md">{t.eventEdit.unregister}</button>
+                    </form>
+                  )}
+                </div>
               ) : left === 0 ? (
                 <Notice kind="warning">{t.events.full}</Notice>
               ) : user ? (

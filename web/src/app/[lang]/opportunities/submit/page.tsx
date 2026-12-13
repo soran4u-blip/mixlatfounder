@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getDictionary, isLocale } from "@/lib/i18n";
+import { getDictionary, isLocale, pick } from "@/lib/i18n";
+import { myStartups } from "@/lib/data";
 import { getCurrentUser } from "@/lib/auth";
 import { submitOpportunityAction } from "@/lib/actions";
 import { CITIES, OPPORTUNITY_CATEGORIES, STAGES } from "@/lib/taxonomy";
@@ -20,6 +21,7 @@ export default async function SubmitOpportunity({ params, searchParams }: PagePr
   const sp = await searchParams;
   const t = getDictionary(lang);
   const user = await getCurrentUser();
+  const myManaged = user ? myStartups(user.id).filter((s) => s.my_role !== "member") : [];
   const error = formMessage(first(sp.error), lang);
   // Refill the form after a server-side rejection (see lib/drafts.ts).
   const draft = error ? await takeDraft(`/${lang}/opportunities/submit`) : null;
@@ -36,7 +38,21 @@ export default async function SubmitOpportunity({ params, searchParams }: PagePr
         <div className="sm:col-span-2"><RequiredNote lang={lang} /></div>
         <Field label={t.opportunities.titleEn} name="title_en" defaultValue={d.title_en} required dir="ltr" />
         <Field label={t.opportunities.titleAr} name="title_ar" defaultValue={d.title_ar} dir="rtl" />
-        <Field label={t.opportunities.org} name="org_name" defaultValue={d.org_name} required />
+        {myManaged.length > 0 && (
+          <div className="sm:col-span-2">
+            <label htmlFor="startup_id" className="label">{t.opportunities.forStartup}</label>
+            <select id="startup_id" name="startup_id" defaultValue={d.startup_id ?? first(sp.startup) ?? ""} className="field" aria-describedby="startup_id-hint">
+              <option value="">{t.opportunities.forStartupNone}</option>
+              {myManaged.map((s) => <option key={s.id} value={s.id}>{pick(s, "name", lang)}</option>)}
+            </select>
+            <p id="startup_id-hint" className="mt-1 text-label-md text-on-surface-subtle">{t.opportunities.forStartupHint}</p>
+          </div>
+        )}
+        {myManaged.length > 0 ? (
+          <Field label={t.opportunities.orgOptional} name="org_name" defaultValue={d.org_name} />
+        ) : (
+          <Field label={t.opportunities.org} name="org_name" defaultValue={d.org_name} required />
+        )}
         <Select label={t.opportunities.category} name="category" defaultValue={d.category} options={OPPORTUNITY_CATEGORIES} lang={lang} required />
         <Select label={t.common.city} name="city" defaultValue={d.city} options={CITIES} lang={lang} required />
         <Select label={t.opportunities.eligibility} name="stage" defaultValue={d.stage} options={{ any: { en: "Any stage", ar: "أي مرحلة" }, ...STAGES }} lang={lang} />

@@ -584,6 +584,25 @@ function migrate(conn: DatabaseSync) {
   if (!has("announcements", "image_id")) conn.exec("ALTER TABLE announcements ADD COLUMN image_id INTEGER REFERENCES media(id) ON DELETE SET NULL");
   if (!has("events", "review_note")) conn.exec("ALTER TABLE events ADD COLUMN review_note TEXT");
   if (!has("users", "disabled_at")) conn.exec("ALTER TABLE users ADD COLUMN disabled_at TEXT");
+  // What a would-be mentor sent with their application (LinkedIn, experience), and the team's reply.
+  if (!has("mentors", "evidence")) conn.exec("ALTER TABLE mentors ADD COLUMN evidence TEXT");
+  if (!has("mentors", "review_note")) conn.exec("ALTER TABLE mentors ADD COLUMN review_note TEXT");
+  // Profile details for the people directory: skills, a CV/portfolio link, and whether they are looking for work.
+  if (!has("users", "skills")) conn.exec("ALTER TABLE users ADD COLUMN skills TEXT");
+  if (!has("users", "cv_url")) conn.exec("ALTER TABLE users ADD COLUMN cv_url TEXT");
+  if (!has("users", "open_to_work")) conn.exec("ALTER TABLE users ADD COLUMN open_to_work INTEGER NOT NULL DEFAULT 0");
+  // Structured fundraising details (only shown to vetted investors, admins and the startup's team).
+  if (!has("startups", "raise_round")) conn.exec("ALTER TABLE startups ADD COLUMN raise_round TEXT");
+  if (!has("startups", "raise_amount_usd")) conn.exec("ALTER TABLE startups ADD COLUMN raise_amount_usd INTEGER");
+  if (!has("startups", "raise_use")) conn.exec("ALTER TABLE startups ADD COLUMN raise_use TEXT");
+  if (!has("startups", "raise_instrument")) conn.exec("ALTER TABLE startups ADD COLUMN raise_instrument TEXT");
+  if (!has("startups", "raise_valuation_usd")) conn.exec("ALTER TABLE startups ADD COLUMN raise_valuation_usd INTEGER");
+  if (!has("startups", "raise_traction")) conn.exec("ALTER TABLE startups ADD COLUMN raise_traction TEXT");
+  if (!has("startups", "raise_close")) conn.exec("ALTER TABLE startups ADD COLUMN raise_close TEXT");
+  // Why the moderators did not publish an opportunity (shown to the person who submitted it).
+  if (!has("opportunities", "review_note")) conn.exec("ALTER TABLE opportunities ADD COLUMN review_note TEXT");
+  // Team members who may edit the startup ("manager") or are only listed on it ("member").
+  if (!has("startup_members", "role")) conn.exec("ALTER TABLE startup_members ADD COLUMN role TEXT NOT NULL DEFAULT 'manager'");
   if (!has("users", "email_verified_at")) {
     conn.exec("ALTER TABLE users ADD COLUMN email_verified_at TEXT");
     // Accounts that existed before email checks were added are treated as confirmed.

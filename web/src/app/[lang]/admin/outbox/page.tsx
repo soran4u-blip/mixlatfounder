@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { formatDate, getDictionary, isLocale } from "@/lib/i18n";
+import { formatDate, getDictionary, isLocale, statusLabel } from "@/lib/i18n";
 import { requireRole } from "@/lib/auth";
 import { mailConfigured } from "@/lib/mail";
 import { EmptyState, Notice } from "@/components/ui";
@@ -29,7 +29,7 @@ export default async function OutboxPage({ params }: PageProps<"/[lang]/admin/ou
                   <span className="flex-1 font-headline text-title-md">{m.subject}</span>
                   <span className="chip">{m.channel ?? "email"}</span>
                   <span className="chip">{m.kind}</span>
-                  <span className={`chip ${m.status === "failed" ? "text-error" : ""}`}>{m.status}</span>
+                  <span className={`chip ${m.status === "failed" ? "text-error" : ""}`}>{statusLabel(m.status, lang)}</span>
                   <span className="w-full text-label-md text-on-surface-subtle" dir="ltr">{m.to_email} · {formatDate(m.created_at, lang, { dateStyle: "medium", timeStyle: "short" })}{m.error ? ` · ${m.error}` : ""}</span>
                 </summary>
                 {m.body && <pre className="mt-sm whitespace-pre-wrap rounded-md bg-surface-subtle p-md font-body text-body-md">{m.body}</pre>}

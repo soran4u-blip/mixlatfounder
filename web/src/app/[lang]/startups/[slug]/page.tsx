@@ -2,13 +2,13 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, CalendarClock, MessageCircle, ExternalLink, FileText, Globe, MapPin, Users } from "lucide-react";
-import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
+import { formatDate, getDictionary, isLocale, pick, raiseLine } from "@/lib/i18n";
 import { db } from "@/lib/db";
-import { canViewDeck, canViewPerson, getStartup, isBookmarked, startupRoles, startupTeam, startupUpdates } from "@/lib/data";
+import { canManageStartup, canViewDeck, canViewPerson, getStartup, isBookmarked, startupRoles, startupTeam, startupUpdates } from "@/lib/data";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { getCurrentUser, hasRole } from "@/lib/auth";
 import { requestDeckAccessAction, requestIntroAction } from "@/lib/actions";
-import { BUSINESS_MODELS, CITIES, SECTORS, STAGES, TEAM_SIZES, label } from "@/lib/taxonomy";
+import { BUSINESS_MODELS, CITIES, SECTORS, STAGES, TEAM_SIZES, label, RAISE_INSTRUMENTS, RAISE_ROUNDS } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { takeDraft } from "@/lib/drafts";
 import { ShareButton } from "@/components/share-button";
@@ -32,12 +32,14 @@ export default async function StartupProfile({ params, searchParams }: PageProps
   const team = startupTeam(s.id);
   const updates = startupUpdates(s.id);
   const roles = startupRoles(s.id);
-  const isOwner = user?.id === s.owner_id;
   const onTeam = team.some((m) => m.id === user?.id);
+  // The startup's own people (owner or teammates) never see "request an introduction" to themselves.
+  const ownTeam = !!user && (user.id === s.owner_id || onTeam);
+  const canManage = canManageStartup(user, s);
   const bookmarked = user ? isBookmarked(user.id, "startup", s.id) : false;
   const deckReq = user && s.deck_file ? (db().prepare("SELECT status FROM deck_access_requests WHERE startup_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 1").get(s.id, user.id) as { status: string } | undefined) : undefined;
   const canSeeDeck = canViewDeck(user, s);
-  const canSeeFundraising = hasRole(user, "investor", "admin") || isOwner;
+  const canSeeFundraising = hasRole(user, "investor", "admin") || canManage;
   const error = formMessage(first(sp.error), lang);
   const joined = first(sp.joined);
   const draft = error ? await takeDraft(`/${lang}/startups/${s.slug}`) : null;
@@ -86,7 +88,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
           </div>
           <div className="flex shrink-0 flex-wrap gap-sm lg:max-w-[280px] lg:justify-end">
             {/* The profile's main action sits beside the name, not only in the sidebar below the fold. */}
-            {!isOwner && (
+            {!ownTeam && (
               <a href="#request-intro" className="btn-primary w-full sm:w-auto">
                 <MessageCircle className="size-4 text-vibrant-coral" aria-hidden />{t.startups.requestIntro}
               </a>
@@ -95,7 +97,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
             {canSeeDeck && <a href={`/api/v1/startups/${s.id}/deck`} target="_blank" rel="noopener" className="btn-teal"><FileText className="size-4" aria-hidden />{t.deck.view}</a>}
             <BookmarkButton lang={lang} targetType="startup" targetId={s.id} bookmarked={bookmarked} backTo={`/${lang}/startups/${s.slug}`} signedIn={!!user} />
             <ShareButton title={companyName} label={t.common.share} copiedLabel={t.common.linkCopied} />
-            {isOwner && <Link href={`/${lang}/account/startups/${s.id}`} className="btn-primary">{t.startupForm.editTitle}</Link>}
+            {canManage && <Link href={`/${lang}/account/startups/${s.id}`} className="btn-primary">{t.startupForm.editTitle}</Link>}
           </div>
         </div>
         <nav aria-label={lang === "ar" ? "أقسام الملف" : "Profile sections"} className="flex flex-wrap items-center gap-x-lg gap-y-sm border-t border-outline bg-surface-subtle px-lg py-md text-label-md text-on-surface-muted sm:px-xl">
@@ -168,12 +170,16 @@ export default async function StartupProfile({ params, searchParams }: PageProps
                 {roles.map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-base rounded-xl border border-outline p-md transition-colors hover:bg-surface-subtle/60">
                     <div className="min-w-0">
-                      <p className="font-headline text-title-md text-on-surface">{pick(r, "title", lang)}</p>
+                      <Link href={`/${lang}/opportunities/${r.id}`} className="font-headline text-title-md text-on-surface hover:underline">{pick(r, "title", lang)}</Link>
                       <p className="mt-1 text-body-md text-on-surface-subtle">{label(CITIES, r.city, lang)}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-sm">
                       <DeadlinePill deadline={r.deadline} lang={lang} />
-                      <a href={r.apply_url} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t.common.apply}<ExternalLink className="size-3.5" aria-hidden /></a>
+                      {r.apply_mode === "native" ? (
+                        <Link href={`/${lang}/opportunities/${r.id}/apply`} className="btn-ghost">{t.common.apply}</Link>
+                      ) : (
+                        <a href={r.apply_url} target="_blank" rel="noopener noreferrer" className="btn-ghost">{t.common.apply}<ExternalLink className="size-3.5" aria-hidden /></a>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -193,7 +199,18 @@ export default async function StartupProfile({ params, searchParams }: PageProps
                 </div>
               ))}
             </dl>
-            {canSeeFundraising && s.fundraising_status && <p className="mt-base rounded-lg bg-coral-tint p-sm text-label-md text-coral-text">{t.startups.fundraising}</p>}
+            {canSeeFundraising && s.fundraising_status && (
+              <div className="mt-base rounded-lg bg-coral-tint p-sm text-label-md text-coral-text">
+                <p>{t.startups.fundraising}</p>
+                {raiseLine(s, lang, RAISE_ROUNDS, RAISE_INSTRUMENTS) && <p className="mt-1 font-headline font-semibold tabular-nums">{raiseLine(s, lang, RAISE_ROUNDS, RAISE_INSTRUMENTS)}</p>}
+                <dl className="mt-1 grid gap-0.5 text-on-surface-muted">
+                  {!!s.raise_valuation_usd && <div><dt className="inline">{t.startupForm.raiseValuation.replace(/ \(.*\)$/, "")}: </dt><dd className="inline tabular-nums">{new Intl.NumberFormat(lang === "ar" ? "ar-IQ" : "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(s.raise_valuation_usd)}</dd></div>}
+                  {s.raise_close && <div><dt className="inline">{t.startupForm.raiseClose}: </dt><dd className="inline">{formatDate(s.raise_close, lang)}</dd></div>}
+                  {s.raise_traction && <div><dt className="inline">{t.startupForm.raiseTraction.replace(/ \(.*\)$/, "")}: </dt><dd className="inline">{s.raise_traction}</dd></div>}
+                  {s.raise_use && <div><dt className="inline">{t.startupForm.raiseUse}: </dt><dd className="inline">{s.raise_use}</dd></div>}
+                </dl>
+              </div>
+            )}
           </section>
 
           <section className="rounded-2xl border border-outline bg-surface p-lg">
@@ -202,7 +219,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
             {s.verified_at && <p className="mt-sm border-t border-outline pt-sm text-label-md text-on-surface-subtle">{t.startups.verifiedOn} {formatDate(s.verified_at, lang)}</p>}
           </section>
 
-          {!isOwner && s.deck_file && !canSeeDeck && (
+          {!ownTeam && s.deck_file && !canSeeDeck && (
             <section id="deck-access" className="scroll-mt-24 rounded-2xl border border-outline bg-surface p-lg">
               <h2 className="font-headline text-title-md text-on-surface">{t.deckShare.requestTitle}</h2>
               {first(sp.deckreq) === "sent" || deckReq?.status === "pending" ? (
@@ -221,7 +238,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
               )}
             </section>
           )}
-          {!isOwner && (
+          {!ownTeam && (
             <section id="request-intro" className="scroll-mt-24 rounded-2xl border border-coral-border bg-coral-tint/35 p-lg">
               <h2 className="font-headline text-title-lg text-on-surface">{t.startups.requestIntro}</h2>
               <p className="mt-xs text-body-md leading-relaxed text-on-surface-muted">{t.startups.introNote}</p>

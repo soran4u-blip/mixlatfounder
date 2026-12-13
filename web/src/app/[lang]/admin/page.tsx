@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { staffQueue } from "@/lib/data";
 import { db } from "@/lib/db";
 import { formatNumber, getDictionary, isLocale } from "@/lib/i18n";
 import { CITIES, SECTORS, label } from "@/lib/taxonomy";
@@ -11,8 +13,19 @@ export default async function AdminDashboard({ params, searchParams }: PageProps
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const user = await requireRole(lang, "admin", "organizer", "editor");
+  const isAdmin = hasRole(user, "admin");
   const sp = await searchParams;
   const t = getDictionary(lang).admin;
+  const dict = getDictionary(lang);
+  const q = staffQueue(user);
+  // Work waiting for this person; site-wide analytics below are for admins only.
+  const inbox = [
+    { href: "/verification", text: t.verification, n: q.verification },
+    { href: "/opportunities", text: t.opportunities, n: q.opportunities },
+    { href: "/events", text: t.events, n: q.events },
+    { href: "/inquiries", text: t.inquiries, n: q.inquiries },
+    { href: "/programs", text: dict.adminPrograms.title, n: q.programs },
+  ].filter((i) => i.n > 0);
   const one = (sql: string, ...a: string[]) => (db().prepare(sql).get(...a) as { n: number }).n;
   const nowTs = new Date().toISOString().slice(0, 19);
   const kpis = [
@@ -60,7 +73,25 @@ export default async function AdminDashboard({ params, searchParams }: PageProps
     <div className="flex flex-col gap-lg">
       <h1 className="font-headline text-headline-lg text-deep-teal">{t.dashboard}</h1>
       {error && <Notice kind="error">{error}</Notice>}
-      {samples > 0 && <Notice kind="warning">{t.seedWarning}</Notice>}
+      {samples > 0 && isAdmin && <Notice kind="warning">{t.seedWarning}</Notice>}
+      <section aria-labelledby="inbox-title" className="card">
+        <h2 id="inbox-title" className="font-headline text-title-lg">{t.inboxTitle}</h2>
+        {inbox.length ? (
+          <ul className="mt-sm grid gap-sm sm:grid-cols-2">
+            {inbox.map((i) => (
+              <li key={i.href}>
+                <Link href={`/${lang}/admin${i.href}`} className="flex items-center justify-between gap-sm rounded-md border border-outline p-md hover:border-deep-teal">
+                  <span className="font-headline text-label-lg">{i.text}</span>
+                  <span className="rounded-full bg-vibrant-coral px-2 py-0.5 font-headline text-label-md text-white tabular-nums">{formatNumber(i.n, lang)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-xs text-body-md text-on-surface-subtle">{t.inboxEmpty}</p>
+        )}
+      </section>
+      {isAdmin && (<>
       <div className="grid grid-cols-2 gap-base xl:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.label} className="card">
@@ -156,6 +187,7 @@ export default async function AdminDashboard({ params, searchParams }: PageProps
         </div>
       </section>
 
+      </>)}
       {samples > 0 && hasRole(user, "admin") && (
         <form action={deleteSampleDataAction} className="card flex flex-col gap-sm sm:flex-row sm:items-center">
           <input type="hidden" name="lang" value={lang} />

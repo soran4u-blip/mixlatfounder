@@ -55,7 +55,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         {banner && (
           <AnnouncementBanner id={banner.id} title={(lang === "ar" ? banner.title_ar : null) ?? banner.title_en} href={`/${lang}/news#a${banner.id}`} more={t.announce.readMore} dismiss={t.announce.dismiss} />
         )}
-        <main id="main" className="flex-1">{children}</main>
+        <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
         <SiteFooter lang={lang} />
       </body>
     </html>

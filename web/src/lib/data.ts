@@ -9,6 +9,8 @@ export type Startup = {
   registration_no: string | null; affiliation: string | null; verification: string; verification_note: string | null;
   featured: number; fundraising_status: string | null; owner_id: number | null; is_sample: number;
   deck_file?: string | null; deck_visibility?: string; logo?: string | null;
+  raise_round?: string | null; raise_amount_usd?: number | null; raise_use?: string | null;
+  raise_instrument?: string | null; raise_valuation_usd?: number | null; raise_traction?: string | null; raise_close?: string | null;
   created_at: string; verified_at: string | null;
 };
 
@@ -85,10 +87,10 @@ export function getStartupById(id: number): Startup | undefined {
 export function startupTeam(id: number) {
   return db()
     .prepare(
-      `SELECT u.id, u.name, u.headline, u.visibility, m.title FROM startup_members m
+      `SELECT u.id, u.name, u.headline, u.visibility, m.title, m.role FROM startup_members m
        JOIN users u ON u.id = m.user_id WHERE m.startup_id = ?`,
     )
-    .all(id) as { id: number; name: string; headline: string | null; visibility: string; title: string }[];
+    .all(id) as { id: number; name: string; headline: string | null; visibility: string; title: string; role: "manager" | "member" }[];
 }
 
 export function startupUpdates(id: number) {
@@ -117,8 +119,9 @@ export function pastEvents(limit = 20): EventRow[] {
     .all(new Date().toISOString().slice(0, 19), limit) as EventRow[];
 }
 
+/** A public event page: published events, plus cancelled ones so old links explain what happened. */
 export function getEvent(slug: string): EventRow | undefined {
-  return db().prepare(`${EVENT_SELECT} WHERE e.slug = ? AND e.status = 'published'`).get(slug) as EventRow | undefined;
+  return db().prepare(`${EVENT_SELECT} WHERE e.slug = ? AND e.status IN ('published', 'cancelled')`).get(slug) as EventRow | undefined;
 }
 
 export function allEvents(): EventRow[] {
@@ -197,10 +200,41 @@ export function daysUntil(dateIso: string) {
   return Math.ceil((end.getTime() - Date.now()) / 86400_000) - 1;
 }
 
-export type PublicPerson = { id: number; name: string; headline: string | null; city: string | null; bio: string | null; visibility: string; founder_verification?: string };
+export type PublicPerson = {
+  id: number; name: string; headline: string | null; city: string | null; bio: string | null; visibility: string; founder_verification?: string;
+  skills?: string | null; cv_url?: string | null; open_to_work?: number; kind?: "founder" | "mentor" | "investor" | "member";
+};
+
+/** What a person is on Mixlat, for the label above their name: founders own or run a startup; otherwise mentor, investor or member. */
+const PERSON_KIND = `CASE
+  WHEN EXISTS (SELECT 1 FROM startups s WHERE s.owner_id = u.id) OR EXISTS (SELECT 1 FROM startup_members m WHERE m.user_id = u.id) THEN 'founder'
+  WHEN EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = 'mentor') THEN 'mentor'
+  WHEN EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id = u.id AND r.role = 'investor') THEN 'investor'
+  ELSE 'member' END`;
 
 export function getPerson(id: number): PublicPerson | undefined {
-  return db().prepare("SELECT id, name, headline, city, bio, visibility, founder_verification FROM users WHERE id = ?").get(id) as PublicPerson | undefined;
+  return db()
+    .prepare(`SELECT u.id, u.name, u.headline, u.city, u.bio, u.visibility, u.founder_verification, u.skills, u.cv_url, u.open_to_work, ${PERSON_KIND} AS kind
+              FROM users u WHERE u.id = ? AND u.disabled_at IS NULL`)
+    .get(id) as PublicPerson | undefined;
+}
+
+/** The people directory: public profiles for everyone, members-only profiles for signed-in members. */
+export function listPeople(f: { q?: string; city?: string; kind?: string; openToWork?: boolean; signedIn: boolean }): PublicPerson[] {
+  const where = [f.signedIn ? "u.visibility IN ('public', 'members')" : "u.visibility = 'public'", "u.disabled_at IS NULL"];
+  const args: (string | number)[] = [];
+  if (f.q) {
+    where.push("(u.name LIKE ? OR u.headline LIKE ? OR u.skills LIKE ?)");
+    const like = `%${f.q.replace(/[%_]/g, "")}%`;
+    args.push(like, like, like);
+  }
+  if (f.city) { where.push("u.city = ?"); args.push(f.city); }
+  if (f.openToWork) where.push("u.open_to_work = 1");
+  const rows = db()
+    .prepare(`SELECT * FROM (SELECT u.id, u.name, u.headline, u.city, u.bio, u.visibility, u.founder_verification, u.skills, u.cv_url, u.open_to_work, ${PERSON_KIND} AS kind
+              FROM users u WHERE ${where.join(" AND ")}) ${f.kind ? "WHERE kind = ?" : ""} ORDER BY open_to_work DESC, name LIMIT 90`)
+    .all(...args, ...(f.kind ? [f.kind] : [])) as PublicPerson[];
+  return rows.map((r) => ({ ...r }));
 }
 
 /** Public startups a member belongs to (owner or team). */
@@ -270,7 +304,7 @@ export function listMentors(includeAll = false): Mentor[] {
   const rows = db().prepare(`SELECT * FROM mentors ${where} ORDER BY is_sample ASC, name_en ASC`).all() as {
     id: string; user_id: number | null; name_en: string; name_ar: string | null; initials_en: string; initials_ar: string | null;
     role_en: string; role_ar: string | null; expertise: Mentor["expertise"]; city: string; bio_en: string; bio_ar: string | null;
-    availability_en: string; availability_ar: string | null; brand_color: string; status: string; is_sample: number;
+    availability_en: string; availability_ar: string | null; brand_color: string; status: string; is_sample: number; evidence?: string | null;
   }[];
   return rows.map((r) => ({
     id: r.id,
@@ -290,6 +324,7 @@ export function listMentors(includeAll = false): Mentor[] {
     brandColor: r.brand_color,
     status: r.status,
     isSample: r.is_sample,
+    evidence: includeAll ? (r.evidence ?? null) : undefined,
   }));
 }
 
@@ -446,4 +481,62 @@ export function canViewDeck(
   return !!db()
     .prepare("SELECT 1 FROM deck_access_requests WHERE startup_id = ? AND user_id = ? AND status = 'approved'")
     .get(s.id, user.id);
+}
+
+/**
+ * Who may run a startup's page: its owner, a team member with the "manager" role, or an admin.
+ * Owner-only steps (removing people, changing roles, deleting) use `s.owner_id` directly.
+ */
+export function canManageStartup(user: { id: number; roles: string[] } | null, s: { id: number; owner_id: number | null } | undefined | null): boolean {
+  if (!user || !s) return false;
+  if (s.owner_id === user.id || user.roles.includes("admin")) return true;
+  return !!db().prepare("SELECT 1 FROM startup_members WHERE startup_id = ? AND user_id = ? AND role = 'manager'").get(s.id, user.id);
+}
+
+/** Owner plus team managers: the people told about intros, applications and deck requests for a startup. */
+export function startupManagerIds(startupId: number): number[] {
+  return (db()
+    .prepare(`SELECT owner_id AS id FROM startups WHERE id = ? AND owner_id IS NOT NULL
+              UNION SELECT user_id FROM startup_members WHERE startup_id = ? AND role = 'manager'`)
+    .all(startupId, startupId) as { id: number }[]).map((r) => r.id);
+}
+
+/** Startups a person owns or has joined, with their part in each. */
+export function myStartups(userId: number) {
+  return (db()
+    .prepare(`SELECT s.id, s.slug, s.name_en, s.name_ar, s.verification, s.city, s.stage, s.owner_id,
+                CASE WHEN s.owner_id = ? THEN 'owner' ELSE m.role END AS my_role, m.title AS my_title
+              FROM startups s LEFT JOIN startup_members m ON m.startup_id = s.id AND m.user_id = ?
+              WHERE s.owner_id = ? OR m.user_id IS NOT NULL
+              ORDER BY s.owner_id = ? DESC, s.created_at DESC`)
+    .all(userId, userId, userId, userId) as {
+      id: number; slug: string; name_en: string; name_ar: string | null; verification: string; city: string; stage: string;
+      owner_id: number | null; my_role: "owner" | "manager" | "member"; my_title: string | null;
+    }[]).map((r) => ({ ...r }));
+}
+
+/** What is waiting for each staff area, for this person's roles (admin menu badges and the dashboard inbox). */
+export function staffQueue(user: { id: number; roles: string[] }) {
+  const n = (sql: string, ...a: (string | number)[]) => (db().prepare(sql).get(...a) as { n: number }).n;
+  const admin = user.roles.includes("admin");
+  const editor = admin || user.roles.includes("editor");
+  const organizer = user.roles.includes("organizer");
+  return {
+    verification: editor
+      ? n("SELECT COUNT(*) AS n FROM startups WHERE verification = 'pending'") +
+        (admin ? n("SELECT COUNT(*) AS n FROM users WHERE founder_verification = 'pending'") + n("SELECT COUNT(*) AS n FROM investor_profiles WHERE status = 'pending'") : 0)
+      : 0,
+    opportunities: editor ? n("SELECT COUNT(*) AS n FROM opportunities WHERE status = 'pending'") : 0,
+    // Admins approve events; organisers see how many of their own events still wait.
+    events: admin
+      ? n("SELECT COUNT(*) AS n FROM events WHERE status = 'pending'")
+      : organizer ? n("SELECT COUNT(*) AS n FROM events WHERE status = 'pending' AND organizer_id = ?", user.id) : 0,
+    inquiries: admin
+      ? n("SELECT COUNT(*) AS n FROM partner_inquiries WHERE status = 'new'") + n("SELECT COUNT(*) AS n FROM contact_messages WHERE status = 'new'") +
+        n("SELECT COUNT(*) AS n FROM mentorship_requests r JOIN mentors m ON m.id = r.mentor_id WHERE r.status = 'open' AND m.user_id IS NULL")
+      : 0,
+    programs: editor
+      ? n("SELECT COUNT(*) AS n FROM mentors WHERE status = 'pending'") + n("SELECT COUNT(*) AS n FROM cohorts WHERE status = 'pending'")
+      : 0,
+  };
 }

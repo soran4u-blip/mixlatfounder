@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/people/[id
   if (!isLocale(lang)) return {};
   const p = getPerson(Number(id));
   // Only public profiles get a real title and may be indexed.
-  if (!p || p.visibility !== "public") return { title: getDictionary(lang).people.founder, robots: { index: false } };
+  if (!p || p.visibility !== "public") return { title: getDictionary(lang).people.kinds.member, robots: { index: false } };
   return { title: p.name, description: p.headline ?? undefined };
 }
 
@@ -44,17 +44,27 @@ export default async function PersonPage({ params }: PageProps<"/[lang]/people/[
       <header className="flex flex-col gap-base sm:flex-row sm:items-center">
         <span aria-hidden className="flex size-20 shrink-0 items-center justify-center rounded-full bg-deep-teal font-headline text-headline-md text-cream">{initials}</span>
         <div>
-          <p className="font-headline text-label-md uppercase tracking-wide text-coral-text">{t.people.founder}</p>
+          <p className="font-headline text-label-md uppercase tracking-wide text-coral-text">{t.people.kinds[p.kind ?? "member"]}</p>
           <h1 className="font-headline text-headline-lg">{p.name}</h1>
           {p.founder_verification === "verified" && <span className="chip mt-xs text-success"><BadgeCheck className="size-4" aria-hidden /> {t.fver.badge}</span>}
           {p.headline && <p className="text-body-lg text-on-surface-muted">{p.headline}</p>}
           {p.city && p.city in CITIES && <p className="mt-xs inline-flex items-center gap-xs text-body-md text-on-surface-subtle"><MapPin className="size-4" aria-hidden />{label(CITIES, p.city, lang)}</p>}
+          <div className="mt-sm flex flex-wrap items-center gap-xs">
+            {!!p.open_to_work && <span className="chip border-success text-success">{t.people.openToWork}</span>}
+            {p.cv_url && <a href={p.cv_url} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost min-h-9 text-label-md">{t.people.cv}</a>}
+          </div>
         </div>
       </header>
       <div className="mt-xl grid gap-lg lg:grid-cols-[1.2fr_1fr]">
         <section className="card">
           <h2 className="font-headline text-title-lg">{t.startups.about}</h2>
           <p className="mt-sm whitespace-pre-line text-body-md text-on-surface-muted">{p.bio || t.people.noBio}</p>
+          {p.skills && (
+            <>
+              <h3 className="mt-lg font-headline text-title-md">{t.people.skills}</h3>
+              <ul className="mt-xs flex flex-wrap gap-xs">{p.skills.split(", ").map((k) => <li key={k} className="chip">{k}</li>)}</ul>
+            </>
+          )}
         </section>
         {startups.length > 0 && (
           <section className="card">

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDictionary, isLocale } from "@/lib/i18n";
@@ -59,8 +60,10 @@ export default async function ProgramsPage({ params, searchParams }: PageProps<"
 
   const ownedStartups = user
     ? (db()
-        .prepare("SELECT id, name_en, name_ar, city, stage FROM startups WHERE owner_id = ? ORDER BY created_at DESC")
-        .all(user.id) as OwnedStartupOption[]).map((r) => ({ ...r }))
+        .prepare(`SELECT id, name_en, name_ar, city, stage FROM startups
+                   WHERE id IN (SELECT id FROM startups WHERE owner_id = ? UNION SELECT startup_id FROM startup_members WHERE user_id = ? AND role = 'manager')
+                   ORDER BY created_at DESC`)
+        .all(user.id, user.id) as OwnedStartupOption[]).map((r) => ({ ...r }))
     : [];
 
   const readinessByStartup: Record<number, string[]> = {};
@@ -78,7 +81,9 @@ export default async function ProgramsPage({ params, searchParams }: PageProps<"
 
   return (
     <div className="container-page">
-      <PageHeader title={t.programs.title} intro={t.programs.intro} />
+      <PageHeader title={t.programs.title} intro={t.programs.intro}>
+        <Link href={`/${lang}/programs/become-a-mentor`} className="btn-ghost">{t.mentorForm.cta}</Link>
+      </PageHeader>
       {(first(sp.requested) || first(sp.cohort_applied) || first(sp.saved) || error) && (
         <div className="mb-lg">
           {error ? (

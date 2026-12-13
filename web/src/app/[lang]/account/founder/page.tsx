@@ -30,8 +30,8 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
       (SELECT COUNT(*) FROM startup_updates u WHERE u.startup_id = s.id) AS update_count,
       (SELECT COUNT(*) FROM opportunities o WHERE o.startup_id = s.id AND o.category = 'job' AND o.status = 'published' AND o.deadline >= date('now')) AS role_count,
       (SELECT COUNT(*) FROM intro_requests i WHERE i.startup_id = s.id AND i.status = 'pending') AS pending_intros
-    FROM startups s WHERE s.owner_id = ? ORDER BY s.created_at DESC
-  `).all(user.id) as WorkspaceStartup[];
+    FROM startups s WHERE s.id IN (SELECT id FROM startups WHERE owner_id = ? UNION SELECT startup_id FROM startup_members WHERE user_id = ? AND role = 'manager') ORDER BY s.created_at DESC
+  `).all(user.id, user.id) as WorkspaceStartup[];
 
   const totalPending = startups.reduce((n, s) => n + s.pending_intros, 0);
   const totalTeam = startups.reduce((n, s) => n + s.team_count, 0);
@@ -43,20 +43,20 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
     FROM partner_intros pi
     JOIN startups s ON s.id = pi.startup_id
     JOIN partner_inquiries q ON q.id = pi.inquiry_id
-    WHERE s.owner_id = ?
+    WHERE s.id IN (SELECT id FROM startups WHERE owner_id = ? UNION SELECT startup_id FROM startup_members WHERE user_id = ? AND role = 'manager')
     ORDER BY CASE pi.status WHEN 'proposed' THEN 0 ELSE 1 END, pi.created_at DESC
     LIMIT 6
-  `).all(user.id) as { id: number; status: string; note: string | null; created_at: string; startup: string; org_name: string }[];
+  `).all(user.id, user.id) as { id: number; status: string; note: string | null; created_at: string; startup: string; org_name: string }[];
 
   const introRequests = db().prepare(`
     SELECT i.id, i.message, i.created_at, u.name AS requester, s.name_en AS startup
     FROM intro_requests i
     JOIN startups s ON s.id = i.startup_id
     JOIN users u ON u.id = i.requester_id
-    WHERE s.owner_id = ? AND i.status = 'pending'
+    WHERE s.id IN (SELECT id FROM startups WHERE owner_id = ? UNION SELECT startup_id FROM startup_members WHERE user_id = ? AND role = 'manager') AND i.status = 'pending'
     ORDER BY i.created_at DESC
     LIMIT 6
-  `).all(user.id) as { id: number; message: string; created_at: string; requester: string; startup: string }[];
+  `).all(user.id, user.id) as { id: number; message: string; created_at: string; requester: string; startup: string }[];
 
   const workspaceLabel = (status: string) => ({
     proposed: t.founderWorkspace.proposed,

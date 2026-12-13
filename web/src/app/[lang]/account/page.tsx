@@ -3,19 +3,20 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BadgeCheck, Bell, Bookmark, Building2, Download, GraduationCap, Landmark, LayoutDashboard, MonitorSmartphone, Plus, Ticket } from "lucide-react";
 import { db } from "@/lib/db";
-import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
+import { formatDate, getDictionary, isLocale, pick, statusLabel } from "@/lib/i18n";
 import { currentSessionHash, requireUser } from "@/lib/auth";
 import { deviceLabel } from "@/lib/ua";
+import { baghdadNow } from "@/lib/reminders";
 import { ApplicationsList, type AppRow } from "@/components/applications-list";
-import { decideIntroAction, decidePartnerIntroAction, deleteAccountAction, markNotificationsReadAction, requestFounderVerificationAction, signOutOthersAction, updateProfileAction, resendVerificationAction } from "@/lib/actions";
-import { userNotifications } from "@/lib/data";
+import { cancelRegistrationAction, decideIntroAction, decidePartnerIntroAction, deleteAccountAction, leaveTeamAction, markNotificationsReadAction, requestFounderVerificationAction, signOutOthersAction, updateProfileAction, resendVerificationAction } from "@/lib/actions";
+import { myStartups, userNotifications } from "@/lib/data";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { hasRole } from "@/lib/auth";
 import { CITIES, ROLES, label } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { takeDraft } from "@/lib/drafts";
 import { EmptyState, Notice, VerificationBadge } from "@/components/ui";
-import { Field, Select, TextArea } from "@/components/form-bits";
+import { Checkbox, Field, Select, TextArea } from "@/components/form-bits";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -28,17 +29,32 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const error = formMessage(first(sp.error), lang);
   const apps = db()
     .prepare(`SELECT a.id, o.title_en AS opportunity, a.name, a.email, a.phone, a.link, a.message, a.status, a.created_at
-             FROM opportunity_applications a JOIN opportunities o ON o.id = a.opportunity_id WHERE o.submitted_by = ? ORDER BY a.created_at DESC LIMIT 100`)
-    .all(user.id) as AppRow[];
-  const ownsNative = !!db().prepare("SELECT 1 FROM opportunities WHERE submitted_by = ? AND apply_mode = 'native'").get(user.id);
+             FROM opportunity_applications a JOIN opportunities o ON o.id = a.opportunity_id
+             WHERE o.submitted_by = ? OR o.startup_id IN (SELECT id FROM startups WHERE owner_id = ? UNION SELECT startup_id FROM startup_members WHERE user_id = ? AND role = 'manager') ORDER BY a.created_at DESC LIMIT 100`)
+    .all(user.id, user.id, user.id) as AppRow[];
+  const ownsNative = apps.length > 0 || !!db().prepare("SELECT 1 FROM opportunities WHERE (submitted_by = ? OR startup_id IN (SELECT id FROM startups WHERE owner_id = ? UNION SELECT startup_id FROM startup_members WHERE user_id = ? AND role = 'manager')) AND apply_mode = 'native'").get(user.id, user.id, user.id);
+  // What this person applied to (signed in, or earlier with the same email), and what they submitted for review.
+  const myApps = db()
+    .prepare(`SELECT a.id, a.status, a.created_at, o.id AS opp_id, o.title_en, o.title_ar, o.org_name, o.deadline
+             FROM opportunity_applications a JOIN opportunities o ON o.id = a.opportunity_id
+             WHERE a.user_id = ? OR a.email = ? ORDER BY a.created_at DESC LIMIT 50`)
+    .all(user.id, user.email) as { id: number; status: string; created_at: string; opp_id: number; title_en: string; title_ar: string | null; org_name: string; deadline: string }[];
+  const sentIntros = db()
+    .prepare(`SELECT i.id, i.status, i.created_at, s.slug, s.name_en, s.name_ar FROM intro_requests i JOIN startups s ON s.id = i.startup_id
+              WHERE i.requester_id = ? ORDER BY i.created_at DESC LIMIT 30`)
+    .all(user.id) as { id: number; status: string; created_at: string; slug: string; name_en: string; name_ar: string | null }[];
+  const mySubs = db()
+    .prepare("SELECT id, title_en, title_ar, status, review_note, deadline, created_at FROM opportunities WHERE submitted_by = ? ORDER BY created_at DESC LIMIT 50")
+    .all(user.id) as { id: number; title_en: string; title_ar: string | null; status: string; review_note: string | null; deadline: string; created_at: string }[];
   const partnerIntros = db()
     .prepare(`SELECT pi.id, pi.status, pi.note, s.name_en AS startup, q.org_name, q.kind
              FROM partner_intros pi JOIN startups s ON s.id = pi.startup_id JOIN partner_inquiries q ON q.id = pi.inquiry_id
-             WHERE s.owner_id = ? ORDER BY pi.status = 'proposed' DESC, pi.created_at DESC`)
-    .all(user.id) as { id: number; status: string; note: string | null; startup: string; org_name: string; kind: string }[];
+             WHERE s.id IN (SELECT id FROM startups WHERE owner_id = ? UNION SELECT startup_id FROM startup_members WHERE user_id = ? AND role = 'manager') ORDER BY pi.status = 'proposed' DESC, pi.created_at DESC`)
+    .all(user.id, user.id) as { id: number; status: string; note: string | null; startup: string; org_name: string; kind: string }[];
   const fv = db().prepare("SELECT founder_verification AS status, founder_evidence AS evidence, founder_note AS note FROM users WHERE id = ?")
     .get(user.id) as { status: string; evidence: string | null; note: string | null };
-  const isFounder = hasRole(user, "founder") || !!db().prepare("SELECT 1 FROM startups WHERE owner_id = ?").get(user.id);
+  const startups = myStartups(user.id);
+  const isFounder = hasRole(user, "founder") || startups.some((s) => s.my_role !== "member");
   const hasMentorWorkspace = hasRole(user, "mentor", "admin") || !!db().prepare("SELECT 1 FROM mentors WHERE user_id = ?").get(user.id);
   const hasInvestorPortal = hasRole(user, "investor", "admin");
   const notifications = userNotifications(user.id, 15);
@@ -57,20 +73,18 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
 
   const tickets = db()
     .prepare(
-      `SELECT r.ticket_code, r.checked_in_at, e.title_en, e.title_ar, e.starts_at FROM event_registrations r
+      `SELECT r.ticket_code, r.checked_in_at, e.title_en, e.title_ar, e.starts_at, e.status FROM event_registrations r
        JOIN events e ON e.id = r.event_id WHERE r.user_id = ? ORDER BY e.starts_at DESC`,
     )
-    .all(user.id) as { ticket_code: string; checked_in_at: string | null; title_en: string; title_ar: string | null; starts_at: string }[];
-  const startups = db()
-    .prepare("SELECT id, slug, name_en, name_ar, verification FROM startups WHERE owner_id = ? ORDER BY created_at DESC")
-    .all(user.id) as { id: number; slug: string; name_en: string; name_ar: string | null; verification: string }[];
+    .all(user.id) as { ticket_code: string; checked_in_at: string | null; title_en: string; title_ar: string | null; starts_at: string; status: string }[];
+  const nowBaghdad = baghdadNow();
   const intros = db()
     .prepare(
       `SELECT i.id, i.message, i.status, i.created_at, u.name AS requester, u.email AS requester_email, s.name_en, s.name_ar
        FROM intro_requests i JOIN startups s ON s.id = i.startup_id JOIN users u ON u.id = i.requester_id
-       WHERE s.owner_id = ? ORDER BY i.created_at DESC LIMIT 20`,
+       WHERE s.id IN (SELECT id FROM startups WHERE owner_id = ? UNION SELECT startup_id FROM startup_members WHERE user_id = ? AND role = 'manager') ORDER BY i.created_at DESC LIMIT 20`,
     )
-    .all(user.id) as { id: number; message: string; status: string; created_at: string; requester: string; requester_email: string; name_en: string; name_ar: string | null }[];
+    .all(user.id, user.id) as { id: number; message: string; status: string; created_at: string; requester: string; requester_email: string; name_en: string; name_ar: string | null }[];
 
   return (
     <div className="container-page pt-xl">
@@ -105,6 +119,8 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
       )}
       {first(sp.signedout) && <div className="mb-base"><Notice kind="success">{t.security.signedOutOthers}</Notice></div>}
       {first(sp.saved) && <div className="mb-base"><Notice kind="success">{t.account.saved}</Notice></div>}
+      {first(sp.left) && <div className="mb-base"><Notice kind="success">{t.invite.left}</Notice></div>}
+      {first(sp.unregistered) && <div className="mb-base"><Notice kind="success">{t.eventEdit.unregistered}</Notice></div>}
       {error && <div className="mb-base"><Notice kind="error">{error}</Notice></div>}
 
       <div className="grid gap-lg lg:grid-cols-[1.3fr_1fr]">
@@ -118,6 +134,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
               <Select label={t.common.city} name="city" options={CITIES} lang={lang} defaultValue={d.city ?? user.city} includeEmpty />
               <Field label={`${t.common.phone} (${t.common.optional})`} name="phone" type="tel" defaultValue={d.phone ?? user.phone} dir="ltr" />
               <div className="sm:col-span-2"><TextArea label={t.account.bio} name="bio" defaultValue={d.bio ?? user.bio} rows={3} /></div>
+              <Field label={t.people.skillsLabel} name="skills" defaultValue={d.skills ?? user.skills} hint={t.people.skillsHint} />
+              <Field label={t.people.cvLabel} name="cv_url" type="url" defaultValue={d.cv_url ?? user.cv_url} placeholder="https://" dir="ltr" />
+              <div className="sm:col-span-2"><Checkbox name="open_to_work" label={t.people.openToWorkLabel} defaultChecked={d.open_to_work ? d.open_to_work === "on" : !!user.open_to_work} /></div>
               <Select
                 label={t.account.visibility} name="visibility" lang={lang} defaultValue={d.visibility ?? user.visibility}
                 options={{ public: { en: t.account.public, ar: t.account.public }, members: { en: t.account.members, ar: t.account.members }, private: { en: t.account.private, ar: t.account.private } }}
@@ -136,10 +155,22 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
               <ul className="mt-base flex flex-col gap-sm">
                 {startups.map((s) => (
                   <li key={s.id} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-outline p-md">
-                    <Link href={`/${lang}/startups/${s.slug}`} className="font-headline text-title-md hover:underline">{pick(s, "name", lang)}</Link>
-                    <div className="flex items-center gap-sm">
+                    <span className="min-w-0">
+                      <Link href={`/${lang}/startups/${s.slug}`} className="font-headline text-title-md hover:underline">{pick(s, "name", lang)}</Link>
+                      <span className="block text-label-md text-on-surface-subtle">
+                        {s.my_role === "owner" ? t.invite.owned : `${t.invite.joinedTeam}${s.my_title ? ` · ${s.my_title}` : ""} · ${s.my_role === "manager" ? t.invite.manager : t.invite.member}`}
+                      </span>
+                    </span>
+                    <div className="flex flex-wrap items-center gap-sm">
                       <VerificationBadge status={s.verification} lang={lang} />
-                      <Link href={`/${lang}/account/startups/${s.id}`} className="btn-ghost">{t.startupForm.editTitle}</Link>
+                      {s.my_role !== "member" && <Link href={`/${lang}/account/startups/${s.id}`} className="btn-ghost">{t.startupForm.editTitle}</Link>}
+                      {s.my_role !== "owner" && (
+                        <form action={leaveTeamAction}>
+                          <input type="hidden" name="lang" value={lang} />
+                          <input type="hidden" name="startup_id" value={s.id} />
+                          <button className="btn-ghost text-error" title={t.invite.leaveConfirm}>{t.invite.leave}</button>
+                        </form>
+                      )}
                     </div>
                   </li>
                 ))}
@@ -241,7 +272,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
                       </form>
                     ) : (
                       <p className="mt-sm text-label-md text-on-surface-subtle">
-                        {i.status}{i.status === "accepted" && <> · <span dir="ltr">{i.requester_email}</span></>}
+                        {statusLabel(i.status, lang)}{i.status === "accepted" && <> · <span dir="ltr">{i.requester_email}</span></>}
                       </p>
                     )}
                   </li>
@@ -259,14 +290,24 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             {tickets.length ? (
               <ul className="mt-base flex flex-col gap-sm">
                 {tickets.map((k) => (
-                  <li key={k.ticket_code}>
-                    <Link href={`/${lang}/tickets/${k.ticket_code}`} className="flex items-center gap-md rounded-md border border-outline p-md hover:border-deep-teal">
+                  <li key={k.ticket_code} className="flex flex-wrap items-center gap-sm rounded-md border border-outline p-md hover:border-deep-teal">
+                    <Link href={`/${lang}/tickets/${k.ticket_code}`} className="flex min-w-0 flex-1 items-center gap-md">
                       <Ticket className="size-5 text-coral-text" aria-hidden />
                       <span className="flex-1">
                         <span className="block font-headline text-label-lg">{pick(k, "title", lang)}</span>
-                        <span className="text-label-md text-on-surface-subtle">{formatDate(k.starts_at, lang)}</span>
+                        <span className="text-label-md text-on-surface-subtle">
+                          {formatDate(k.starts_at, lang)}{k.status === "cancelled" && <> · <span className="text-error">{statusLabel("cancelled", lang)}</span></>}
+                        </span>
                       </span>
                     </Link>
+                    {k.status === "published" && !k.checked_in_at && k.starts_at.slice(0, 16) > nowBaghdad && (
+                      <form action={cancelRegistrationAction}>
+                        <input type="hidden" name="lang" value={lang} />
+                        <input type="hidden" name="code" value={k.ticket_code} />
+                        <input type="hidden" name="back" value={`/${lang}/account`} />
+                        <button className="btn-ghost min-h-9 text-label-md">{t.eventEdit.unregister}</button>
+                      </form>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -324,8 +365,67 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             </section>
           )}
 
+          <section id="my-applications" className="card scroll-mt-24">
+            <h2 className="section-title">{t.opportunities.myApps}</h2>
+            {myApps.length ? (
+              <ul className="mt-base flex flex-col gap-sm">
+                {myApps.map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-outline p-md">
+                    <span className="min-w-0">
+                      <Link href={`/${lang}/opportunities/${a.opp_id}`} className="font-headline text-label-lg hover:underline">{pick(a, "title", lang)}</Link>
+                      <span className="block text-label-md text-on-surface-subtle">{a.org_name} · {t.opportunities.appliedOn} {formatDate(a.created_at, lang)}</span>
+                    </span>
+                    <span className="chip">{statusLabel(a.status === "new" ? "applied" : a.status, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-sm text-body-md text-on-surface-subtle">
+                {t.opportunities.noApps} <Link href={`/${lang}/opportunities`} className="underline">{t.opportunities.all}</Link>
+              </p>
+            )}
+          </section>
+
+          {sentIntros.length > 0 && (
+            <section id="sent-intros" className="card scroll-mt-24">
+              <h2 className="section-title">{t.account.sentIntros}</h2>
+              <p className="mt-xs text-label-md text-on-surface-subtle">{t.account.sentIntrosNote}</p>
+              <ul className="mt-base flex flex-col gap-sm">
+                {sentIntros.map((i) => (
+                  <li key={i.id} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-outline p-md">
+                    <span className="min-w-0">
+                      <Link href={`/${lang}/startups/${i.slug}`} className="font-headline text-label-lg hover:underline">{pick(i, "name", lang)}</Link>
+                      <span className="block text-label-md text-on-surface-subtle">{formatDate(i.created_at, lang)}</span>
+                    </span>
+                    <span className="chip">{statusLabel(i.status, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {mySubs.length > 0 && (
+            <section id="submissions" className="card scroll-mt-24">
+              <h2 className="section-title">{t.opportunities.mySubs}</h2>
+              <ul className="mt-base flex flex-col gap-sm">
+                {mySubs.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-outline p-md">
+                    <span className="min-w-0">
+                      <Link href={`/${lang}/opportunities/${o.id}`} className="font-headline text-label-lg hover:underline">{pick(o, "title", lang)}</Link>
+                      <span className="block text-label-md text-on-surface-subtle">{t.common.deadline}: {formatDate(o.deadline, lang)}</span>
+                      {o.review_note && o.status !== "published" && (
+                        <span className="block text-label-md text-on-surface-muted">{t.opportunities.reason}: {o.review_note}</span>
+                      )}
+                    </span>
+                    <span className="chip">{statusLabel(o.status, lang)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {ownsNative && (
-            <section className="card">
+            <section id="applications" className="card scroll-mt-24">
               <h2 className="section-title">{t.apply.my}</h2>
               <div className="mt-base"><ApplicationsList rows={apps} lang={lang} backTo={`/${lang}/account`} /></div>
             </section>

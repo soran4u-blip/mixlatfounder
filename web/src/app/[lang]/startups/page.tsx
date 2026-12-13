@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Search, X } from "lucide-react";
-import { formatNumber, getDictionary, isLocale } from "@/lib/i18n";
+import { COUNTS, formatNumber, getDictionary, isLocale, plural } from "@/lib/i18n";
 import { listStartups, logSearch, STARTUP_SORTS, type StartupSort } from "@/lib/data";
 import { CITIES, SECTORS, STAGES, TEAM_SIZES, label } from "@/lib/taxonomy";
 import { first } from "@/lib/form-messages";
@@ -90,9 +90,10 @@ export default async function StartupsPage({ params, searchParams }: PageProps<"
           </form>
         </aside>
         <section aria-live="polite">
+          <h2 className="sr-only">{lang === "ar" ? "النتائج" : "Results"}</h2>
           <div className="mb-base flex flex-wrap items-center gap-sm">
             <p className="font-headline text-label-lg text-on-surface-subtle">
-              {formatNumber(rows.length, lang)} {rows.length === 1 ? t.startups.resultOne : t.startups.results}
+              {plural(rows.length, lang, COUNTS[lang].startups)}
             </p>
             {applied.map((a) => (
               <Link key={a.key} href={a.href} className="chip min-h-8 hover:border-deep-teal hover:text-deep-teal" aria-label={`${t.common.remove}: ${a.text}`}>

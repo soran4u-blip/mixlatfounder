@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, CheckCircle2, FileText, ShieldAlert } from "lucide-react";
 import { db } from "@/lib/db";
-import { getDictionary, isLocale, pick } from "@/lib/i18n";
+import { COUNTS, formatDate, getDictionary, isLocale, pick, plural, statusLabel, raiseLine } from "@/lib/i18n";
 import { requireRole } from "@/lib/auth";
 import { requestDeckAccessAction } from "@/lib/actions";
 import { READINESS_ITEM_IDS } from "@/lib/programs";
-import { CITIES, SECTORS, STAGES, label } from "@/lib/taxonomy";
+import { CITIES, SECTORS, STAGES, label, RAISE_INSTRUMENTS, RAISE_ROUNDS } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { EmptyState, Notice, PageHeader, StartupLogo, VerificationBadge } from "@/components/ui";
 import { Select } from "@/components/form-bits";
@@ -62,7 +62,7 @@ export default async function InvestorPortalPage({ params, searchParams }: PageP
       </form>
 
       <p className="mb-base font-headline text-label-lg text-on-surface-subtle tabular-nums">
-        {deals.length} {t.investors.dealsCount}
+        {plural(deals.length, lang, COUNTS[lang].deals)}
       </p>
 
       {deals.length ? (
@@ -94,8 +94,12 @@ export default async function InvestorPortalPage({ params, searchParams }: PageP
                       <CheckCircle2 className="size-3.5 text-success" aria-hidden /> {t.investors.readiness}: {readyCount}/{totalReady}
                     </span>
                     {s.fundraising_status && (
-                      <span className="chip">{s.fundraising_status}</span>
+                      <span className="chip">{statusLabel(s.fundraising_status, lang)}{raiseLine(s, lang, RAISE_ROUNDS, RAISE_INSTRUMENTS) ? ` · ${raiseLine(s, lang, RAISE_ROUNDS, RAISE_INSTRUMENTS)}` : ""}</span>
                     )}
+                    {s.fundraising_status && s.raise_close && <span className="chip">{t.startupForm.raiseClose}: {formatDate(s.raise_close, lang)}</span>}
+                  </div>
+                  <div>
+                    {s.fundraising_status && s.raise_traction && <p className="mt-sm text-label-md text-on-surface-muted">{s.raise_traction}</p>}
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-sm border-t border-outline pt-base">

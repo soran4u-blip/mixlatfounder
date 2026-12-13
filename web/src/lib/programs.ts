@@ -20,6 +20,8 @@ export type Mentor = {
   brandColor: string;
   status?: string;
   isSample?: number;
+  /** What the person sent when applying to mentor (admins only). */
+  evidence?: string | null;
 };
 
 export type MediaItem = {

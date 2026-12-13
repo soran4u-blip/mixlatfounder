@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
+import { formatDate, getDictionary, isLocale, pick, statusLabel } from "@/lib/i18n";
 import { requireRole } from "@/lib/auth";
 import { listCohorts, listMediaItems, listMentors } from "@/lib/data";
 import {
@@ -16,6 +16,7 @@ import { CITIES, COHORT_APP_STATUSES, MENTOR_EXPERTISE, STAGES, label } from "@/
 import { first, formMessage } from "@/lib/form-messages";
 import { EmptyState, Notice, SampleTag } from "@/components/ui";
 import { Field, Select, TextArea } from "@/components/form-bits";
+import { MentorFields } from "@/components/mentor-fields";
 
 export default async function AdminProgramsPage({ params, searchParams }: PageProps<"/[lang]/admin/programs">) {
   const { lang } = await params;
@@ -69,12 +70,35 @@ export default async function AdminProgramsPage({ params, searchParams }: PagePr
                   {label(MENTOR_EXPERTISE, m.expertise, lang)} · {label(CITIES, m.city, lang)} · {lang === "ar" ? m.availabilityAr : m.availabilityEn}
                 </p>
               </div>
-              <form action={mentorStatusAction} className="flex flex-wrap gap-xs border-t border-outline pt-sm">
+              {m.evidence && m.status === "pending" && (
+                <p className="rounded-md bg-surface-subtle p-sm text-body-md text-on-surface-muted"><strong>{dict.mentorForm.evidenceLabel}:</strong> {m.evidence}</p>
+              )}
+              <form action={mentorStatusAction} className="flex flex-wrap items-end gap-xs border-t border-outline pt-sm">
                 <input type="hidden" name="lang" value={lang} />
                 <input type="hidden" name="id" value={m.id} />
+                {m.status === "pending" && (
+                  <label className="flex min-w-[12rem] flex-1 flex-col gap-1 text-label-md text-on-surface-subtle">
+                    {dict.erev.note}
+                    <input name="note" maxLength={500} className="field py-xs" />
+                  </label>
+                )}
                 {m.status !== "vetted" && <button name="status" value="vetted" className="btn-teal min-h-9">{t.vetted}</button>}
                 {m.status !== "archived" && <button name="status" value="archived" className="btn-ghost min-h-9">{t.archived}</button>}
               </form>
+              <details>
+                <summary className="cursor-pointer text-label-lg text-deep-teal">{dict.mentorForm.edit}</summary>
+                <form action={saveMentorAction} className="mt-sm grid gap-sm sm:grid-cols-2">
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="id" value={m.id} />
+                  <input type="hidden" name="status" value={m.status} />
+                  <Field label={dict.pdir.nameEn} name="name_en" id={`am-name-en-${m.id}`} defaultValue={m.nameEn} required />
+                  <Field label={dict.pdir.nameAr} name="name_ar" id={`am-name-ar-${m.id}`} defaultValue={m.nameAr} dir="rtl" />
+                  <MentorFields lang={lang} idp={`am-${m.id}`} v={{ role_en: m.roleEn, role_ar: m.roleAr, expertise: m.expertise, city: m.city, bio_en: m.bioEn, bio_ar: m.bioAr, availability_en: m.availabilityEn, availability_ar: m.availabilityAr }} />
+                  <Field label={t.linkEmail} name="link_email" id={`am-link-${m.id}`} type="email" dir="ltr" />
+                  <Field label="Brand color" name="brand_color" id={`am-color-${m.id}`} defaultValue={m.brandColor ?? "#131313"} dir="ltr" />
+                  <div className="sm:col-span-2"><button className="btn-primary">{dict.common.save}</button></div>
+                </form>
+              </details>
             </div>
           ))}
         </div>
@@ -165,7 +189,7 @@ export default async function AdminProgramsPage({ params, searchParams }: PagePr
                   <p className="font-headline text-title-md">
                     {lang === "ar" ? c.titleAr : c.titleEn} <SampleTag show={c.isSample} lang={lang} />
                   </p>
-                  <span className="chip">{c.status === "open" ? t.open : t.closed}</span>
+                  <span className="chip">{c.status === "open" ? t.open : c.status === "pending" ? statusLabel("pending", lang) : t.closed}</span>
                 </div>
                 <p className="text-label-md text-on-surface-subtle">
                   {label(CITIES, c.city, lang)} · {label(STAGES, c.stage, lang)} · {formatDate(c.deadline, lang)}

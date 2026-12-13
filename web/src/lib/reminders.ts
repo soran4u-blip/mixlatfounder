@@ -26,6 +26,20 @@ export async function sendEventReminders(eventId: number): Promise<number> {
   return regs.length;
 }
 
+/** Current Baghdad local time as "YYYY-MM-DDTHH:MM" (event times are stored as Baghdad local time). */
+export function baghdadNow(): string {
+  return new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 16);
+}
+
+/** Hours from now until an event starts (event times are stored as Baghdad local time, UTC+3). */
+export function hoursUntil(startsAt: string): number {
+  const startUtc = new Date(`${startsAt.slice(0, 16)}:00+03:00`).getTime();
+  return (startUtc - Date.now()) / 3600_000;
+}
+
+/** The manual "send reminders now" button only works this close to the event, so it never uses up the automatic day-before reminder. */
+export const MANUAL_REMINDER_HOURS = 48;
+
 /** Events starting within the next `hours` hours (Baghdad local time) — used by the scheduled reminder route. */
 export function eventsStartingSoon(hours = 24): number[] {
   const baghdad = (d: Date) => new Date(d.getTime() + 3 * 3600_000).toISOString().slice(0, 19);

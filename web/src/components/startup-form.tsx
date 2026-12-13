@@ -3,7 +3,7 @@ import { getDictionary, type Locale } from "@/lib/i18n";
 import { saveStartupAction } from "@/lib/actions";
 import type { Startup } from "@/lib/data";
 import type { Draft } from "@/lib/drafts";
-import { BUSINESS_MODELS, CITIES, SECTORS, STAGES, TEAM_SIZES } from "@/lib/taxonomy";
+import { BUSINESS_MODELS, CITIES, RAISE_INSTRUMENTS, RAISE_ROUNDS, SECTORS, STAGES, TEAM_SIZES } from "@/lib/taxonomy";
 import { Checkbox, Field, Select, TextArea } from "./form-bits";
 import { RequiredNote } from "./ui";
 
@@ -47,6 +47,17 @@ export function StartupForm({ lang, s, draft }: { lang: Locale; s?: Startup; dra
           <Field label={f.affiliation} name="affiliation" defaultValue={d.affiliation ?? s?.affiliation} />
         </div>
         <Checkbox name="fundraising" label={f.fundraising} defaultChecked={checked("fundraising", !!s?.fundraising_status)} />
+        <fieldset className="grid gap-base rounded-md border border-outline p-md sm:grid-cols-2">
+          <legend className="px-xs text-label-lg text-on-surface-muted">{f.raiseDetails}</legend>
+          <Select label={f.raiseRound} name="raise_round" options={RAISE_ROUNDS} lang={lang} defaultValue={d.raise_round ?? s?.raise_round} includeEmpty emptyLabel="—" />
+          <Field label={f.raiseAmount} name="raise_amount_usd" type="number" defaultValue={d.raise_amount_usd ?? s?.raise_amount_usd ?? undefined} dir="ltr" />
+          <Select label={f.raiseInstrument} name="raise_instrument" options={RAISE_INSTRUMENTS} lang={lang} defaultValue={d.raise_instrument ?? s?.raise_instrument} includeEmpty emptyLabel="—" />
+          <Field label={f.raiseValuation} name="raise_valuation_usd" type="number" defaultValue={d.raise_valuation_usd ?? s?.raise_valuation_usd ?? undefined} dir="ltr" />
+          <Field label={f.raiseClose} name="raise_close" type="date" defaultValue={d.raise_close ?? s?.raise_close ?? undefined} />
+          <div className="sm:col-span-2"><TextArea label={f.raiseTraction} name="raise_traction" defaultValue={d.raise_traction ?? s?.raise_traction} rows={2} /></div>
+          <div className="sm:col-span-2"><TextArea label={f.raiseUse} name="raise_use" defaultValue={d.raise_use ?? s?.raise_use} rows={2} /></div>
+          <p className="text-label-md text-on-surface-subtle sm:col-span-2">{f.raiseNote}</p>
+        </fieldset>
         {canRequest && <Checkbox name="request_verification" label={f.requestVerification} defaultChecked={checked("request_verification", !s)} />}
         {s?.verification_note && <p className="text-body-md text-on-surface-subtle">{s.verification_note}</p>}
       </section>
