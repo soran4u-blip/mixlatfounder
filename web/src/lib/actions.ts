@@ -16,6 +16,7 @@ import { sendMail, templates } from "./mail";
 import { sendEventReminders } from "./reminders";
 import { deleteFile } from "./uploads";
 import { EDITABLE_PAGES } from "./legal-docs";
+import { MENTOR_IDS } from "./programs";
 import {
   BUSINESS_MODELS, CITIES, CONTACT_TOPICS, EVENT_FORMATS, EVENT_TYPES, INQUIRY_KINDS, OPPORTUNITY_CATEGORIES, ROLES, SECTORS,
   SELF_SERVICE_ROLES, STAGES, TEAM_SIZES, PARTNER_KINDS } from "./taxonomy";
@@ -216,6 +217,7 @@ export async function deleteAccountAction(form: FormData) {
     db().prepare("DELETE FROM event_registrations WHERE user_id = ?").run(user.id);
     // Applications sent while signed in carry the member's details: remove them with the account.
     db().prepare("DELETE FROM opportunity_applications WHERE user_id = ?").run(user.id);
+    db().prepare("DELETE FROM mentorship_requests WHERE user_id = ?").run(user.id);
     db().prepare("DELETE FROM users WHERE id = ?").run(user.id);
   });
   audit(null, "user.delete_self", "user", user.id, "Right to erasure");
@@ -649,6 +651,46 @@ export async function contactStatusAction(form: FormData) {
   const status = form.get("status") === "closed" ? "closed" : "new";
   db().prepare("UPDATE contact_messages SET status = ? WHERE id = ?").run(status, id);
   audit(admin.id, `contact.${status}`, "contact_message", id);
+  back(`/${lang}/admin/inquiries`, { saved: "1" });
+}
+
+// ---------- mentorship (plan §4.7) ----------
+
+const MAX_OPEN_MENTOR_REQUESTS = 2;
+
+/** A signed-in founder asks a mentor for a session. Stored for the team to route; max 2 open at once. */
+export async function requestMentorshipAction(form: FormData) {
+  const lang = langOf(form);
+  const path = `/${lang}/programs`;
+  const user = await requireUser(lang);
+  await guarded(form, path, async () => {
+    requireVerifiedEmail(user);
+    await rateLimit("mentorship", 6, 24 * 3600_000);
+    const mentorId = String(form.get("mentor_id") ?? "");
+    if (!MENTOR_IDS.has(mentorId)) throw new FormError("missing");
+    const topic = str(form, "topic", 1000);
+    const startupName = str(form, "startup_name", 120, false) || null;
+    const open = db()
+      .prepare("SELECT mentor_id FROM mentorship_requests WHERE user_id = ? AND status = 'open'")
+      .all(user.id) as { mentor_id: string }[];
+    if (open.some((r) => r.mentor_id === mentorId)) throw new FormError("mentor_dup");
+    if (open.length >= MAX_OPEN_MENTOR_REQUESTS) throw new FormError("mentor_cap");
+    const { lastInsertRowid } = db()
+      .prepare("INSERT INTO mentorship_requests (user_id, mentor_id, startup_name, topic, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run(user.id, mentorId, startupName, topic, nowIso());
+    audit(user.id, "mentorship.request", "mentorship_request", Number(lastInsertRowid), mentorId);
+  });
+  back(path, { requested: "1" });
+}
+
+/** Admin closes a request (frees one of the founder's two slots) or reopens it. */
+export async function mentorshipStatusAction(form: FormData) {
+  const lang = langOf(form);
+  const admin = await requireRole(lang, "admin");
+  const id = Number(form.get("id"));
+  const status = form.get("status") === "closed" ? "closed" : "open";
+  db().prepare("UPDATE mentorship_requests SET status = ? WHERE id = ?").run(status, id);
+  audit(admin.id, `mentorship.${status}`, "mentorship_request", id);
   back(`/${lang}/admin/inquiries`, { saved: "1" });
 }
 

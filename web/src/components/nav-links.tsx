@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 type NavLink = { href: string; text: string };
 
@@ -12,10 +13,21 @@ type NavLink = { href: string; text: string };
 export function NavLinks({ links, variant }: { links: NavLink[]; variant: "desktop" | "mobile" }) {
   const path = usePathname();
   const isActive = (href: string) => path === href || path.startsWith(`${href}/`);
+  const mobileRef = useRef<HTMLElement>(null);
+
+  // The mobile row scrolls sideways; keep the current section in view so "you are here" is never cut off.
+  useEffect(() => {
+    mobileRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [path]);
 
   if (variant === "mobile") {
     return (
-      <nav aria-label="Main" className="flex gap-xs overflow-x-auto pb-sm [scrollbar-width:none] lg:hidden">
+      <nav
+        ref={mobileRef}
+        aria-label="Main"
+        // Bleed into the page padding and fade both edges, so a cut-off item reads as "scroll for more" (NN/g).
+        className="-mx-base flex gap-xs overflow-x-auto scroll-px-base px-base pb-sm [mask-image:linear-gradient(to_right,transparent,black_16px,black_calc(100%-16px),transparent)] [scrollbar-width:none] lg:hidden"
+      >
         {links.map((l) => {
           const active = isActive(l.href);
           return (

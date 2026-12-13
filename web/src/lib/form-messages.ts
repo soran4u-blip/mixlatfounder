@@ -28,6 +28,8 @@ const MESSAGES: Record<string, { en: string; ar: string }> = {
   image_dims: { en: "The image is too small. Use at least 32 × 32 pixels.", ar: "الصورة صغيرة جدًا. استخدم ٣٢ × ٣٢ بكسل على الأقل." },
   image_missing: { en: "Choose an image first.", ar: "اختر صورة أولًا." },
   logo_consent: { en: "Record written consent before publishing this partner.", ar: "سجّل الموافقة الخطية قبل نشر هذا الشريك." },
+  mentor_cap: { en: "You already have 2 open mentorship requests. You can ask again once one of them is closed.", ar: "لديك طلبا إرشاد مفتوحان بالفعل. يمكنك طلب جلسة جديدة بعد إغلاق أحدهما." },
+  mentor_dup: { en: "You already have an open request with this mentor.", ar: "لديك طلب مفتوح مع هذا المرشد بالفعل." },
   self: { en: "You cannot remove your own admin role.", ar: "لا يمكنك إزالة دور المسؤول عن نفسك." },
 };
 

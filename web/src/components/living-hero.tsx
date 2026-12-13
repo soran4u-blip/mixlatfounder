@@ -112,31 +112,21 @@ export function LivingHero({
   const instantMatches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return null;
+    // Match either language, including the Arabic and English names of cities and sectors.
+    const hit = (...values: (string | null | undefined)[]) =>
+      values.some((v) => (v ?? "").toLowerCase().includes(q));
+    const cityNames = (key: string) => [key, label(CITIES, key, "en"), label(CITIES, key, "ar")];
+    const sectorNames = (key: string) => [key, label(SECTORS, key, "en"), label(SECTORS, key, "ar")];
     const matchedStartups = startups
-      .filter(
-        (s) =>
-          s.name_en.toLowerCase().includes(q) ||
-          (s.name_ar ?? "").includes(q) ||
-          s.tagline_en.toLowerCase().includes(q) ||
-          s.city.toLowerCase().includes(q) ||
-          s.sector.toLowerCase().includes(q),
+      .filter((s) =>
+        hit(s.name_en, s.name_ar, s.tagline_en, s.tagline_ar, ...cityNames(s.city), ...sectorNames(s.sector)),
       )
       .slice(0, 3);
     const matchedEvents = events
-      .filter(
-        (e) =>
-          e.title_en.toLowerCase().includes(q) ||
-          (e.title_ar ?? "").includes(q) ||
-          e.city.toLowerCase().includes(q),
-      )
+      .filter((e) => hit(e.title_en, e.title_ar, ...cityNames(e.city)))
       .slice(0, 2);
     const matchedOpps = opportunities
-      .filter(
-        (o) =>
-          o.title_en.toLowerCase().includes(q) ||
-          (o.title_ar ?? "").includes(q) ||
-          o.org_name.toLowerCase().includes(q),
-      )
+      .filter((o) => hit(o.title_en, o.title_ar, o.org_name))
       .slice(0, 2);
     return { startups: matchedStartups, events: matchedEvents, opps: matchedOpps };
   }, [query, startups, events, opportunities]);
@@ -153,8 +143,8 @@ export function LivingHero({
           <p className="text-label-lg font-medium text-on-surface-muted">{t.brand.positioning}</p>
         </div>
 
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-7">
+        <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+          <div className="min-w-0 lg:col-span-7">
             <motion.div
               style={reduced ? undefined : { y: wordmarkY }}
               initial={reduced ? undefined : { opacity: 0, y: 28 }}
@@ -171,7 +161,7 @@ export function LivingHero({
               initial={reduced ? undefined : { opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, delay: 0.1, ease: TOLAN_EASE }}
-              className="mt-6 max-w-2xl font-headline text-3xl font-normal leading-tight tracking-tight text-on-surface sm:text-4xl lg:text-[44px] lg:leading-[1.12] text-balance"
+              className="mt-6 max-w-[42rem] font-headline text-3xl font-normal leading-tight tracking-tight text-on-surface sm:text-4xl lg:text-[44px] lg:leading-[1.12] text-balance"
             >
               {t.home.heroTitle}
             </motion.h1>
@@ -180,12 +170,12 @@ export function LivingHero({
               initial={reduced ? undefined : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.18, ease: TOLAN_EASE }}
-              className="mt-4 max-w-xl text-body-lg text-on-surface-muted text-pretty"
+              className="mt-4 max-w-[36rem] text-body-lg text-on-surface-muted text-pretty"
             >
               {t.home.heroBody}
             </motion.p>
 
-            <div className="relative mt-8 max-w-xl">
+            <div className="relative mt-8 max-w-[36rem]">
               <form
                 action={`/${lang}/startups`}
                 method="GET"
@@ -313,7 +303,7 @@ export function LivingHero({
             style={reduced ? undefined : { y: orbitY }}
             onPointerMove={handleOrbitPointerMove}
             onPointerLeave={handleOrbitPointerLeave}
-            className="relative lg:col-span-5"
+            className="relative min-w-0 lg:col-span-5"
           >
             <div className="relative overflow-hidden rounded-3xl border border-outline bg-surface p-6 sm:p-7">
               <div className="mb-4 flex items-center justify-between gap-3">
@@ -326,7 +316,7 @@ export function LivingHero({
                 </Link>
               </div>
 
-              <div className="relative mx-auto aspect-square w-full max-w-[350px]">
+              <div className="relative mx-auto aspect-square w-[86%] max-w-[350px] sm:w-full">
                 <svg
                   viewBox="0 0 340 340"
                   className="pointer-events-none absolute inset-0 h-full w-full"
@@ -356,43 +346,40 @@ export function LivingHero({
                         ? undefined
                         : isSearching
                         ? { scale: 1.08, rotate: 6 }
-                        : { scale: [1, 1.045, 1], rotate: [0, 2, -2, 0] }
+                        : { scale: [1, 1.06, 1], rotate: [0, 3, 0] }
                     }
+                    // One short settle when the city changes; nothing loops (WCAG 2.2.2).
                     transition={
                       isSearching
                         ? { type: "spring", stiffness: 280, damping: 18 }
-                        : { duration: 7, repeat: Infinity, ease: "easeInOut" }
+                        : { duration: 0.6, ease: "easeInOut" }
                     }
                     className="flex size-24 items-center justify-center rounded-[26px] bg-on-surface shadow-md"
                   >
                     <svg width="46" height="46" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                      <motion.rect
+                      <rect
                         x="3"
                         y="3"
                         width="8"
                         height="8"
                         rx="2.5"
                         fill="#FF5A1F"
-                        animate={reduced ? undefined : { scale: [1, 0.9, 1] }}
-                        transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
                       />
                       <rect x="13" y="3" width="8" height="8" rx="4" fill="#F4F2E7" />
                       <rect x="3" y="13" width="8" height="8" rx="4" fill="#F4F2E7" fillOpacity="0.72" />
-                      <motion.rect
+                      <rect
                         x="13"
                         y="13"
                         width="8"
                         height="8"
                         rx="2.5"
                         fill="#FF5A1F"
-                        animate={reduced ? undefined : { scale: [1, 0.9, 1] }}
-                        transition={{ duration: 4, delay: 1.5, repeat: Infinity, ease: "easeInOut" }}
                       />
                     </svg>
                   </motion.div>
                 </motion.div>
 
-                {CITY_ORBIT.map((node, idx) => {
+                {CITY_ORBIT.map((node) => {
                   const isActive = activeCity === node.key;
                   const count = startups.filter((s) => s.city === node.key).length;
                   return (
@@ -401,20 +388,10 @@ export function LivingHero({
                       type="button"
                       onClick={() => setActiveCity(node.key)}
                       onMouseEnter={() => setActiveCity(node.key)}
+                      aria-pressed={isActive}
                       initial={false}
-                      animate={
-                        reduced
-                          ? undefined
-                          : {
-                              y: isActive ? -3 : [0, idx % 2 === 0 ? -5 : 5, 0],
-                              scale: isActive ? 1.06 : 1,
-                            }
-                      }
-                      transition={
-                        isActive
-                          ? { type: "spring", stiffness: 320, damping: 22 }
-                          : { duration: 5 + idx, repeat: Infinity, ease: "easeInOut" }
-                      }
+                      animate={reduced ? undefined : { y: isActive ? -3 : 0, scale: isActive ? 1.06 : 1 }}
+                      transition={{ type: "spring", stiffness: 320, damping: 22 }}
                       style={{
                         left: `${node.x}%`,
                         top: `${node.y}%`,

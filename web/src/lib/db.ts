@@ -355,6 +355,18 @@ CREATE TABLE IF NOT EXISTS opportunity_applications (
   UNIQUE (opportunity_id, email)
 );
 
+-- Founder → mentor requests (plan §4.7). 'open' requests count toward the 2-active limit.
+CREATE TABLE IF NOT EXISTS mentorship_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mentor_id TEXT NOT NULL,
+  startup_name TEXT,
+  topic TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_mentorship_user ON mentorship_requests (user_id, status);
+
 CREATE INDEX IF NOT EXISTS idx_startups_filters ON startups (verification, sector, city, stage);
 CREATE INDEX IF NOT EXISTS idx_opps_status ON opportunities (status, category, deadline);
 CREATE INDEX IF NOT EXISTS idx_events_start ON events (status, starts_at);
