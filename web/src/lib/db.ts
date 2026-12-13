@@ -2,7 +2,7 @@ import "server-only";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
-import { seedDatabase } from "./seed";
+import { seedDatabase, seedProgramsAndEcosystem } from "./seed";
 
 /**
  * Local development database (Node's built-in SQLite).
@@ -428,5 +428,17 @@ function migrate(conn: DatabaseSync) {
     conn.exec("ALTER TABLE users ADD COLUMN email_verified_at TEXT");
     // Accounts that existed before email checks were added are treated as confirmed.
     conn.exec("UPDATE users SET email_verified_at = created_at");
+  }
+
+  if (!has("mentorship_requests", "scheduled_at")) conn.exec("ALTER TABLE mentorship_requests ADD COLUMN scheduled_at TEXT");
+  if (!has("mentorship_requests", "meeting_url")) conn.exec("ALTER TABLE mentorship_requests ADD COLUMN meeting_url TEXT");
+  if (!has("mentorship_requests", "mentor_note")) conn.exec("ALTER TABLE mentorship_requests ADD COLUMN mentor_note TEXT");
+  if (!has("mentorship_requests", "updated_at")) conn.exec("ALTER TABLE mentorship_requests ADD COLUMN updated_at TEXT");
+  if (!has("outbox", "channel")) conn.exec("ALTER TABLE outbox ADD COLUMN channel TEXT NOT NULL DEFAULT 'email'");
+  // Populate new Programs/Investor/Cohort tables on upgraded DBs unless sample data was already deleted.
+  const usersExist = (conn.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n > 0;
+  const samplesDeleted = !!conn.prepare("SELECT 1 FROM audit_log WHERE action = 'system.delete_samples' LIMIT 1").get();
+  if (usersExist && !samplesDeleted) {
+    seedProgramsAndEcosystem(conn);
   }
 }

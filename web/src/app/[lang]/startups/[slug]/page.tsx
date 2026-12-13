@@ -3,9 +3,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowUpRight, CalendarClock, MessageCircle, ExternalLink, FileText, Globe, MapPin, Users } from "lucide-react";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
-import { canViewPerson, getStartup, startupRoles, startupTeam, startupUpdates } from "@/lib/data";
+import { db } from "@/lib/db";
+import { canViewPerson, getStartup, isBookmarked, startupRoles, startupTeam, startupUpdates } from "@/lib/data";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { getCurrentUser, hasRole } from "@/lib/auth";
-import { requestIntroAction } from "@/lib/actions";
+import { requestDeckAccessAction, requestIntroAction } from "@/lib/actions";
 import { BUSINESS_MODELS, CITIES, SECTORS, STAGES, TEAM_SIZES, label } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { takeDraft } from "@/lib/drafts";
@@ -32,7 +34,9 @@ export default async function StartupProfile({ params, searchParams }: PageProps
   const roles = startupRoles(s.id);
   const isOwner = user?.id === s.owner_id;
   const onTeam = team.some((m) => m.id === user?.id);
-  const canSeeDeck = !!s.deck_file && !!user && (isOwner || onTeam || hasRole(user, "admin", "investor") || s.deck_visibility === "members");
+  const bookmarked = user ? isBookmarked(user.id, "startup", s.id) : false;
+  const deckReq = user && s.deck_file ? (db().prepare("SELECT status FROM deck_access_requests WHERE startup_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 1").get(s.id, user.id) as { status: string } | undefined) : undefined;
+  const canSeeDeck = !!s.deck_file && !!user && (isOwner || onTeam || hasRole(user, "admin", "investor") || s.deck_visibility === "members" || deckReq?.status === "approved");
   const canSeeFundraising = hasRole(user, "investor", "admin") || isOwner;
   const error = formMessage(first(sp.error), lang);
   const joined = first(sp.joined);
@@ -89,6 +93,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
             )}
             {s.website && <a href={s.website} target="_blank" rel="noopener noreferrer" className="btn-ghost"><Globe className="size-4" aria-hidden />{t.common.website}</a>}
             {canSeeDeck && <a href={`/api/v1/startups/${s.id}/deck`} target="_blank" rel="noopener" className="btn-teal"><FileText className="size-4" aria-hidden />{t.deck.view}</a>}
+            <BookmarkButton lang={lang} targetType="startup" targetId={s.id} bookmarked={bookmarked} backTo={`/${lang}/startups/${s.slug}`} signedIn={!!user} />
             <ShareButton title={companyName} label={t.common.share} copiedLabel={t.common.linkCopied} />
             {isOwner && <Link href={`/${lang}/account/startups/${s.id}`} className="btn-primary">{t.startupForm.editTitle}</Link>}
           </div>
@@ -197,6 +202,25 @@ export default async function StartupProfile({ params, searchParams }: PageProps
             {s.verified_at && <p className="mt-sm border-t border-outline pt-sm text-label-md text-on-surface-subtle">{t.startups.verifiedOn} {formatDate(s.verified_at, lang)}</p>}
           </section>
 
+          {!isOwner && s.deck_file && !canSeeDeck && (
+            <section id="deck-access" className="scroll-mt-24 rounded-2xl border border-outline bg-surface p-lg">
+              <h2 className="font-headline text-title-md text-on-surface">{t.deckShare.requestTitle}</h2>
+              {first(sp.deckreq) === "sent" || deckReq?.status === "pending" ? (
+                <div className="mt-sm"><Notice kind="success">{t.deckShare.requestPending}</Notice></div>
+              ) : user ? (
+                <form action={requestDeckAccessAction} className="mt-sm flex flex-col gap-sm">
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="startup_id" value={s.id} />
+                  <input type="hidden" name="back" value={`/${lang}/startups/${s.slug}#deck-access`} />
+                  <p className="text-body-md text-on-surface-muted">{t.deckShare.requestNote}</p>
+                  <textarea name="note" rows={3} maxLength={500} className="field" />
+                  <button className="btn-teal w-full">{t.deckShare.requestBtn}</button>
+                </form>
+              ) : (
+                <Link href={`/${lang}/login?next=/${lang}/startups/${s.slug}#deck-access`} className="btn-ghost mt-sm w-full">{t.common.loginRequired}</Link>
+              )}
+            </section>
+          )}
           {!isOwner && (
             <section id="request-intro" className="scroll-mt-24 rounded-2xl border border-coral-border bg-coral-tint/35 p-lg">
               <h2 className="font-headline text-title-lg text-on-surface">{t.startups.requestIntro}</h2>

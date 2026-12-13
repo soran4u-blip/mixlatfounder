@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { CITIES, label } from "@/lib/taxonomy";
 import { getCurrentUser } from "@/lib/auth";
+import { OfflineTicket } from "@/components/offline-ticket";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -54,6 +55,7 @@ export default async function TicketPage({ params }: PageProps<"/[lang]/tickets/
           ) : (
             <p className="text-center text-body-md text-on-surface-subtle">{t.events.ticketNote}</p>
           )}
+          <OfflineTicket lang={lang} ticket={{ code: row.ticket_code, title: pick(row, "title", lang), when: formatDate(row.starts_at, lang, { dateStyle: "full", timeStyle: "short" }), venue: `${row.venue}, ${label(CITIES, row.city, lang)}`, name: row.name, svg }} />
           <Link href={`/${lang}/events/${row.slug}`} className="btn-ghost">{t.common.back}</Link>
           {/* Delayed account creation: offer an account only after the guest has their ticket (Baymard). */}
           {!user && (

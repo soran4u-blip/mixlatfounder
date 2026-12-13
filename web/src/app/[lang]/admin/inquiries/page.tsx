@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { contactStatusAction, mentorshipStatusAction, partnerIntroStatusAction, proposePartnerIntroAction, updateInquiryAction } from "@/lib/actions";
 import { CONTACT_TOPICS, INQUIRY_KINDS, label } from "@/lib/taxonomy";
 import { first } from "@/lib/form-messages";
-import { MENTORS } from "@/lib/programs";
+import { listMentors } from "@/lib/data";
 import { EmptyState, Notice } from "@/components/ui";
 
 type Inquiry = { id: number; org_name: string; contact_name: string; email: string; phone: string | null; kind: string; message: string; status: string; created_at: string };
@@ -42,8 +42,9 @@ export default async function AdminInquiries({ params, searchParams }: PageProps
        ORDER BY m.status = 'closed', m.created_at DESC LIMIT 100`,
     )
     .all() as { id: number; mentor_id: string; startup_name: string | null; topic: string; status: string; created_at: string; name: string; email: string }[];
+  const allMentors = listMentors(true);
   const mentorName = (id: string) => {
-    const m = MENTORS.find((x) => x.id === id);
+    const m = allMentors.find((x) => x.id === id);
     return m ? (lang === "ar" ? m.nameAr : m.nameEn) : id;
   };
   return (

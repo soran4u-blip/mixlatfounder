@@ -37,7 +37,9 @@ export default async function PartnersPage({ params, searchParams }: PageProps<"
   ];
   return (
     <div className="container-page">
-      <PageHeader title={t.partners.title} intro={t.partners.intro} />
+      <PageHeader title={t.partners.title} intro={t.partners.intro}>
+        <Link href={`/${lang}/investors`} className="btn-ghost">{t.investors.title}</Link>
+      </PageHeader>
       <div className="mb-2xl overflow-hidden rounded-3xl border border-outline bg-panel">
         <div className="aspect-[21/9] w-full overflow-hidden">
           <Image

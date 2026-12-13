@@ -150,7 +150,7 @@ export function DeadlinePill({ deadline, lang }: { deadline: string; lang: Local
   );
 }
 
-export function OpportunityCard({ o, lang }: { o: Opportunity; lang: Locale }) {
+export function OpportunityCard({ o, lang, actionSlot }: { o: Opportunity; lang: Locale; actionSlot?: React.ReactNode }) {
   const t = getDictionary(lang).common;
   return (
     <MagneticSurface className="h-full rounded-2xl border border-outline bg-surface transition-colors duration-200 hover:border-outline-strong/60">
@@ -179,6 +179,8 @@ export function OpportunityCard({ o, lang }: { o: Opportunity; lang: Locale }) {
           <span className="font-headline text-label-md text-on-surface-subtle tabular-nums">
             {t.deadline}: {formatDate(o.deadline, lang)}
           </span>
+          <div className="flex items-center gap-xs">
+          {actionSlot}
           {o.apply_mode === "native" ? (
             <Link href={`/${lang}/opportunities/${o.id}/apply`} className="btn-ghost min-h-9 px-md py-1 text-label-md shrink-0">
               {t.apply}
@@ -188,6 +190,7 @@ export function OpportunityCard({ o, lang }: { o: Opportunity; lang: Locale }) {
               {t.apply}
             </a>
           )}
+          </div>
         </div>
       </article>
     </MagneticSurface>

@@ -1,14 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, Building2, ClipboardList, PlusCircle } from "lucide-react";
+import { ArrowUpRight, Building2, ClipboardList, Download, GraduationCap, PlusCircle } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
-import { CITIES, OPPORTUNITY_CATEGORIES, PARTNER_KINDS, STAGES, label } from "@/lib/taxonomy";
+import { CITIES, COHORT_APP_STATUSES, OPPORTUNITY_CATEGORIES, PARTNER_KINDS, STAGES, label } from "@/lib/taxonomy";
+import { ApplicationsList, type AppRow } from "@/components/applications-list";
 import { EmptyState, Notice, PageHeader } from "@/components/ui";
 import { Field, Select, TextArea } from "@/components/form-bits";
-import { submitPartnerOpportunityAction } from "@/lib/actions";
+import { cohortApplicationStatusAction, submitPartnerOpportunityAction } from "@/lib/actions";
 import { first, formMessage } from "@/lib/form-messages";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -20,7 +21,12 @@ type PartnerWorkspaceRow = {
 };
 
 type PartnerOpportunity = {
-  id: number; title_en: string; title_ar: string | null; category: string; city: string; deadline: string; status: string; created_at: string;
+  id: number; title_en: string; title_ar: string | null; category: string; city: string; deadline: string; status: string; apply_mode: string; created_at: string; app_count: number;
+};
+type PartnerCohortApp = {
+  id: number; cohort_id: number; cohort_title_en: string; cohort_title_ar: string | null; startup_name: string;
+  stage: string; city: string; traction: string | null; pitch: string; status: string; note: string | null; created_at: string;
+  applicant_name: string; applicant_email: string;
 };
 
 export default async function PartnerWorkspacePage({ params, searchParams }: PageProps<"/[lang]/account/partner">) {
@@ -55,10 +61,27 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
       <div className="grid gap-lg">
         {partners.map((p) => {
           const opportunities = db().prepare(
-            `SELECT o.id, o.title_en, o.title_ar, o.category, o.city, o.deadline, o.status, o.created_at
+            `SELECT o.id, o.title_en, o.title_ar, o.category, o.city, o.deadline, o.status, o.apply_mode, o.created_at,
+                    (SELECT COUNT(*) FROM opportunity_applications oa WHERE oa.opportunity_id = o.id) AS app_count
              FROM partner_opportunities po JOIN opportunities o ON o.id = po.opportunity_id
-             WHERE po.partner_id = ? ORDER BY o.created_at DESC LIMIT 12`
+             WHERE po.partner_id = ? ORDER BY o.created_at DESC LIMIT 20`
           ).all(p.id) as PartnerOpportunity[];
+          const partnerApps = db().prepare(
+            `SELECT a.id, o.title_en AS opportunity, a.name, a.email, a.phone, a.link, a.message, a.status, a.created_at
+             FROM opportunity_applications a
+             JOIN opportunities o ON o.id = a.opportunity_id
+             JOIN partner_opportunities po ON po.opportunity_id = o.id
+             WHERE po.partner_id = ? ORDER BY a.created_at DESC LIMIT 60`
+          ).all(p.id) as AppRow[];
+          const cohortApps = db().prepare(
+            `SELECT ca.id, ca.cohort_id, c.title_en AS cohort_title_en, c.title_ar AS cohort_title_ar,
+                    ca.startup_name, ca.stage, ca.city, ca.traction, ca.pitch, ca.status, ca.note, ca.created_at,
+                    u.name AS applicant_name, u.email AS applicant_email
+             FROM cohort_applications ca
+             JOIN cohorts c ON c.id = ca.cohort_id
+             JOIN users u ON u.id = ca.user_id
+             WHERE c.partner_id = ? ORDER BY ca.created_at DESC LIMIT 60`
+          ).all(p.id) as PartnerCohortApp[];
           return (
             <section key={p.id} className="card">
               <div className="flex flex-wrap items-start justify-between gap-base">
@@ -85,10 +108,46 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
                   <h3 className="flex items-center gap-sm font-headline text-title-md"><ClipboardList className="size-5" aria-hidden />{t.partnerWorkspace.opportunityHistory}</h3>
                   {opportunities.length ? (
                     <ul className="mt-sm divide-y divide-outline">
-                      {opportunities.map((o) => <li key={o.id} className="flex flex-wrap items-center gap-sm py-sm"><div className="min-w-0 flex-1"><p className="font-headline text-label-lg">{pick(o, "title", lang)}</p><p className="text-label-md text-on-surface-subtle">{label(OPPORTUNITY_CATEGORIES, o.category, lang)} · {label(CITIES, o.city, lang)} · {t.partnerWorkspace.deadline}: {formatDate(o.deadline, lang)}</p></div><span className="chip">{o.status === "published" ? t.partnerWorkspace.published : o.status === "pending" ? t.partnerWorkspace.pending : o.status}</span></li>)}
+                      {opportunities.map((o) => <li key={o.id} className="flex flex-wrap items-center gap-sm py-sm"><div className="min-w-0 flex-1"><p className="font-headline text-label-lg">{pick(o, "title", lang)}</p><p className="text-label-md text-on-surface-subtle">{label(OPPORTUNITY_CATEGORIES, o.category, lang)} · {label(CITIES, o.city, lang)} · {t.partnerWorkspace.deadline}: {formatDate(o.deadline, lang)}</p></div>{o.app_count > 0 && <a href={`/api/v1/partner/opportunities/${o.id}/applicants.csv`} className="btn-ghost min-h-8 px-sm text-label-md"><Download className="size-3.5" aria-hidden /> {t.partnerOps.exportCsv} ({o.app_count})</a>}<span className="chip">{o.status === "published" ? t.partnerWorkspace.published : o.status === "pending" ? t.partnerWorkspace.pending : o.status}</span></li>)}
                     </ul>
                   ) : <div className="mt-sm"><EmptyState>{t.partnerWorkspace.noOpportunities}</EmptyState></div>}
                 </div>
+                  {partnerApps.length > 0 && (
+                    <div className="mt-xl border-t border-outline pt-lg">
+                      <h3 className="mb-sm font-headline text-title-md">{t.partnerOps.appsTitle}</h3>
+                      <ApplicationsList rows={partnerApps} lang={lang} backTo={`/${lang}/account/partner`} />
+                    </div>
+                  )}
+                  <div className="mt-xl border-t border-outline pt-lg">
+                    <h3 className="mb-sm flex items-center gap-sm font-headline text-title-md"><GraduationCap className="size-5" aria-hidden />{t.partnerOps.cohortsTitle}</h3>
+                    {cohortApps.length > 0 ? (
+                      <ul className="flex flex-col gap-sm">
+                        {cohortApps.map((ca) => (
+                          <li key={ca.id} className="rounded-lg border border-outline p-md">
+                            <div className="flex flex-wrap items-center justify-between gap-sm">
+                              <div>
+                                <p className="font-headline text-label-lg">{ca.startup_name} — {(lang === "ar" ? ca.cohort_title_ar : null) ?? ca.cohort_title_en}</p>
+                                <p className="text-label-md text-on-surface-subtle">{ca.applicant_name} ({ca.applicant_email}) · {label(STAGES, ca.stage, lang)} · {label(CITIES, ca.city, lang)}</p>
+                              </div>
+                              <span className="chip">{label(COHORT_APP_STATUSES, ca.status, lang)}</span>
+                            </div>
+                            {ca.traction && <p className="mt-xs text-label-md text-on-surface-muted">{ca.traction}</p>}
+                            <p className="mt-xs text-body-md text-on-surface-muted">{ca.pitch}</p>
+                            <form action={cohortApplicationStatusAction} className="mt-sm flex flex-wrap items-center gap-xs">
+                              <input type="hidden" name="lang" value={lang} />
+                              <input type="hidden" name="id" value={ca.id} />
+                              <input type="hidden" name="back" value={`/${lang}/account/partner`} />
+                              <select name="status" defaultValue={ca.status} className="field max-w-[12rem] py-xs" aria-label={t.common.status}>
+                                {Object.entries(COHORT_APP_STATUSES).map(([k, v]) => <option key={k} value={k}>{v[lang]}</option>)}
+                              </select>
+                              <input name="note" defaultValue={ca.note ?? ""} placeholder={t.admin.note} className="field min-w-[12rem] flex-1 py-xs" maxLength={500} />
+                              <button className="btn-teal min-h-9 py-xs">{t.partnerOps.updateStatus}</button>
+                            </form>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="text-body-md text-on-surface-subtle">{t.partnerOps.noCohortApps}</p>}
+                  </div>
                 <div className="rounded-xl bg-panel p-lg">
                   <div className="flex items-center gap-sm"><PlusCircle className="size-5 text-coral-text" aria-hidden /><h3 className="font-headline text-title-md">{t.partnerWorkspace.submitOpportunity}</h3></div>
                   <p className="mt-xs text-body-md text-on-surface-muted">{t.partnerWorkspace.reviewNote}</p>

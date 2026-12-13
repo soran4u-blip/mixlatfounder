@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CalendarDays, CalendarPlus, MapPin, MonitorSmartphone, Ticket } from "lucide-react";
 import { formatDate, getDictionary, isLocale, pick, formatNumber } from "@/lib/i18n";
-import { getEvent, userRegistration } from "@/lib/data";
+import { getEvent, isBookmarked, userRegistration } from "@/lib/data";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { getCurrentUser } from "@/lib/auth";
 import { registerForEventAction } from "@/lib/actions";
 import { CITIES, EVENT_FORMATS, EVENT_TYPES, label } from "@/lib/taxonomy";
@@ -32,6 +33,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   const t = getDictionary(lang);
   const user = await getCurrentUser();
   const reg = user ? userRegistration(e.id, user.id) : undefined;
+  const bookmarked = user ? isBookmarked(user.id, "event", e.id) : false;
   const agenda = JSON.parse(e.agenda_json) as AgendaItem[];
   const speakers = JSON.parse(e.speakers_json) as Speaker[];
   const left = Math.max(0, e.capacity - e.registered);
@@ -58,6 +60,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
               <a href={`/api/v1/events/${e.slug}/calendar.ics?lang=${lang}`} className="btn-teal" download>
                 <CalendarPlus className="size-4" aria-hidden /> {t.events.addToCalendar}
               </a>
+              <BookmarkButton lang={lang} targetType="event" targetId={e.id} bookmarked={bookmarked} backTo={`/${lang}/events/${e.slug}`} signedIn={!!user} />
               <ShareButton title={pick(e, "title", lang)} label={t.common.share} copiedLabel={t.common.linkCopied} />
             </div>
           </div>

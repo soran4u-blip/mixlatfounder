@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   const t = getDictionary(lang);
   return {
     metadataBase: new URL(SITE_URL),
+    manifest: "/manifest.webmanifest",
     title: { default: `${t.brand.name} — ${t.brand.positioning}`, template: `%s · ${t.brand.name}` },
     description: t.home.heroBody,
     alternates: { languages: { en: "/en", ar: "/ar" } },

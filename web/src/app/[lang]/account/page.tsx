@@ -1,13 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Building2, Download, LayoutDashboard, MonitorSmartphone, Plus, Ticket } from "lucide-react";
+import { BadgeCheck, Bell, Bookmark, Building2, Download, GraduationCap, Landmark, LayoutDashboard, MonitorSmartphone, Plus, Ticket } from "lucide-react";
 import { db } from "@/lib/db";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { currentSessionHash, requireUser } from "@/lib/auth";
 import { deviceLabel } from "@/lib/ua";
 import { ApplicationsList, type AppRow } from "@/components/applications-list";
-import { decideIntroAction, decidePartnerIntroAction, deleteAccountAction, requestFounderVerificationAction, signOutOthersAction, updateProfileAction, resendVerificationAction } from "@/lib/actions";
+import { decideIntroAction, decidePartnerIntroAction, deleteAccountAction, markNotificationsReadAction, requestFounderVerificationAction, signOutOthersAction, updateProfileAction, resendVerificationAction } from "@/lib/actions";
+import { userNotifications } from "@/lib/data";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { hasRole } from "@/lib/auth";
 import { CITIES, ROLES, label } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
@@ -37,6 +39,13 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const fv = db().prepare("SELECT founder_verification AS status, founder_evidence AS evidence, founder_note AS note FROM users WHERE id = ?")
     .get(user.id) as { status: string; evidence: string | null; note: string | null };
   const isFounder = hasRole(user, "founder") || !!db().prepare("SELECT 1 FROM startups WHERE owner_id = ?").get(user.id);
+  const hasMentorWorkspace = hasRole(user, "mentor", "admin") || !!db().prepare("SELECT 1 FROM mentors WHERE user_id = ?").get(user.id);
+  const hasInvestorPortal = hasRole(user, "investor", "admin");
+  const notifications = userNotifications(user.id, 15);
+  const savedStartups = db().prepare("SELECT s.id, s.slug, s.name_en, s.name_ar FROM user_bookmarks b JOIN startups s ON s.id = b.target_id WHERE b.user_id = ? AND b.target_type = 'startup' ORDER BY b.created_at DESC").all(user.id) as { id: number; slug: string; name_en: string; name_ar: string | null }[];
+  const savedEvents = db().prepare("SELECT e.id, e.slug, e.title_en, e.title_ar, e.starts_at FROM user_bookmarks b JOIN events e ON e.id = b.target_id WHERE b.user_id = ? AND b.target_type = 'event' ORDER BY b.created_at DESC").all(user.id) as { id: number; slug: string; title_en: string; title_ar: string | null; starts_at: string }[];
+  const savedOpps = db().prepare("SELECT o.id, o.title_en, o.title_ar, o.org_name, o.deadline FROM user_bookmarks b JOIN opportunities o ON o.id = b.target_id WHERE b.user_id = ? AND b.target_type = 'opportunity' ORDER BY b.created_at DESC").all(user.id) as { id: number; title_en: string; title_ar: string | null; org_name: string; deadline: string }[];
+  const totalSaved = savedStartups.length + savedEvents.length + savedOpps.length;
   const hasPartnerWorkspace = user.roles.includes("partner") && !!db().prepare("SELECT 1 FROM partner_members pm JOIN partners p ON p.id = pm.partner_id WHERE pm.user_id = ?").get(user.id);
   const current = await currentSessionHash();
   const sessions = db()
@@ -75,6 +84,8 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
         <div className="flex flex-wrap gap-sm">
           {isFounder && <Link href={`/${lang}/account/founder`} className="btn-primary"><LayoutDashboard className="size-4" aria-hidden />{t.founderWorkspace.title}</Link>}
           {hasPartnerWorkspace && <Link href={`/${lang}/account/partner`} className="btn-ghost"><Building2 className="size-4" aria-hidden />{t.partnerWorkspace.title}</Link>}
+          {hasMentorWorkspace && <Link href={`/${lang}/account/mentor`} className="btn-ghost"><GraduationCap className="size-4" aria-hidden />{t.mentorWorkspace.title}</Link>}
+          {hasInvestorPortal ? <Link href={`/${lang}/account/investor`} className="btn-ghost"><Landmark className="size-4" aria-hidden />{t.investors.openPortal}</Link> : <Link href={`/${lang}/investors`} className="btn-ghost"><Landmark className="size-4" aria-hidden />{t.investors.nav}</Link>}
         </div>
       </div>
       {first(sp.welcome) && <div className="mb-base"><Notice kind="success">{t.home.founderBody}</Notice></div>}
@@ -135,6 +146,81 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
               </ul>
             ) : (
               <div className="mt-base"><EmptyState>{t.account.noStartups}</EmptyState></div>
+            )}
+          </section>
+
+
+          <section id="notifications" className="card scroll-mt-24">
+            <div className="flex flex-wrap items-center justify-between gap-sm">
+              <h2 className="section-title flex items-center gap-sm"><Bell className="size-5 text-coral-text" aria-hidden />{t.bookmarks.notificationsTitle}</h2>
+              {notifications.some((n) => !n.read_at) && (
+                <form action={markNotificationsReadAction}>
+                  <input type="hidden" name="lang" value={lang} />
+                  <button className="btn-ghost min-h-9">{t.bookmarks.markAllRead}</button>
+                </form>
+              )}
+            </div>
+            {notifications.length ? (
+              <ul className="mt-base flex flex-col gap-sm">
+                {notifications.map((n) => (
+                  <li key={n.id} className={`rounded-md border p-md ${n.read_at ? "border-outline opacity-75" : "border-coral-border bg-coral-tint/25"}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-sm">
+                      <div className="min-w-0 flex-1">
+                        {n.href ? (
+                          <Link href={n.href} className="font-headline text-label-lg hover:underline">{pick(n, "title", lang)}</Link>
+                        ) : (
+                          <p className="font-headline text-label-lg">{pick(n, "title", lang)}</p>
+                        )}
+                        {pick(n, "body", lang) && <p className="mt-xs text-body-md text-on-surface-muted">{pick(n, "body", lang)}</p>}
+                        <p className="mt-xs text-label-md text-on-surface-subtle">{formatDate(n.created_at, lang)}</p>
+                      </div>
+                      {!n.read_at && (
+                        <form action={markNotificationsReadAction}>
+                          <input type="hidden" name="lang" value={lang} />
+                          <input type="hidden" name="id" value={n.id} />
+                          <button className="btn-ghost min-h-8 px-sm text-label-md">{t.bookmarks.markRead}</button>
+                        </form>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-base"><EmptyState>{t.bookmarks.notificationsEmpty}</EmptyState></div>
+            )}
+          </section>
+
+          <section id="saved" className="card scroll-mt-24">
+            <h2 className="section-title flex items-center gap-sm"><Bookmark className="size-5 text-coral-text" aria-hidden />{t.bookmarks.savedTitle}</h2>
+            {totalSaved ? (
+              <ul className="mt-base flex flex-col gap-sm">
+                {savedStartups.map((s) => (
+                  <li key={`st-${s.id}`} className="flex items-center justify-between gap-sm rounded-md border border-outline p-md">
+                    <Link href={`/${lang}/startups/${s.slug}`} className="font-headline text-label-lg hover:underline">{pick(s, "name", lang)}</Link>
+                    <BookmarkButton compact lang={lang} targetType="startup" targetId={s.id} bookmarked backTo={`/${lang}/account#saved`} signedIn />
+                  </li>
+                ))}
+                {savedEvents.map((e) => (
+                  <li key={`ev-${e.id}`} className="flex items-center justify-between gap-sm rounded-md border border-outline p-md">
+                    <div>
+                      <Link href={`/${lang}/events/${e.slug}`} className="font-headline text-label-lg hover:underline">{pick(e, "title", lang)}</Link>
+                      <p className="text-label-md text-on-surface-subtle">{formatDate(e.starts_at, lang)}</p>
+                    </div>
+                    <BookmarkButton compact lang={lang} targetType="event" targetId={e.id} bookmarked backTo={`/${lang}/account#saved`} signedIn />
+                  </li>
+                ))}
+                {savedOpps.map((o) => (
+                  <li key={`op-${o.id}`} className="flex items-center justify-between gap-sm rounded-md border border-outline p-md">
+                    <div>
+                      <Link href={`/${lang}/opportunities`} className="font-headline text-label-lg hover:underline">{pick(o, "title", lang)}</Link>
+                      <p className="text-label-md text-on-surface-subtle">{o.org_name} · {formatDate(o.deadline, lang)}</p>
+                    </div>
+                    <BookmarkButton compact lang={lang} targetType="opportunity" targetId={o.id} bookmarked backTo={`/${lang}/account#saved`} signedIn />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-base"><EmptyState>{t.bookmarks.savedEmpty}</EmptyState></div>
             )}
           </section>
 

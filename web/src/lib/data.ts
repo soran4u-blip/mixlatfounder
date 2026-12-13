@@ -261,3 +261,171 @@ export function publishedPartners(): Partner[] {
 export function getPartner(slug: string): Partner | undefined {
   return db().prepare("SELECT * FROM partners WHERE slug = ? AND status = 'published' AND logo_consent = 1").get(slug) as Partner | undefined;
 }
+
+
+import type { Cohort, MediaItem, Mentor } from "./programs";
+
+export function listMentors(includeAll = false): Mentor[] {
+  const where = includeAll ? "" : "WHERE status = 'vetted'";
+  const rows = db().prepare(`SELECT * FROM mentors ${where} ORDER BY is_sample ASC, name_en ASC`).all() as {
+    id: string; user_id: number | null; name_en: string; name_ar: string | null; initials_en: string; initials_ar: string | null;
+    role_en: string; role_ar: string | null; expertise: Mentor["expertise"]; city: string; bio_en: string; bio_ar: string | null;
+    availability_en: string; availability_ar: string | null; brand_color: string; status: string; is_sample: number;
+  }[];
+  return rows.map((r) => ({
+    id: r.id,
+    userId: r.user_id,
+    nameEn: r.name_en,
+    nameAr: r.name_ar ?? r.name_en,
+    initialsEn: r.initials_en,
+    initialsAr: r.initials_ar ?? r.initials_en,
+    roleEn: r.role_en,
+    roleAr: r.role_ar ?? r.role_en,
+    expertise: r.expertise,
+    city: r.city,
+    bioEn: r.bio_en,
+    bioAr: r.bio_ar ?? r.bio_en,
+    availabilityEn: r.availability_en,
+    availabilityAr: r.availability_ar ?? r.availability_en,
+    brandColor: r.brand_color,
+    status: r.status,
+    isSample: r.is_sample,
+  }));
+}
+
+export function listMediaItems(includeAll = false): MediaItem[] {
+  const where = includeAll ? "" : "WHERE status = 'published'";
+  const rows = db().prepare(`SELECT * FROM media_items ${where} ORDER BY published_at DESC, created_at DESC`).all() as {
+    id: string; kind: string; kind_en: string; kind_ar: string | null; title_en: string; title_ar: string | null;
+    summary_en: string; summary_ar: string | null; guest_en: string; guest_ar: string | null;
+    duration_en: string; duration_ar: string | null; cover_image: string | null; url: string | null;
+    sponsored: number; status: string; is_sample: number; published_at: string;
+  }[];
+  return rows.map((r) => ({
+    id: r.id,
+    kind: r.kind,
+    kindEn: r.kind_en,
+    kindAr: r.kind_ar ?? r.kind_en,
+    titleEn: r.title_en,
+    titleAr: r.title_ar ?? r.title_en,
+    summaryEn: r.summary_en,
+    summaryAr: r.summary_ar ?? r.summary_en,
+    guestOrAuthor: r.guest_en,
+    guestOrAuthorAr: r.guest_ar ?? r.guest_en,
+    durationOrRead: r.duration_en,
+    durationOrReadAr: r.duration_ar ?? r.duration_en,
+    publishedAt: r.published_at,
+    sponsored: !!r.sponsored,
+    coverImage: r.cover_image || "/images/mixlat_founders_collaboration_1796931696307.webp",
+    url: r.url,
+    status: r.status,
+    isSample: r.is_sample,
+  }));
+}
+
+export function listCohorts(includeAll = false): Cohort[] {
+  const where = includeAll ? "" : "WHERE c.status = 'open'";
+  const rows = db().prepare(
+    `SELECT c.*, p.name_en AS partner_name_en, p.name_ar AS partner_name_ar
+     FROM cohorts c LEFT JOIN partners p ON p.id = c.partner_id
+     ${where} ORDER BY c.deadline ASC, c.created_at DESC`
+  ).all() as {
+    id: number; slug: string; partner_id: number | null; partner_name_en: string | null; partner_name_ar: string | null;
+    title_en: string; title_ar: string | null; summary_en: string; summary_ar: string | null;
+    city: string; stage: string; deadline: string; starts_at: string | null; status: string; is_sample: number;
+  }[];
+  return rows.map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    partnerId: r.partner_id,
+    partnerNameEn: r.partner_name_en,
+    partnerNameAr: r.partner_name_ar,
+    titleEn: r.title_en,
+    titleAr: r.title_ar ?? r.title_en,
+    summaryEn: r.summary_en,
+    summaryAr: r.summary_ar ?? r.summary_en,
+    city: r.city,
+    stage: r.stage,
+    deadline: r.deadline,
+    startsAt: r.starts_at,
+    status: r.status,
+    isSample: r.is_sample,
+  }));
+}
+
+export function startupReadinessItems(startupId: number): string[] {
+  return (
+    db().prepare("SELECT item_id FROM startup_readiness WHERE startup_id = ?").all(startupId) as { item_id: string }[]
+  ).map((r) => r.item_id);
+}
+
+export function isBookmarked(userId: number, targetType: "startup" | "event" | "opportunity", targetId: number): boolean {
+  return !!db()
+    .prepare("SELECT 1 FROM user_bookmarks WHERE user_id = ? AND target_type = ? AND target_id = ?")
+    .get(userId, targetType, targetId);
+}
+
+export function userBookmarkSet(userId: number, targetType: "startup" | "event" | "opportunity"): Set<number> {
+  const rows = db()
+    .prepare("SELECT target_id FROM user_bookmarks WHERE user_id = ? AND target_type = ?")
+    .all(userId, targetType) as { target_id: number }[];
+  return new Set(rows.map((r) => r.target_id));
+}
+
+export type NotificationRow = {
+  id: number; kind: string; title_en: string; title_ar: string | null;
+  body_en: string | null; body_ar: string | null; href: string | null;
+  read_at: string | null; created_at: string;
+};
+
+export function unreadNotificationCount(userId: number): number {
+  const row = db().prepare("SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL").get(userId) as { n: number };
+  return row.n;
+}
+
+export function userNotifications(userId: number, limit = 25): NotificationRow[] {
+  return db()
+    .prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY read_at IS NOT NULL, created_at DESC LIMIT ?")
+    .all(userId, limit) as NotificationRow[];
+}
+
+export function notifyUser(
+  userId: number,
+  n: { kind: string; titleEn: string; titleAr?: string; bodyEn?: string; bodyAr?: string; href?: string },
+) {
+  db()
+    .prepare("INSERT INTO notifications (user_id, kind, title_en, title_ar, body_en, body_ar, href, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+    .run(userId, n.kind, n.titleEn, n.titleAr ?? n.titleEn, n.bodyEn ?? null, n.bodyAr ?? n.bodyEn ?? null, n.href ?? null, nowIso());
+}
+
+export type InvestorDirectoryRow = {
+  user_id: number; name: string; headline: string | null; city: string | null; visibility: string;
+  org_name: string; investor_kind: string; thesis_en: string; thesis_ar: string | null;
+  sectors_json: string; stages_json: string; cities_json: string; website: string | null;
+  status: string; is_sample: number; verified_at: string | null;
+};
+
+export function listVerifiedInvestors(filters: { q?: string; kind?: string; sector?: string; city?: string } = {}): InvestorDirectoryRow[] {
+  const rows = db().prepare(
+    `SELECT ip.*, u.name, u.headline, u.city, u.visibility
+     FROM investor_profiles ip JOIN users u ON u.id = ip.user_id
+     WHERE ip.status = 'verified'
+     ORDER BY ip.is_sample ASC, ip.verified_at DESC, ip.org_name ASC`
+  ).all() as InvestorDirectoryRow[];
+  const q = filters.q ? normalizeArabic(filters.q) : "";
+  return rows.filter((r) => {
+    if (filters.kind && r.investor_kind !== filters.kind) return false;
+    if (filters.sector) {
+      const s = JSON.parse(r.sectors_json) as string[];
+      if (!s.includes(filters.sector)) return false;
+    }
+    if (filters.city) {
+      const c = JSON.parse(r.cities_json) as string[];
+      if (!c.includes(filters.city) && r.city !== filters.city) return false;
+    }
+    if (q) {
+      return [r.org_name, r.name, r.thesis_en, r.thesis_ar, r.headline].filter(Boolean).some((v) => normalizeArabic(String(v)).includes(q));
+    }
+    return true;
+  });
+}

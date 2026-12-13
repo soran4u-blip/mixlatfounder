@@ -13,7 +13,7 @@ export const mailConfigured = () => !!(process.env.RESEND_API_KEY && process.env
 export async function sendMail(to: string, mail: { subject: string; body: string }, kind: string) {
   const live = mailConfigured();
   const row = db()
-    .prepare("INSERT INTO outbox (to_email, subject, body, kind, status, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .prepare("INSERT INTO outbox (to_email, subject, body, kind, status, channel, created_at) VALUES (?, ?, ?, ?, ?, 'email', ?)")
     .run(to, mail.subject, live ? null : mail.body, kind, live ? "queued" : "logged", nowIso());
   if (!live) return;
   const id = Number(row.lastInsertRowid);
@@ -23,6 +23,31 @@ export async function sendMail(to: string, mail: { subject: string; body: string
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: process.env.MAIL_FROM, to: [to], subject: mail.subject, text: mail.body }),
       signal: AbortSignal.timeout(10_000),
+    });
+    db().prepare("UPDATE outbox SET status = ?, error = ? WHERE id = ?")
+      .run(res.ok ? "sent" : "failed", res.ok ? null : `HTTP ${res.status}`, id);
+  } catch (e) {
+    db().prepare("UPDATE outbox SET status = 'failed', error = ? WHERE id = ?").run(String((e as Error).message).slice(0, 200), id);
+  }
+}
+
+
+export const whatsappWebhookConfigured = () => !!process.env.WHATSAPP_WEBHOOK_URL;
+
+/** Optional WhatsApp / webhook notification bridge. Always logs in outbox with channel = 'whatsapp'. */
+export async function sendWebhookNotification(recipient: string, subject: string, body: string, kind: string) {
+  const hook = process.env.WHATSAPP_WEBHOOK_URL;
+  const row = db()
+    .prepare("INSERT INTO outbox (to_email, subject, body, kind, status, channel, created_at) VALUES (?, ?, ?, ?, ?, 'whatsapp', ?)")
+    .run(recipient, subject, hook ? null : body, kind, hook ? "queued" : "logged", nowIso());
+  if (!hook) return;
+  const id = Number(row.lastInsertRowid);
+  try {
+    const res = await fetch(hook, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ to: recipient, subject, message: body, kind }),
+      signal: AbortSignal.timeout(8_000),
     });
     db().prepare("UPDATE outbox SET status = ?, error = ? WHERE id = ?")
       .run(res.ok ? "sent" : "failed", res.ok ? null : `HTTP ${res.status}`, id);
@@ -100,4 +125,54 @@ export const templates = {
     lang === "ar"
       ? { subject: `طلب جديد على: ${a.title}`, body: `قدّم ${a.name} على «${a.title}». راجع الطلبات من حسابك:\n${url("/ar/account")}${sign.ar}` }
       : { subject: `New application: ${a.title}`, body: `${a.name} applied to "${a.title}". Review applications from your account:\n${url("/en/account")}${sign.en}` },
+  mentorshipUpdate: (lang: Locale, m: { mentor: string; status: string; scheduledAt?: string | null; meetingUrl?: string | null; note?: string | null }) =>
+    lang === "ar"
+      ? {
+          subject: `تحديث جلسة الإرشاد مع ${m.mentor}`,
+          body: `حالة طلبك الآن: ${m.status}${m.scheduledAt ? `\nالموعد المقترح: ${m.scheduledAt}` : ""}${m.meetingUrl ? `\nرابط الجلسة: ${m.meetingUrl}` : ""}${m.note ? `\nملاحظة المرشد: ${m.note}` : ""}\n\n${url("/ar/programs")}${sign.ar}`,
+        }
+      : {
+          subject: `Mentorship update from ${m.mentor}`,
+          body: `Your mentorship request status is now: ${m.status}${m.scheduledAt ? `\nScheduled time: ${m.scheduledAt}` : ""}${m.meetingUrl ? `\nMeeting link: ${m.meetingUrl}` : ""}${m.note ? `\nMentor note: ${m.note}` : ""}\n\n${url("/en/programs")}${sign.en}`,
+        },
+  deckAccessRequested: (lang: Locale, d: { startup: string; startupId: number; requester: string; note?: string | null }) =>
+    lang === "ar"
+      ? {
+          subject: `طلب اطلاع على العرض التقديمي: ${d.startup}`,
+          body: `طلب ${d.requester} الاطلاع على العرض التقديمي لـ ${d.startup}.${d.note ? `\n\nالرسالة: ${d.note}` : ""}\n\nراجع الطلب من مساحة العمل:\n${url(`/ar/account/startups/${d.startupId}#deck`)}${sign.ar}`,
+        }
+      : {
+          subject: `Pitch deck access request for ${d.startup}`,
+          body: `${d.requester} requested access to the pitch deck for ${d.startup}.${d.note ? `\n\nNote: ${d.note}` : ""}\n\nReview the request in your founder workspace:\n${url(`/en/account/startups/${d.startupId}#deck`)}${sign.en}`,
+        },
+  deckAccessApproved: (lang: Locale, d: { startup: string; link: string; expiresAt: string }) =>
+    lang === "ar"
+      ? {
+          subject: `تمت الموافقة على رابط العرض التقديمي: ${d.startup}`,
+          body: `شارك مؤسس ${d.startup} رابطًا خاصًا ومؤقتًا للعرض التقديمي (صالح حتى ${d.expiresAt}):\n${url(d.link)}${sign.ar}`,
+        }
+      : {
+          subject: `Pitch deck access granted: ${d.startup}`,
+          body: `The founder of ${d.startup} shared a private expiring pitch deck link (valid until ${d.expiresAt}):\n${url(d.link)}${sign.en}`,
+        },
+  investorVerified: (lang: Locale, v: { org: string; approved: boolean; note?: string | null }) =>
+    lang === "ar"
+      ? {
+          subject: v.approved ? `تم اعتماد ملف المستثمر: ${v.org}` : `تحديث حول طلب ملف المستثمر: ${v.org}`,
+          body: `${v.approved ? "أصبح ملفك ظاهرًا الآن في دليل المستثمرين الموثقين ويمكنك فتح مساحة المستثمر." : "لم نتمكن من اعتماد ملف المستثمر حاليًا."}${v.note ? `\n\nملاحظة الفريق: ${v.note}` : ""}\n\n${url("/ar/investors")}${sign.ar}`,
+        }
+      : {
+          subject: v.approved ? `Investor profile verified: ${v.org}` : `Update on your investor profile: ${v.org}`,
+          body: `${v.approved ? "Your profile is now live in the Vetted Investor Directory and your Investor Portal is active." : "We could not verify your investor profile yet."}${v.note ? `\n\nTeam note: ${v.note}` : ""}\n\n${url("/en/investors")}${sign.en}`,
+        },
+  cohortUpdated: (lang: Locale, c: { cohort: string; startup: string; status: string; note?: string | null }) =>
+    lang === "ar"
+      ? {
+          subject: `تحديث طلب الدفعة: ${c.cohort}`,
+          body: `تم تحديث حالة طلب «${c.startup}» في ${c.cohort} إلى: ${c.status}.${c.note ? `\n\nملاحظة: ${c.note}` : ""}\n\n${url("/ar/programs?tab=cohorts")}${sign.ar}`,
+        }
+      : {
+          subject: `Cohort application update: ${c.cohort}`,
+          body: `Your application for "${c.startup}" in ${c.cohort} is now: ${c.status}.${c.note ? `\n\nNote: ${c.note}` : ""}\n\n${url("/en/programs?tab=cohorts")}${sign.en}`,
+        },
 };

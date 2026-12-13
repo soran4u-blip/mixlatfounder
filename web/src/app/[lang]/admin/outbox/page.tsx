@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/auth";
 import { mailConfigured } from "@/lib/mail";
 import { EmptyState, Notice } from "@/components/ui";
 
-type Mail = { id: number; to_email: string; subject: string; body: string | null; kind: string; status: string; error: string | null; created_at: string };
+type Mail = { id: number; to_email: string; subject: string; body: string | null; kind: string; status: string; channel?: string; error: string | null; created_at: string };
 
 /** Admin-only view of outgoing email. In local dev (no provider) it shows full bodies so flows can be tested. */
 export default async function OutboxPage({ params }: PageProps<"/[lang]/admin/outbox">) {
@@ -27,6 +27,7 @@ export default async function OutboxPage({ params }: PageProps<"/[lang]/admin/ou
               <details>
                 <summary className="flex cursor-pointer flex-wrap items-center gap-sm">
                   <span className="flex-1 font-headline text-title-md">{m.subject}</span>
+                  <span className="chip">{m.channel ?? "email"}</span>
                   <span className="chip">{m.kind}</span>
                   <span className={`chip ${m.status === "failed" ? "text-error" : ""}`}>{m.status}</span>
                   <span className="w-full text-label-md text-on-surface-subtle" dir="ltr">{m.to_email} · {formatDate(m.created_at, lang, { dateStyle: "medium", timeStyle: "short" })}{m.error ? ` · ${m.error}` : ""}</span>

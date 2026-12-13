@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { X } from "lucide-react";
 import { formatNumber, getDictionary, isLocale } from "@/lib/i18n";
-import { CLOSES_WITHIN, listOpportunities, opportunityCounts, logSearch } from "@/lib/data";
+import { CLOSES_WITHIN, listOpportunities, opportunityCounts, logSearch, userBookmarkSet } from "@/lib/data";
+import { getCurrentUser } from "@/lib/auth";
+import { BookmarkButton } from "@/components/bookmark-button";
 import { CITIES, OPPORTUNITY_CATEGORIES, STAGES, label } from "@/lib/taxonomy";
 import { first } from "@/lib/form-messages";
 import { EmptyState, OpportunityCard, PageHeader } from "@/components/ui";
@@ -28,6 +30,8 @@ export default async function OpportunitiesPage({ params, searchParams }: PagePr
     closes: CLOSES_WITHIN.find((d) => d === first(sp.closes)),
   };
   const closesLabel = (d: string) => t.opportunities.closesWithin[d];
+  const user = await getCurrentUser();
+  const savedOppIds = user ? userBookmarkSet(user.id, "opportunity") : new Set<number>();
   const rows = listOpportunities(f);
   if (f.q) logSearch("opportunities", f.q, rows.length, lang);
   const counts = opportunityCounts();
@@ -123,7 +127,7 @@ export default async function OpportunitiesPage({ params, searchParams }: PagePr
           )}
         </div>
         {rows.length ? (
-          <div className="grid gap-base md:grid-cols-2">{rows.map((o) => <OpportunityCard key={o.id} o={o} lang={lang} />)}</div>
+          <div className="grid gap-base md:grid-cols-2">{rows.map((o) => <OpportunityCard key={o.id} o={o} lang={lang} actionSlot={<BookmarkButton compact lang={lang} targetType="opportunity" targetId={o.id} bookmarked={savedOppIds.has(o.id)} backTo={tabHref(f.category)} signedIn={!!user} />} />)}</div>
         ) : (
           <EmptyState action={applied.length > 0 && <Link href={clearHref} className="btn-teal">{t.common.clearAll}</Link>}>
             {t.common.noResults}

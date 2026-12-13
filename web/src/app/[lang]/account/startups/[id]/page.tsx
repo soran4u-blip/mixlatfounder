@@ -8,13 +8,15 @@ import { DeckFileField } from "@/components/deck-file-field";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { hasRole, requireUser } from "@/lib/auth";
-import { getStartupById, startupTeam, startupUpdates } from "@/lib/data";
-import { createInviteAction, deleteStartupUpdateAction, publishStartupUpdateAction, removeMemberAction, revokeInviteAction } from "@/lib/actions";
+import { getStartupById, startupReadinessItems, startupTeam, startupUpdates } from "@/lib/data";
+import { createDeckLinkAction, createInviteAction, decideDeckAccessAction, deleteStartupUpdateAction, publishStartupUpdateAction, removeMemberAction, revokeDeckLinkAction, revokeInviteAction } from "@/lib/actions";
 import { CopyField } from "@/components/copy-field";
 import { Field, TextArea } from "@/components/form-bits";
 import { first, formMessage } from "@/lib/form-messages";
 import { takeDraft } from "@/lib/drafts";
-import { Notice, PageHeader, VerificationBadge, StartupLogo } from "@/components/ui";
+import { EmptyState, Notice, PageHeader, VerificationBadge, StartupLogo } from "@/components/ui";
+import { SITE_URL } from "@/lib/site";
+import { READINESS_ITEM_IDS } from "@/lib/programs";
 import { StartupForm } from "@/components/startup-form";
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -34,6 +36,21 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
   // Refill the form after a server-side rejection (see lib/drafts.ts).
   const team = startupTeam(s.id);
   const updates = startupUpdates(s.id);
+  const readinessCount = startupReadinessItems(s.id).length;
+  const deckLinks = db().prepare(
+    "SELECT id, token, recipient_email, recipient_name, expires_at, revoked_at, view_count, last_viewed_at, created_at FROM deck_links WHERE startup_id = ? ORDER BY created_at DESC LIMIT 20"
+  ).all(s.id) as {
+    id: number; token: string; recipient_email: string; recipient_name: string | null;
+    expires_at: string; revoked_at: string | null; view_count: number; last_viewed_at: string | null; created_at: string;
+  }[];
+  const deckRequests = db().prepare(
+    `SELECT r.id, r.note, r.status, r.created_at, u.id AS req_user_id, u.name AS req_name, u.email AS req_email, u.headline AS req_headline
+     FROM deck_access_requests r JOIN users u ON u.id = r.user_id
+     WHERE r.startup_id = ? ORDER BY r.status = 'pending' DESC, r.created_at DESC LIMIT 20`
+  ).all(s.id) as {
+    id: number; note: string | null; status: string; created_at: string;
+    req_user_id: number; req_name: string; req_email: string; req_headline: string | null;
+  }[];
   const invites = db().prepare("SELECT token_hash, title, expires_at, used_at FROM startup_invites WHERE startup_id = ? ORDER BY created_at DESC LIMIT 20").all(s.id) as { token_hash: string; title: string; expires_at: string; used_at: string | null }[];
   // Fresh invite link, carried once from createInviteAction in a short-lived cookie.
   const flash = first(sp.invited) ? (await cookies()).get("mixlat_link")?.value : undefined;
@@ -44,6 +61,7 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
       <PageHeader title={`${t.startupForm.editTitle}: ${pick(s, "name", lang)}`}>
         <div className="flex flex-wrap items-center gap-sm">
           <VerificationBadge status={s.verification} lang={lang} />
+          <Link href={`/${lang}/programs?tab=ventures&startup=${s.id}`} className="chip hover:border-on-surface">{t.investors.readiness}: {readinessCount}/{READINESS_ITEM_IDS.length}</Link>
           <Link href={`/${lang}/startups/${s.slug}`} className="btn-ghost">{t.common.viewDetails}</Link>
         </div>
       </PageHeader>
@@ -115,6 +133,103 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
             {s.deck_file && <button name="op" value="delete" className="btn border border-error text-error" formNoValidate>{t.deck.remove}</button>}
           </div>
         </form>
+        <div className="mt-xl border-t border-outline pt-lg">
+          <h3 className="font-headline text-title-md">{t.deckShare.linksTitle}</h3>
+          {s.deck_file ? (
+            <form action={createDeckLinkAction} className="mt-sm grid gap-sm sm:grid-cols-[1fr_1fr_140px_auto] sm:items-end">
+              <input type="hidden" name="lang" value={lang} />
+              <input type="hidden" name="startup_id" value={s.id} />
+              <Field label={t.deckShare.recipientEmail} name="recipient_email" id={`dl-email-${s.id}`} type="email" required dir="ltr" />
+              <Field label={t.deckShare.recipientName} name="recipient_name" id={`dl-name-${s.id}`} />
+              <div>
+                <label htmlFor={`dl-days-${s.id}`} className="label">{t.deckShare.expiresIn}</label>
+                <select id={`dl-days-${s.id}`} name="days" defaultValue="14" className="field">
+                  <option value="7">{t.deckShare.days7}</option>
+                  <option value="14">{t.deckShare.days14}</option>
+                </select>
+              </div>
+              <button className="btn-primary">{t.deckShare.createBtn}</button>
+            </form>
+          ) : (
+            <p className="mt-sm text-body-md text-on-surface-subtle">{t.deck.none}</p>
+          )}
+
+          {deckLinks.length > 0 ? (
+            <ul className="mt-base flex flex-col gap-sm">
+              {deckLinks.map((dl) => {
+                const nowStr = new Date().toISOString();
+                const statusLabel = dl.revoked_at ? t.deckShare.revoked : dl.expires_at <= nowStr ? t.deckShare.expired : t.deckShare.active;
+                const fullUrl = `${SITE_URL}/${lang}/deck/${dl.token}`;
+                return (
+                  <li key={dl.id} className="rounded-xl border border-outline bg-surface-subtle/50 p-md">
+                    <div className="flex flex-wrap items-center justify-between gap-sm">
+                      <div>
+                        <p className="font-headline text-label-lg">
+                          {dl.recipient_name ? `${dl.recipient_name} · ` : ""}
+                          <span dir="ltr">{dl.recipient_email}</span>
+                        </p>
+                        <p className="text-label-md text-on-surface-subtle">
+                          {statusLabel} · {t.deckShare.expires}: {formatDate(dl.expires_at, lang)} · {dl.view_count} {t.deckShare.views}
+                          {dl.last_viewed_at ? ` · ${t.deckShare.lastViewed}: ${formatDate(dl.last_viewed_at, lang)}` : ` · ${t.deckShare.neverViewed}`}
+                        </p>
+                      </div>
+                      {!dl.revoked_at && dl.expires_at > nowStr && (
+                        <form action={revokeDeckLinkAction}>
+                          <input type="hidden" name="lang" value={lang} />
+                          <input type="hidden" name="id" value={dl.id} />
+                          <button className="btn-ghost min-h-9">{t.deckShare.revoke}</button>
+                        </form>
+                      )}
+                    </div>
+                    {!dl.revoked_at && dl.expires_at > nowStr && (
+                      <div className="mt-sm">
+                        <CopyField value={fullUrl} label={t.security.copy} copiedLabel={t.common.linkCopied} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-sm text-body-md text-on-surface-subtle">{t.deckShare.noLinks}</p>
+          )}
+        </div>
+
+        <div className="mt-xl border-t border-outline pt-lg">
+          <div className="flex items-center justify-between gap-sm">
+            <h3 className="font-headline text-title-md">{t.deckShare.requestsTitle}</h3>
+            <span className="chip tabular-nums">{deckRequests.length}</span>
+          </div>
+          {deckRequests.length > 0 ? (
+            <ul className="mt-sm flex flex-col divide-y divide-outline">
+              {deckRequests.map((req) => (
+                <li key={req.id} className="flex flex-col gap-sm py-md">
+                  <div className="flex flex-wrap items-center justify-between gap-sm">
+                    <div>
+                      <p className="font-headline text-label-lg">
+                        <Link href={`/${lang}/people/${req.req_user_id}`} className="hover:underline">{req.req_name}</Link>{" "}
+                        <span className="text-label-md text-on-surface-subtle" dir="ltr">&lt;{req.req_email}&gt;</span>
+                      </p>
+                      {req.req_headline && <p className="text-label-md text-on-surface-subtle">{req.req_headline}</p>}
+                    </div>
+                    <span className="chip">{req.status}</span>
+                  </div>
+                  {req.note && <p className="text-body-md text-on-surface-muted">{req.note}</p>}
+                  {req.status === "pending" && (
+                    <form action={decideDeckAccessAction} className="flex flex-wrap gap-sm">
+                      <input type="hidden" name="lang" value={lang} />
+                      <input type="hidden" name="id" value={req.id} />
+                      <button name="decision" value="approve" className="btn-primary min-h-9">{t.deckShare.approveAndSend}</button>
+                      <button name="decision" value="decline" className="btn-ghost min-h-9">{t.deckShare.decline}</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-sm"><EmptyState>{t.deckShare.noRequests}</EmptyState></div>
+          )}
+        </div>
       </section>
 
       <section id="team" className="card mt-lg scroll-mt-24">

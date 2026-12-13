@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import { DEFAULT_COHORTS, DEFAULT_MEDIA_ITEMS, DEFAULT_MENTORS } from "./programs";
 import { hashPassword, unusablePasswordHash } from "./password";
 
 /**
@@ -196,10 +197,126 @@ export function seedDatabase(conn: DatabaseSync) {
       "INSERT INTO audit_log (actor_id, action, target_type, target_id, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)",
     ).run(adminId, "seed", "system", null, "Loaded sample development data", now);
 
+    seedProgramsAndEcosystem(conn);
     conn.exec("UPDATE users SET email_verified_at = created_at"); // seeded accounts count as confirmed
     conn.exec("COMMIT");
   } catch (err) {
     conn.exec("ROLLBACK");
     throw err;
+  }
+}
+
+
+/**
+ * Seeds sample mentors, media/toolkits, cohorts, and vetted investor profiles.
+ * Safe to call both on a fresh database and inside `migrate()` when upgrading an existing DB.
+ */
+export function seedProgramsAndEcosystem(conn: DatabaseSync) {
+  const now = new Date().toISOString();
+
+  const mentorCount = (conn.prepare("SELECT COUNT(*) AS n FROM mentors").get() as { n: number }).n;
+  if (mentorCount === 0) {
+    // Link first sample mentor to sample founder #4 if present so Mentor Workspace can also be previewed cleanly.
+    const sampleMentorUser = conn.prepare("SELECT id FROM users WHERE email = 'sample.founder4@mixlat.local'").get() as { id: number } | undefined;
+    if (sampleMentorUser) {
+      conn.prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, 'mentor')").run(sampleMentorUser.id);
+    }
+    const insMentor = conn.prepare(
+      `INSERT INTO mentors (id, user_id, name_en, name_ar, initials_en, initials_ar, role_en, role_ar, expertise, city, bio_en, bio_ar, availability_en, availability_ar, brand_color, status, is_sample, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'vetted', 1, ?)`,
+    );
+    DEFAULT_MENTORS.forEach((m, i) => {
+      insMentor.run(
+        m.id,
+        i === 0 && sampleMentorUser ? sampleMentorUser.id : null,
+        m.nameEn, m.nameAr, m.initialsEn, m.initialsAr, m.roleEn, m.roleAr,
+        m.expertise, m.city, m.bioEn, m.bioAr, m.availabilityEn, m.availabilityAr, m.brandColor, now,
+      );
+    });
+  }
+
+  const mediaCount = (conn.prepare("SELECT COUNT(*) AS n FROM media_items").get() as { n: number }).n;
+  if (mediaCount === 0) {
+    const insMedia = conn.prepare(
+      `INSERT INTO media_items (id, kind, kind_en, kind_ar, title_en, title_ar, summary_en, summary_ar, guest_en, guest_ar, duration_en, duration_ar, cover_image, url, sponsored, status, is_sample, published_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, 'published', 1, ?, ?)`,
+    );
+    for (const item of DEFAULT_MEDIA_ITEMS) {
+      insMedia.run(
+        item.id, item.kind, item.kindEn, item.kindAr, item.titleEn, item.titleAr,
+        item.summaryEn, item.summaryAr, item.guestOrAuthor, item.guestOrAuthorAr,
+        item.durationOrRead, item.durationOrReadAr, item.coverImage, item.sponsored ? 1 : 0, item.publishedAt, now,
+      );
+    }
+  }
+
+  const cohortCount = (conn.prepare("SELECT COUNT(*) AS n FROM cohorts").get() as { n: number }).n;
+  if (cohortCount === 0) {
+    const insCohort = conn.prepare(
+      `INSERT INTO cohorts (slug, partner_id, title_en, title_ar, summary_en, summary_ar, city, stage, deadline, starts_at, status, is_sample, created_at)
+       VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, 'open', 1, ?)`,
+    );
+    for (const c of DEFAULT_COHORTS) {
+      insCohort.run(c.slug, c.titleEn, c.titleAr, c.summaryEn, c.summaryAr, c.city, c.stage, c.deadline, c.startsAt, now);
+    }
+  }
+
+  const investorCount = (conn.prepare("SELECT COUNT(*) AS n FROM investor_profiles").get() as { n: number }).n;
+  if (investorCount === 0) {
+    const insertUser = conn.prepare(
+      `INSERT OR IGNORE INTO users (email, name, password_hash, city, headline, bio, locale, visibility, created_at, email_verified_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'en', 'public', ?, ?)`,
+    );
+    const getUser = conn.prepare("SELECT id FROM users WHERE email = ?");
+    const addRole = conn.prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, ?)");
+    const insInv = conn.prepare(
+      `INSERT OR IGNORE INTO investor_profiles (user_id, org_name, investor_kind, thesis_en, thesis_ar, sectors_json, stages_json, cities_json, website, evidence, status, is_sample, created_at, verified_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Sample vetted ecosystem investor.', 'verified', 1, ?, ?)`,
+    );
+
+    const sampleInvestors = [
+      {
+        email: "sample.investor1@mixlat.local",
+        name: "Zaid Al-Rawi",
+        city: "baghdad",
+        headline: "Managing Partner, Euphrates Seed Syndicate",
+        org: "Euphrates Seed Syndicate",
+        kind: "angel",
+        thesisEn: "Pre-seed & seed B2B software, merchant payments, and logistics infrastructure across central & southern Iraq.",
+        thesisAr: "استثمارات ما قبل التأسيس والتأسيس في برمجيات الشركات والمدفوعات واللوجستيات في وسط وجنوب العراق.",
+        sectors: ["fintech", "logistics", "software", "ecommerce"],
+        stages: ["mvp", "early"],
+        cities: ["baghdad", "basra", "najaf"],
+        website: "https://example.com/euphrates-syndicate",
+      },
+      {
+        email: "sample.investor2@mixlat.local",
+        name: "Havin Goran",
+        city: "erbil",
+        headline: "Program Investment Lead, Zagros Impact Fund",
+        org: "Zagros Impact Fund",
+        kind: "dfi",
+        thesisEn: "Blended grants and early growth capital for climate, healthcare, and SME digitization teams in KRI and federal Iraq.",
+        thesisAr: "منح مختلطة ورأس مال نمو مبكر لشركات المناخ والصحة ورقمنة المشاريع الصغيرة في الإقليم وبغداد.",
+        sectors: ["healthtech", "cleantech", "agritech", "edtech"],
+        stages: ["early", "growth"],
+        cities: ["erbil", "sulaymaniyah", "baghdad", "mosul"],
+        website: "https://example.com/zagros-impact",
+      },
+    ];
+
+    for (const inv of sampleInvestors) {
+      insertUser.run(inv.email, inv.name, unusablePasswordHash(), inv.city, inv.headline, inv.thesisEn, now, now);
+      const u = getUser.get(inv.email) as { id: number } | undefined;
+      if (u) {
+        addRole.run(u.id, "member");
+        addRole.run(u.id, "investor");
+        insInv.run(
+          u.id, inv.org, inv.kind, inv.thesisEn, inv.thesisAr,
+          JSON.stringify(inv.sectors), JSON.stringify(inv.stages), JSON.stringify(inv.cities),
+          inv.website, now, now,
+        );
+      }
+    }
   }
 }

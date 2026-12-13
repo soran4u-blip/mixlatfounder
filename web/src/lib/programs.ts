@@ -1,11 +1,10 @@
 /**
- * Programs hub content (mentors and media). All of it is sample content until real mentors are
- * vetted and onboarded (plan §4.7), so the UI labels it as sample data.
- * Shared by the client hub and the server action that validates mentor ids.
+ * Shared types and default/sample data for the Programs hub (mentors, media, cohorts, readiness).
+ * Runtime data lives in SQLite (`mentors`, `media_items`, `cohorts`) and is managed in Admin -> Programs.
  */
-
 export type Mentor = {
   id: string;
+  userId?: number | null;
   nameEn: string;
   nameAr: string;
   initialsEn: string;
@@ -13,15 +12,19 @@ export type Mentor = {
   roleEn: string;
   roleAr: string;
   expertise: "legal" | "finance" | "tech" | "operations";
+  city: string;
   bioEn: string;
   bioAr: string;
   availabilityEn: string;
   availabilityAr: string;
   brandColor: string;
+  status?: string;
+  isSample?: number;
 };
 
 export type MediaItem = {
   id: string;
+  kind: string;
   kindEn: string;
   kindAr: string;
   titleEn: string;
@@ -35,9 +38,33 @@ export type MediaItem = {
   publishedAt: string;
   sponsored: boolean;
   coverImage: string;
+  url?: string | null;
+  status?: string;
+  isSample?: number;
 };
 
-export const MENTORS: Mentor[] = [
+export type Cohort = {
+  id: number;
+  slug: string;
+  partnerId: number | null;
+  partnerNameEn?: string | null;
+  partnerNameAr?: string | null;
+  titleEn: string;
+  titleAr: string;
+  summaryEn: string;
+  summaryAr: string;
+  city: string;
+  stage: string;
+  deadline: string;
+  startsAt: string | null;
+  status: string;
+  isSample: number;
+};
+
+export const READINESS_ITEM_IDS = ["reg", "unit", "deck", "metrics", "legal"] as const;
+export type ReadinessItemId = (typeof READINESS_ITEM_IDS)[number];
+
+export const DEFAULT_MENTORS: Mentor[] = [
   {
     id: "mnt-1",
     nameEn: "Noor Al-Kubaisi",
@@ -47,6 +74,7 @@ export const MENTORS: Mentor[] = [
     roleEn: "Corporate Counsel & Regulatory Advisor · Baghdad",
     roleAr: "مستشارة قانونية وتنظيمية للشركات · بغداد",
     expertise: "legal",
+    city: "baghdad",
     bioEn: "Advises Iraqi tech startups on Ministry of Trade registration, CMC platform compliance, and founder equity agreements.",
     bioAr: "ترشد الشركات التقنية العراقية في تسجيل الشركات والامتثال لهيئة الإعلام والاتصالات واتفاقيات المؤسسين.",
     availabilityEn: "2 slots / week",
@@ -62,6 +90,7 @@ export const MENTORS: Mentor[] = [
     roleEn: "Payments & CFO Advisor · Erbil",
     roleAr: "مستشار مالي ومدفوعات رقمية · أربيل",
     expertise: "finance",
+    city: "erbil",
     bioEn: "Helps seed founders build IQD/USD unit economics, CBI-aligned settlement flows, and clean financial data rooms.",
     bioAr: "يساعد المؤسسين على بناء اقتصاديات الوحدة بالدينار والدولار وإعداد غرف البيانات المالية.",
     availabilityEn: "1 slot / week",
@@ -77,6 +106,7 @@ export const MENTORS: Mentor[] = [
     roleEn: "Principal Systems Architect · Sulaymaniyah",
     roleAr: "مهندسة أنظمة ومعمارية برمجيات · السليمانية",
     expertise: "tech",
+    city: "sulaymaniyah",
     bioEn: "Guides teams on offline-resilient mobile apps, Arabic RTL accessibility, and reliable cloud/local deployment.",
     bioAr: "تدعم الفرق في بناء تطبيقات تعمل بكفاءة مع ضعف الشبكة وواجهات RTL عالية الموثوقية.",
     availabilityEn: "3 slots / week",
@@ -92,6 +122,7 @@ export const MENTORS: Mentor[] = [
     roleEn: "B2B Distribution & Logistics Lead · Basra",
     roleAr: "خبير التوسع التجاري واللوجستيات · البصرة",
     expertise: "operations",
+    city: "basra",
     bioEn: "Specializes in merchant field operations, cash-on-delivery risk reduction, and cross-governorate fleet scaling.",
     bioAr: "متخصص في العمليات الميدانية للتجّار وتقليل مخاطر الدفع عند الاستلام والتوسع بين المحافظات.",
     availabilityEn: "2 slots / week",
@@ -100,9 +131,10 @@ export const MENTORS: Mentor[] = [
   },
 ];
 
-export const MEDIA_ITEMS: MediaItem[] = [
+export const DEFAULT_MEDIA_ITEMS: MediaItem[] = [
   {
     id: "med-1",
+    kind: "podcast",
     kindEn: "The Mixlat Show",
     kindAr: "برنامج ميكسلات",
     titleEn: "The Mixlat Show Ep. 04 — Building Merchant Trust in Baghdad",
@@ -119,6 +151,7 @@ export const MEDIA_ITEMS: MediaItem[] = [
   },
   {
     id: "med-2",
+    kind: "report",
     kindEn: "Ecosystem Report",
     kindAr: "تقرير المنظومة",
     titleEn: "Iraq Startup Landscape & Funding Reality Brief (2026)",
@@ -135,6 +168,7 @@ export const MEDIA_ITEMS: MediaItem[] = [
   },
   {
     id: "med-3",
+    kind: "toolkit",
     kindEn: "Legal Toolkit",
     kindAr: "دليل قانوني",
     titleEn: "Bilingual Company Registration & KRI Dual-Filing Checklist",
@@ -151,4 +185,31 @@ export const MEDIA_ITEMS: MediaItem[] = [
   },
 ];
 
-export const MENTOR_IDS = new Set(MENTORS.map((m) => m.id));
+export const DEFAULT_COHORTS = [
+  {
+    slug: "baghdad-fintech-commerce-2027",
+    titleEn: "Baghdad Fintech & Digital Commerce Cohort",
+    titleAr: "دفعة بغداد للتقنية المالية والتجارة الرقمية",
+    summaryEn: "10-week operational clinic covering CBI compliance, IQD/USD unit economics, and enterprise merchant pilots.",
+    summaryAr: "عيادة تشغيلية لمدة ١٠ أسابيع تغطي الامتثال المالي، اقتصاديات الوحدة، والشراكات التجارية.",
+    city: "baghdad",
+    stage: "mvp",
+    deadline: "2027-03-15",
+    startsAt: "2027-04-05",
+  },
+  {
+    slug: "erbil-scale-accelerator-2027",
+    titleEn: "Erbil Cross-Governorate Scale Accelerator",
+    titleAr: "مسرّعة أربيل للتوسع بين المحافظات",
+    summaryEn: "Hands-on product localization, KRI/federal dual-filing readiness, and regional buyer introductions.",
+    summaryAr: "دعم عملي لتوطين المنتجات، الجاهزية القانونية في الإقليم والمركز، والتشبيك مع المشترين.",
+    city: "erbil",
+    stage: "early",
+    deadline: "2027-04-01",
+    startsAt: "2027-04-20",
+  },
+] as const;
+
+export const MENTORS = DEFAULT_MENTORS;
+export const MEDIA_ITEMS = DEFAULT_MEDIA_ITEMS;
+export const MENTOR_IDS = new Set(DEFAULT_MENTORS.map((m) => m.id));

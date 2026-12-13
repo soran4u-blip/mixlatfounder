@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Building2, CalendarCheck, FileText, Handshake, Image as ImageIcon, LayoutDashboard, Mail, Megaphone, ScrollText, Sparkles, Users } from "lucide-react";
+import { BadgeCheck, Building2, CalendarCheck, GraduationCap, FileText, Handshake, Image as ImageIcon, LayoutDashboard, Mail, Megaphone, ScrollText, Sparkles, Users } from "lucide-react";
 import { getDictionary, isLocale } from "@/lib/i18n";
 import { hasRole, requireRole } from "@/lib/auth";
 
@@ -20,6 +20,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
     { href: "/events", text: t.events, Icon: CalendarCheck, show: isAdmin || hasRole(user, "organizer") },
     { href: "/inquiries", text: t.inquiries, Icon: Handshake, show: isAdmin },
     { href: "/partners", text: dict.pdir.adminTitle, Icon: Building2, show: isAdmin },
+    { href: "/programs", text: dict.adminPrograms.title, Icon: GraduationCap, show: isAdmin || hasRole(user, "editor") },
     { href: "/announcements", text: dict.announce.title, Icon: Megaphone, show: isAdmin || hasRole(user, "editor") },
     { href: "/pages", text: dict.cms.pages, Icon: FileText, show: isAdmin || hasRole(user, "editor") },
     { href: "/media", text: dict.cms.media, Icon: ImageIcon, show: isAdmin || hasRole(user, "editor") },

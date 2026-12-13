@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Menu, UserRound } from "lucide-react";
+import { Bell, Menu, UserRound } from "lucide-react";
 import { NavLinks } from "./nav-links";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { getCurrentUser, hasRole } from "@/lib/auth";
+import { unreadNotificationCount } from "@/lib/data";
 import { signOutAction } from "@/lib/actions";
 import { LangSwitch } from "./lang-switch";
 
@@ -20,6 +21,7 @@ export function Logo({ lang }: { lang: Locale }) {
 async function UserMenu({ lang }: { lang: Locale }) {
   const t = getDictionary(lang).nav;
   const user = await getCurrentUser();
+  const unread = user ? unreadNotificationCount(user.id) : 0;
   if (!user) {
     return (
       <div className="flex items-center gap-sm">
@@ -30,6 +32,12 @@ async function UserMenu({ lang }: { lang: Locale }) {
   }
   return (
     <div className="flex items-center gap-sm">
+      {unread > 0 && (
+        <Link href={`/${lang}/account#notifications`} className="btn-ghost relative px-sm" aria-label={`${getDictionary(lang).bookmarks.notificationsTitle} (${unread})`} title={getDictionary(lang).bookmarks.notificationsTitle}>
+          <Bell className="size-4 text-coral-text" aria-hidden />
+          <span className="rounded-full bg-vibrant-coral px-1.5 text-[11px] font-bold leading-4 text-white tabular-nums">{unread}</span>
+        </Link>
+      )}
       {hasRole(user, "admin", "organizer", "editor") && (
         <Link href={`/${lang}/admin`} className="btn-ghost">{t.admin}</Link>
       )}
@@ -95,7 +103,7 @@ export function SiteFooter({ lang }: { lang: Locale }) {
   const t = getDictionary(lang);
   const links = [
     [`/${lang}/startups`, t.nav.startups], [`/${lang}/events`, t.nav.events],
-    [`/${lang}/opportunities`, t.nav.opportunities], [`/${lang}/programs`, t.nav.programs], [`/${lang}/partners`, t.nav.partners],
+    [`/${lang}/opportunities`, t.nav.opportunities], [`/${lang}/programs`, t.nav.programs], [`/${lang}/partners`, t.nav.partners], [`/${lang}/investors`, t.investors.nav],
     [`/${lang}/about`, t.footer.aboutLink], [`/${lang}/news`, t.footer.news], [`/${lang}/about#contact`, t.footer.contact],
     [`/${lang}/legal/privacy`, t.footer.privacy], [`/${lang}/legal/terms`, t.footer.terms],
   ];

@@ -1,0 +1,11 @@
+{
+  "name": "Mixlat — Iraq Startup & Ecosystem Hub",
+  "short_name": "Mixlat",
+  "start_url": "/en",
+  "display": "standalone",
+  "background_color": "#f4f2e7",
+  "theme_color": "#ff5a1f",
+  "icons": [
+    { "src": "/globe.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

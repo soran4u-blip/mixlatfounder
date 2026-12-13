@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatNumber, getDictionary, isLocale } from "@/lib/i18n";
+import { CITIES, SECTORS, label } from "@/lib/taxonomy";
 import { hasRole, requireRole } from "@/lib/auth";
 import { deleteSampleDataAction } from "@/lib/actions";
 import { first, formMessage } from "@/lib/form-messages";
@@ -23,7 +24,20 @@ export default async function AdminDashboard({ params, searchParams }: PageProps
     { label: t.kpiOpps, n: one("SELECT COUNT(*) AS n FROM opportunities WHERE status = 'published' AND deadline >= date('now')"), target: 60 },
     { label: t.kpiInquiries, n: one("SELECT COUNT(*) AS n FROM partner_inquiries WHERE status IN ('new','in_review')") },
   ];
-  const samples = one("SELECT COUNT(*) AS n FROM startups WHERE is_sample = 1") + one("SELECT COUNT(*) AS n FROM events WHERE is_sample = 1");
+  const samples =
+    one("SELECT COUNT(*) AS n FROM startups WHERE is_sample = 1") +
+    one("SELECT COUNT(*) AS n FROM events WHERE is_sample = 1") +
+    one("SELECT COUNT(*) AS n FROM mentors WHERE is_sample = 1") +
+    one("SELECT COUNT(*) AS n FROM media_items WHERE is_sample = 1") +
+    one("SELECT COUNT(*) AS n FROM cohorts WHERE is_sample = 1") +
+    one("SELECT COUNT(*) AS n FROM investor_profiles WHERE is_sample = 1");
+  const ap = getDictionary(lang).adminPrograms;
+  const mentorReqs = one("SELECT COUNT(*) AS n FROM mentorship_requests WHERE status IN ('open', 'scheduled')");
+  const cohortApps = one("SELECT COUNT(*) AS n FROM cohort_applications");
+  const deckLinks = one("SELECT COUNT(*) AS n FROM deck_links WHERE revoked_at IS NULL");
+  const verifiedInvestors = one("SELECT COUNT(*) AS n FROM investor_profiles WHERE status = 'verified'");
+  const govRows = db().prepare("SELECT city, COUNT(*) AS n FROM startups GROUP BY city ORDER BY n DESC LIMIT 8").all() as { city: string; n: number }[];
+  const sectorRows = db().prepare("SELECT sector, COUNT(*) AS n FROM startups GROUP BY sector ORDER BY n DESC LIMIT 8").all() as { sector: string; n: number }[];
   const error = formMessage(first(sp.error), lang);
   const a = getDictionary(lang).analytics;
   const since = new Date(Date.now() - 30 * 86400_000).toISOString();
@@ -100,6 +114,48 @@ export default async function AdminDashboard({ params, searchParams }: PageProps
           ))}
         </div>
       </section>
+
+      <section className="flex flex-col gap-base">
+        <h2 className="font-headline text-headline-md">{ap.ecosystemMetrics}</h2>
+        <div className="grid grid-cols-2 gap-base xl:grid-cols-4">
+          {[
+            { label: getDictionary(lang).admin.mentorship, n: mentorReqs },
+            { label: ap.cohorts, n: cohortApps },
+            { label: getDictionary(lang).deck.title, n: deckLinks },
+            { label: getDictionary(lang).investors.nav, n: verifiedInvestors },
+          ].map((m) => (
+            <div key={m.label} className="card">
+              <p className="text-body-md text-on-surface-subtle">{m.label}</p>
+              <p className="mt-xs font-headline text-headline-lg text-deep-teal tabular-nums">{formatNumber(m.n, lang)}</p>
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-base md:grid-cols-2">
+          <div className="card">
+            <h3 className="font-headline text-title-md">{ap.govBreakdown}</h3>
+            <ol className="mt-sm flex flex-col gap-xs">
+              {govRows.map((r) => (
+                <li key={r.city} className="flex items-center justify-between text-body-md">
+                  <span>{label(CITIES, r.city, lang)}</span>
+                  <span className="font-headline text-label-lg tabular-nums">{formatNumber(r.n, lang)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="card">
+            <h3 className="font-headline text-title-md">{ap.sectorBreakdown}</h3>
+            <ol className="mt-sm flex flex-col gap-xs">
+              {sectorRows.map((r) => (
+                <li key={r.sector} className="flex items-center justify-between text-body-md">
+                  <span>{label(SECTORS, r.sector, lang)}</span>
+                  <span className="font-headline text-label-lg tabular-nums">{formatNumber(r.n, lang)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
       {samples > 0 && hasRole(user, "admin") && (
         <form action={deleteSampleDataAction} className="card flex flex-col gap-sm sm:flex-row sm:items-center">
           <input type="hidden" name="lang" value={lang} />

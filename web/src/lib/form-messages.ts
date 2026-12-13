@@ -30,6 +30,11 @@ const MESSAGES: Record<string, { en: string; ar: string }> = {
   logo_consent: { en: "Record written consent before publishing this partner.", ar: "سجّل الموافقة الخطية قبل نشر هذا الشريك." },
   mentor_cap: { en: "You already have 2 open mentorship requests. You can ask again once one of them is closed.", ar: "لديك طلبا إرشاد مفتوحان بالفعل. يمكنك طلب جلسة جديدة بعد إغلاق أحدهما." },
   mentor_dup: { en: "You already have an open request with this mentor.", ar: "لديك طلب مفتوح مع هذا المرشد بالفعل." },
+  cohort_dup: { en: "You have already applied to this cohort.", ar: "لقد قدّمت بالفعل على هذه الدفعة." },
+  cohort_closed: { en: "Applications for this cohort are closed.", ar: "باب التقديم لهذه الدفعة مغلق." },
+  deck_missing: { en: "Upload a pitch deck first before creating share links.", ar: "ارفع العرض التقديمي أولًا قبل إنشاء روابط المشاركة." },
+  deck_req_dup: { en: "You already have a pending request for this pitch deck.", ar: "لديك طلب قيد الانتظار لهذا العرض التقديمي بالفعل." },
+  investor_exists: { en: "Your investor profile is already registered or under review.", ar: "ملف المستثمر الخاص بك مسجّل أو قيد المراجعة بالفعل." },
   self: { en: "You cannot remove your own admin role.", ar: "لا يمكنك إزالة دور المسؤول عن نفسك." },
 };
 

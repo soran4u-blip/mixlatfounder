@@ -116,3 +116,26 @@ export const CONTACT_TOPICS: Record<string, Bilingual> = {
   data: { en: "My data (export, correction, deletion)", ar: "بياناتي (تصدير أو تصحيح أو حذف)" },
   correction: { en: "Correct a listing", ar: "تصحيح بيانات منشورة" },
 };
+
+export const INVESTOR_KINDS: Record<string, Bilingual> = {
+  angel: { en: "Angel / Syndicate", ar: "مستثمر ملاك / تكتل" },
+  vc: { en: "Venture Capital", ar: "رأس مال جريء" },
+  dfi: { en: "Development Finance / Grant", ar: "تمويل تنموي / منح" },
+  corporate_vc: { en: "Corporate Venture", ar: "ذراع استثماري مؤسسي" },
+  family_office: { en: "Family Office", ar: "مكتب عائلي" },
+};
+
+export const MENTOR_EXPERTISE: Record<string, Bilingual> = {
+  legal: { en: "Legal & Compliance", ar: "الشؤون القانونية والامتثال" },
+  finance: { en: "Finance & Unit Economics", ar: "المالية واقتصاديات الوحدة" },
+  tech: { en: "Product & Engineering", ar: "المنتج والهندسة البرمجية" },
+  operations: { en: "Operations & Scaling", ar: "العمليات والتوسع" },
+};
+
+export const COHORT_APP_STATUSES: Record<string, Bilingual> = {
+  applied: { en: "Applied", ar: "تم التقديم" },
+  shortlisted: { en: "Shortlisted", ar: "القائمة المختصرة" },
+  interview: { en: "Interview", ar: "مقابلة" },
+  accepted: { en: "Accepted", ar: "مقبول" },
+  declined: { en: "Declined", ar: "معتذر عنه" },
+};

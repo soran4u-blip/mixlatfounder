@@ -3,9 +3,9 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { hasRole, requireRole } from "@/lib/auth";
-import { decideFounderAction, toggleFeatureAction, verifyStartupAction } from "@/lib/actions";
+import { decideFounderAction, decideInvestorAction, toggleFeatureAction, verifyStartupAction } from "@/lib/actions";
 import type { Startup } from "@/lib/data";
-import { CITIES, SECTORS, label } from "@/lib/taxonomy";
+import { CITIES, INVESTOR_KINDS, SECTORS, label } from "@/lib/taxonomy";
 import { first } from "@/lib/form-messages";
 import { EmptyState, Notice, StartupLogo, VerificationBadge } from "@/components/ui";
 
@@ -18,6 +18,13 @@ export default async function VerificationQueue({ params, searchParams }: PagePr
   const pending = db().prepare("SELECT * FROM startups WHERE verification = 'pending' ORDER BY created_at").all() as Startup[];
   const founders = hasRole(me, "admin")
     ? (db().prepare("SELECT id, name, email, headline, founder_evidence FROM users WHERE founder_verification = 'pending' ORDER BY id").all() as { id: number; name: string; email: string; headline: string | null; founder_evidence: string }[])
+    : [];
+  const investorsPending = hasRole(me, "admin")
+    ? (db().prepare(
+        `SELECT ip.user_id, ip.org_name, ip.investor_kind, ip.thesis_en, ip.website, ip.evidence, u.name, u.email
+         FROM investor_profiles ip JOIN users u ON u.id = ip.user_id
+         WHERE ip.status = 'pending' ORDER BY ip.created_at ASC`
+      ).all() as { user_id: number; org_name: string; investor_kind: string; thesis_en: string; website: string | null; evidence: string | null; name: string; email: string }[])
     : [];
   const others = db()
     .prepare("SELECT * FROM startups WHERE verification != 'pending' ORDER BY verification = 'verified' DESC, featured DESC, name_en")
@@ -51,6 +58,37 @@ export default async function VerificationQueue({ params, searchParams }: PagePr
               ))}
             </ul>
           )}
+          
+          <h2 className="mt-lg font-headline text-headline-md">{t.investors.queue}</h2>
+          {investorsPending.length === 0 ? <EmptyState>{t.investors.noneQueue}</EmptyState> : (
+            <ul className="flex flex-col gap-base">
+              {investorsPending.map((inv) => (
+                <li key={inv.user_id} className="card flex flex-col gap-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-sm">
+                    <p className="font-headline text-title-md">
+                      {inv.org_name} · <Link href={`/${lang}/people/${inv.user_id}`} className="hover:underline">{inv.name}</Link>{" "}
+                      <span className="text-label-md text-on-surface-subtle" dir="ltr">&lt;{inv.email}&gt;</span>
+                    </p>
+                    <span className="chip">{label(INVESTOR_KINDS, inv.investor_kind, lang)}</span>
+                  </div>
+                  <p className="text-body-md text-on-surface-muted">{inv.thesis_en}</p>
+                  {inv.evidence && <p className="whitespace-pre-line rounded-md bg-surface-subtle p-sm text-body-md">{inv.evidence}</p>}
+                  {inv.website && <a href={inv.website} target="_blank" rel="noopener noreferrer" className="text-label-md underline" dir="ltr">{inv.website}</a>}
+                  <form action={decideInvestorAction} className="flex flex-col gap-sm sm:flex-row sm:items-end">
+                    <input type="hidden" name="lang" value={lang} />
+                    <input type="hidden" name="user_id" value={inv.user_id} />
+                    <div className="flex-1">
+                      <label htmlFor={`in-${inv.user_id}`} className="label">{t.investors.note}</label>
+                      <input id={`in-${inv.user_id}`} name="note" className="field" maxLength={500} />
+                    </div>
+                    <button name="decision" value="verify" className="btn-primary">{t.investors.approve}</button>
+                    <button name="decision" value="reject" className="btn border border-error text-error">{t.investors.reject}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+
           <h2 className="mt-lg font-headline text-headline-md">{t.fver.startups}</h2>
         </section>
       )}
