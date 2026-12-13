@@ -427,7 +427,7 @@ export async function submitPartnerOpportunityAction(form: FormData) {
     await rateLimit("partner-opportunity", 5);
     const partnerId = Number(form.get("partner_id"));
     const partner = db().prepare(
-      "SELECT p.id, p.name_en FROM partners p JOIN partner_members pm ON pm.partner_id = p.id WHERE p.id = ? AND pm.user_id = ? AND p.status = 'published'"
+      "SELECT p.id, p.name_en FROM partners p JOIN partner_members pm ON pm.partner_id = p.id WHERE p.id = ? AND pm.user_id = ?"
     ).get(partnerId, user.id) as { id: number; name_en: string } | undefined;
     if (!partner || !user.roles.includes("partner")) throw new FormError("missing");
     const deadline = str(form, "deadline", 10);

@@ -15,7 +15,7 @@ export const metadata: Metadata = { robots: { index: false } };
 
 type PartnerWorkspaceRow = {
   id: number; slug: string; name_en: string; name_ar: string | null; kind: string;
-  website: string | null; description_en: string; description_ar: string | null; status: string;
+  website: string | null; description_en: string; description_ar: string | null; status: string; logo_consent: number;
   opportunity_count: number; pending_count: number; published_count: number;
 };
 
@@ -37,7 +37,7 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
       (SELECT COUNT(*) FROM partner_opportunities po JOIN opportunities o ON o.id = po.opportunity_id WHERE po.partner_id = p.id AND o.status = 'pending') AS pending_count,
       (SELECT COUNT(*) FROM partner_opportunities po JOIN opportunities o ON o.id = po.opportunity_id WHERE po.partner_id = p.id AND o.status = 'published') AS published_count
      FROM partners p JOIN partner_members pm ON pm.partner_id = p.id
-     WHERE pm.user_id = ? AND p.status = 'published' AND p.logo_consent = 1 ORDER BY p.name_en`
+     WHERE pm.user_id = ? ORDER BY p.name_en`
   ).all(user.id) as PartnerWorkspaceRow[];
 
   if (!partners.length) notFound();
@@ -69,7 +69,11 @@ export default async function PartnerWorkspacePage({ params, searchParams }: Pag
                     <p className="text-label-md text-on-surface-subtle">{label(PARTNER_KINDS, p.kind, lang)}</p>
                   </div>
                 </div>
-                <Link href={`/${lang}/partners/${p.slug}`} className="btn-ghost"><ArrowUpRight className="size-4" aria-hidden />{t.partnerWorkspace.publicProfile}</Link>
+                {p.status === "published" && p.logo_consent ? (
+                  <Link href={`/${lang}/partners/${p.slug}`} className="btn-ghost"><ArrowUpRight className="size-4" aria-hidden />{t.partnerWorkspace.publicProfile}</Link>
+                ) : (
+                  <span className="chip">{t.partnerWorkspace.notListed}</span>
+                )}
               </div>
               <div className="mt-lg grid grid-cols-3 gap-sm">
                 <div className="rounded-lg bg-panel p-md"><p className="text-label-md text-on-surface-subtle">{t.partnerWorkspace.total}</p><p className="mt-xs font-headline text-title-xl tabular-nums">{p.opportunity_count}</p></div>
