@@ -19,6 +19,8 @@ const en = {
     searchPlaceholder: "Search startups, sectors or cities…",
     search: "Search",
     stats: { startups: "Verified startups", events: "Upcoming events", opportunities: "Open opportunities", cities: "Cities covered" },
+    // Event count in the hero city card, by plural category (Intl.PluralRules).
+    cityEvents: { one: "1 event", two: "{n} events", few: "{n} events", many: "{n} events", other: "{n} events" },
     featured: "Featured verified startups", seeAll: "See all", upcoming: "Upcoming events", latest: "Latest opportunities",
     partnerTitle: "Partner with Mixlat",
     partnerBody: "Sponsor flagship events, reach founders, or launch an innovation challenge with Iraq's startup community.",
@@ -333,6 +335,7 @@ const ar: Dictionary = {
     searchPlaceholder: "ابحث عن شركات أو قطاعات أو مدن…",
     search: "بحث",
     stats: { startups: "شركة ناشئة موثّقة", events: "فعالية قادمة", opportunities: "فرصة متاحة", cities: "مدن مشمولة" },
+    cityEvents: { one: "فعالية واحدة", two: "فعاليتان", few: "{n} فعاليات", many: "{n} فعالية", other: "{n} فعالية" },
     featured: "شركات ناشئة موثّقة مميّزة", seeAll: "عرض الكل", upcoming: "الفعاليات القادمة", latest: "أحدث الفرص",
     partnerTitle: "كن شريكًا لميكسلات",
     partnerBody: "ارعَ الفعاليات الرئيسية، وتواصل مع المؤسسين، أو أطلق تحدّي ابتكار مع مجتمع الشركات الناشئة في العراق.",

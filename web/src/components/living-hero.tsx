@@ -14,6 +14,7 @@ import {
 import { ArrowLeft, ArrowRight, CalendarDays, MapPin, Rocket, Search } from "lucide-react";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { CITIES, SECTORS, label } from "@/lib/taxonomy";
+import { normalizeArabic } from "@/lib/text";
 import { TOLAN_EASE } from "@/components/motion";
 
 export type HeroStartupItem = {
@@ -110,11 +111,11 @@ export function LivingHero({
   }, [activeCity, startups, events, lang]);
 
   const instantMatches = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = normalizeArabic(query);
     if (!q) return null;
-    // Match either language, including the Arabic and English names of cities and sectors.
+    // Match either language (Arabic letter variants folded), incl. Arabic and English city and sector names.
     const hit = (...values: (string | null | undefined)[]) =>
-      values.some((v) => (v ?? "").toLowerCase().includes(q));
+      values.some((v) => normalizeArabic(v ?? "").includes(q));
     const cityNames = (key: string) => [key, label(CITIES, key, "en"), label(CITIES, key, "ar")];
     const sectorNames = (key: string) => [key, label(SECTORS, key, "en"), label(SECTORS, key, "ar")];
     const matchedStartups = startups
@@ -132,6 +133,11 @@ export function LivingHero({
   }, [query, startups, events, opportunities]);
 
   const isSearching = searchFocused || query.trim().length > 0;
+  const plural = useMemo(() => new Intl.PluralRules(lang), [lang]);
+  const eventCountText = (n: number) => {
+    const form = plural.select(n) as keyof typeof t.home.cityEvents;
+    return (t.home.cityEvents[form] ?? t.home.cityEvents.other).replace("{n}", String(n));
+  };
 
   return (
     <section
@@ -435,7 +441,8 @@ export function LivingHero({
                               .map((s) => (lang === "ar" && s.name_ar ? s.name_ar : s.name_en))
                               .join(" · ")
                           : label(CITIES, activeCity, lang)}
-                        {citySummary.eventCount > 0 && ` · ${citySummary.eventCount} ${t.nav.events}`}
+                        {citySummary.eventCount > 0 &&
+                          ` · ${eventCountText(citySummary.eventCount)}`}
                       </p>
                     </div>
                     <Link

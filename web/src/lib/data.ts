@@ -1,5 +1,6 @@
 import "server-only";
 import { db, nowIso } from "./db";
+import { normalizeArabic } from "./text";
 
 export type Startup = {
   id: number; slug: string; name_en: string; name_ar: string | null; tagline_en: string; tagline_ar: string | null;
@@ -27,16 +28,6 @@ const PUBLIC_STARTUP = "verification IN ('verified','self_reported','pending')";
 
 export type StartupFilters = { q?: string; sector?: string; city?: string; stage?: string; team?: string; verified?: boolean };
 
-/** Normalise Arabic letter variants so searches match regardless of hamza / ta marbuta (plan §7.1). */
-export function normalizeArabic(s: string) {
-  return s
-    .replace(/[ً-ْـ]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .toLowerCase()
-    .trim();
-}
 
 export function listStartups(f: StartupFilters = {}): Startup[] {
   const where = [PUBLIC_STARTUP];
