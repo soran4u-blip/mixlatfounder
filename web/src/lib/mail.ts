@@ -113,6 +113,10 @@ export const templates = {
       : lang === "ar"
         ? { subject: `بخصوص طلب التعارف مع ${s.startup}`, body: `اعتذر ${s.startup} عن قبول طلب التعارف في الوقت الحالي.${sign.ar}` }
         : { subject: `About your introduction to ${s.startup}`, body: `${s.startup} has declined the introduction for now.${sign.en}` },
+  introContact: (lang: Locale, s: { startup: string; name: string; contact: string; headline?: string | null; profile: string | null }) =>
+    lang === "ar"
+      ? { subject: `بيانات التواصل مع ${s.name}`, body: `قبلت طلب التعارف من ${s.name} مع ${s.startup}. وقد أرسلنا لهم بيانات تواصلك أيضًا، فيمكن لأي منكما البدء بالتواصل:\n${s.contact}${s.headline ? `\n${s.headline}` : ""}${s.profile ? `\n\nالملف الشخصي: ${url(s.profile)}` : ""}${sign.ar}` }
+      : { subject: `Contact details for ${s.name}`, body: `You accepted ${s.name}'s introduction to ${s.startup}. We've sent them your details too, so either of you can write first:\n${s.contact}${s.headline ? `\n${s.headline}` : ""}${s.profile ? `\n\nProfile: ${url(s.profile)}` : ""}${sign.en}` },
   verified: (lang: Locale, s: { startup: string; slug: string; ok: boolean; note?: string | null }) =>
     lang === "ar"
       ? { subject: s.ok ? `تم توثيق ${s.startup}` : `نتيجة توثيق ${s.startup}`, body: `${s.ok ? `حصل ${s.startup} على شارة «موثّق من ميكسلات».` : `لم نتمكن من توثيق ${s.startup} حاليًا.`}${s.note ? `\n\nملاحظة الفريق: ${s.note}` : ""}\n\n${url(`/ar/startups/${s.slug}`)}${sign.ar}` }

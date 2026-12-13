@@ -272,7 +272,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
                       </form>
                     ) : (
                       <p className="mt-sm text-label-md text-on-surface-subtle">
-                        {statusLabel(i.status, lang)}{i.status === "accepted" && <> · <span dir="ltr">{i.requester_email}</span></>}
+                        {statusLabel(i.status, lang)}{i.status === "accepted" && <> · <a href={`mailto:${i.requester_email}`} className="underline" dir="ltr">{i.requester_email}</a></>}
                       </p>
                     )}
                   </li>

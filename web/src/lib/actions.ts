@@ -410,6 +410,20 @@ export async function decideIntroAction(form: FormData) {
       await sendMail(requester.email, templates.introDecided(requester.lang, {
         startup: row.name_en, accepted, contact: accepted ? `${user.name} <${user.email}>${user.phone ? ` · ${user.phone}` : ""}` : undefined,
       }), "intro_decided");
+      // Double opt-in works both ways: whoever accepted also gets the requester's details, so either side can write first.
+      if (accepted) {
+        const r = db().prepare("SELECT name, email, phone, headline, visibility FROM users WHERE id = ?").get(row.requester_id) as
+          { name: string; email: string; phone: string | null; headline: string | null; visibility: string };
+        const me = userContact(user.id);
+        const l = me?.lang ?? lang;
+        await sendMail(user.email, templates.introContact(l, {
+          startup: row.name_en,
+          name: r.name,
+          contact: `${r.name} <${r.email}>${r.phone ? ` · ${r.phone}` : ""}`,
+          headline: r.headline,
+          profile: r.visibility === "private" ? null : `/${l}/people/${row.requester_id}`,
+        }), "intro_contact");
+      }
     }
   }
   back(`/${lang}/account`, { saved: "1" });
