@@ -315,7 +315,7 @@ export async function requestIntroAction(form: FormData) {
       if (owner) await sendMail(owner.email, templates.introNew(owner.lang, { startup: s.name_en, requester: user.name }), "intro_new");
     }
   });
-  back(path, { intro: "sent" });
+  back(`${path}#request-intro`, { intro: "sent" });
 }
 
 /** Double opt-in: the founder accepts or declines; contact details are only revealed after acceptance. */

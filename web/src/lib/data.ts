@@ -26,7 +26,13 @@ export type Opportunity = {
 
 const PUBLIC_STARTUP = "verification IN ('verified','self_reported','pending')";
 
-export type StartupFilters = { q?: string; sector?: string; city?: string; stage?: string; team?: string; verified?: boolean };
+export const STARTUP_SORTS = ["recommended", "recent", "name"] as const;
+export type StartupSort = (typeof STARTUP_SORTS)[number];
+
+export type StartupFilters = {
+  q?: string; sector?: string; city?: string; stage?: string; team?: string; verified?: boolean;
+  sort?: StartupSort; lang?: "en" | "ar";
+};
 
 
 export function listStartups(f: StartupFilters = {}): Startup[] {
@@ -40,16 +46,26 @@ export function listStartups(f: StartupFilters = {}): Startup[] {
   const rows = db()
     .prepare(
       `SELECT * FROM startups WHERE ${where.join(" AND ")}
-       ORDER BY (verification = 'verified') DESC, featured DESC, name_en`,
+       ORDER BY ${
+         f.sort === "recent"
+           ? "verified_at IS NULL, verified_at DESC, created_at DESC"
+           : "(verification = 'verified') DESC, featured DESC, name_en"
+       }`,
     )
     .all(...args) as Startup[];
-  if (!f.q) return rows;
-  const q = normalizeArabic(f.q);
-  return rows.filter((s) =>
-    [s.name_en, s.name_ar, s.tagline_en, s.tagline_ar, s.about_en, s.about_ar, s.sector, s.city]
-      .filter(Boolean)
-      .some((v) => normalizeArabic(String(v)).includes(q)),
-  );
+  const q = f.q ? normalizeArabic(f.q) : "";
+  const matched = q
+    ? rows.filter((s) =>
+        [s.name_en, s.name_ar, s.tagline_en, s.tagline_ar, s.about_en, s.about_ar, s.sector, s.city]
+          .filter(Boolean)
+          .some((v) => normalizeArabic(String(v)).includes(q)),
+      )
+    : rows;
+  if (f.sort !== "name") return matched;
+  // Alphabetical in the reader's language (Arabic names fall back to English when missing).
+  const lang = f.lang ?? "en";
+  const nameOf = (s: Startup) => (lang === "ar" && s.name_ar ? s.name_ar : s.name_en);
+  return [...matched].sort((a, b) => nameOf(a).localeCompare(nameOf(b), lang));
 }
 
 export function featuredStartups(limit = 3): Startup[] {

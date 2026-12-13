@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { formatNumber, getDictionary, isLocale } from "@/lib/i18n";
-import { listStartups, logSearch } from "@/lib/data";
+import { listStartups, logSearch, STARTUP_SORTS, type StartupSort } from "@/lib/data";
 import { CITIES, SECTORS, STAGES, TEAM_SIZES, label } from "@/lib/taxonomy";
 import { first } from "@/lib/form-messages";
 import { EmptyState, PageHeader, StartupCard } from "@/components/ui";
 import { Select } from "@/components/form-bits";
 import { FilterPanel } from "@/components/filter-panel";
+import { AutoSubmitSelect } from "@/components/auto-submit-select";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/startups">): Promise<Metadata> {
   const { lang } = await params;
@@ -27,6 +28,8 @@ export default async function StartupsPage({ params, searchParams }: PageProps<"
     stage: first(sp.stage) && first(sp.stage)! in STAGES ? first(sp.stage) : undefined,
     team: first(sp.team) && first(sp.team)! in TEAM_SIZES ? first(sp.team) : undefined,
     verified: first(sp.verified) === "1",
+    sort: (STARTUP_SORTS as readonly string[]).includes(first(sp.sort) ?? "") ? (first(sp.sort) as StartupSort) : "recommended",
+    lang,
   };
   const rows = listStartups(f);
   if (f.q) logSearch("startups", f.q, rows.length, lang);
@@ -43,8 +46,10 @@ export default async function StartupsPage({ params, searchParams }: PageProps<"
     q: (v) => `“${v}”`, sector: (v) => label(SECTORS, v, lang), city: (v) => label(CITIES, v, lang),
     stage: (v) => label(STAGES, v, lang), team: (v) => label(TEAM_SIZES, v, lang), verified: () => t.startups.verifiedOnly,
   };
+  // Removing a filter keeps the chosen sort order.
+  const keepSort: [string, string][] = f.sort !== "recommended" ? [["sort", f.sort]] : [];
   const applied = Object.entries(current).map(([key, v]) => {
-    const rest = new URLSearchParams(Object.entries(current).filter(([k]) => k !== key));
+    const rest = new URLSearchParams([...Object.entries(current).filter(([k]) => k !== key), ...keepSort]);
     const qs = rest.toString();
     return { key, text: textOf[key](v), href: `/${lang}/startups${qs ? `?${qs}` : ""}` };
   });
@@ -56,10 +61,13 @@ export default async function StartupsPage({ params, searchParams }: PageProps<"
       </PageHeader>
       <div className="grid gap-lg lg:grid-cols-[280px_1fr]">
         <aside>
-          <form className="flex flex-col gap-base" aria-label={t.common.filters}>
-            <div className="relative">
-              <Search className="pointer-events-none absolute start-md top-1/2 size-4 -translate-y-1/2 text-on-surface-subtle" aria-hidden />
-              <input name="q" defaultValue={f.q} placeholder={t.home.searchPlaceholder} aria-label={t.home.search} className="field h-11 ps-2xl" />
+          <form id="startup-filters" className="flex flex-col gap-base" aria-label={t.common.filters}>
+            <div>
+              <label htmlFor="startup-q" className="label">{t.startups.searchLabel}</label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute start-md top-1/2 size-4 -translate-y-1/2 text-on-surface-subtle" aria-hidden />
+                <input id="startup-q" name="q" type="search" defaultValue={f.q} placeholder={t.startups.searchHint} className="field h-11 ps-2xl" />
+              </div>
             </div>
             <FilterPanel title={t.common.filters} activeCount={applied.length}>
               <div className="flex flex-col gap-base">
@@ -74,6 +82,11 @@ export default async function StartupsPage({ params, searchParams }: PageProps<"
               </div>
             </FilterPanel>
             <button className="btn-teal h-11">{t.common.showResults}</button>
+            {applied.length > 0 && (
+              <Link href={`/${lang}/startups`} className="text-center font-headline text-label-lg text-deep-teal underline">
+                {t.startups.resetFilters}
+              </Link>
+            )}
           </form>
         </aside>
         <section aria-live="polite">
@@ -89,6 +102,21 @@ export default async function StartupsPage({ params, searchParams }: PageProps<"
             {applied.length > 1 && (
               <Link href={`/${lang}/startups`} className="font-headline text-label-lg text-deep-teal underline">{t.common.clearAll}</Link>
             )}
+            <div className="ms-auto flex items-center gap-sm">
+              <label htmlFor="startup-sort" className="font-headline text-label-lg text-on-surface-subtle">{t.startups.sortBy}</label>
+              <AutoSubmitSelect
+                id="startup-sort"
+                name="sort"
+                form="startup-filters"
+                defaultValue={f.sort}
+                className="field h-10 w-auto py-0"
+                options={[
+                  { value: "recommended", label: t.startups.sortRecommended },
+                  { value: "recent", label: t.startups.sortRecent },
+                  { value: "name", label: t.startups.sortName },
+                ]}
+              />
+            </div>
           </div>
           {rows.length ? (
             <div className="grid gap-base md:grid-cols-2 xl:grid-cols-3">

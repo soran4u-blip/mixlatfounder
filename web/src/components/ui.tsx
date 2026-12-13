@@ -134,13 +134,16 @@ export function EventCard({ e, lang, coverImage }: { e: EventRow; lang: Locale; 
 export function DeadlinePill({ deadline, lang }: { deadline: string; lang: Locale }) {
   const t = getDictionary(lang).common;
   const n = daysUntil(deadline);
-  const urgent = n <= 7;
   const text = n < 0 ? t.closed : n === 0 ? t.closesToday : `${n} ${n === 1 ? t.dayLeft : t.daysLeft}`;
+  // Urgency by colour as well as the day count (never colour alone): ≤7 days red, ≤21 amber, later green.
+  const tone =
+    n < 0 ? "bg-panel text-on-surface-subtle"
+    : n <= 7 ? "bg-error-tint text-error"
+    : n <= 21 ? "bg-warning-tint text-warning"
+    : "bg-success-tint text-success";
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 font-headline text-label-md font-medium tabular-nums ${
-        urgent ? "text-coral-text" : "text-on-surface-subtle"
-      }`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 font-headline text-label-md font-medium tabular-nums ${tone}`}
     >
       <Clock className="size-3.5" aria-hidden /> {text}
     </span>

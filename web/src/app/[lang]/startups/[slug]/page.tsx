@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ArrowUpRight, CalendarClock, ExternalLink, FileText, Globe, MapPin, Users } from "lucide-react";
+import { ArrowUpRight, CalendarClock, MessageCircle, ExternalLink, FileText, Globe, MapPin, Users } from "lucide-react";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { canViewPerson, getStartup, startupRoles, startupTeam, startupUpdates } from "@/lib/data";
 import { getCurrentUser, hasRole } from "@/lib/auth";
@@ -80,7 +80,13 @@ export default async function StartupProfile({ params, searchParams }: PageProps
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-sm lg:max-w-[250px] lg:justify-end">
+          <div className="flex shrink-0 flex-wrap gap-sm lg:max-w-[280px] lg:justify-end">
+            {/* The profile's main action sits beside the name, not only in the sidebar below the fold. */}
+            {!isOwner && (
+              <a href="#request-intro" className="btn-primary w-full sm:w-auto">
+                <MessageCircle className="size-4 text-vibrant-coral" aria-hidden />{t.startups.requestIntro}
+              </a>
+            )}
             {s.website && <a href={s.website} target="_blank" rel="noopener noreferrer" className="btn-ghost"><Globe className="size-4" aria-hidden />{t.common.website}</a>}
             {canSeeDeck && <a href={`/api/v1/startups/${s.id}/deck`} target="_blank" rel="noopener" className="btn-teal"><FileText className="size-4" aria-hidden />{t.deck.view}</a>}
             <ShareButton title={companyName} label={t.common.share} copiedLabel={t.common.linkCopied} />
@@ -192,7 +198,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
           </section>
 
           {!isOwner && (
-            <section className="rounded-2xl border border-coral-border bg-coral-tint/35 p-lg">
+            <section id="request-intro" className="scroll-mt-24 rounded-2xl border border-coral-border bg-coral-tint/35 p-lg">
               <h2 className="font-headline text-title-lg text-on-surface">{t.startups.requestIntro}</h2>
               <p className="mt-xs text-body-md leading-relaxed text-on-surface-muted">{t.startups.introNote}</p>
               {first(sp.intro) === "sent" && <div className="mt-base"><Notice kind="success">{t.startups.introSent}</Notice></div>}

@@ -11,7 +11,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { ArrowLeft, ArrowRight, CalendarDays, MapPin, Rocket, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, MapPin, Rocket, Search } from "lucide-react";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { CITIES, SECTORS, label } from "@/lib/taxonomy";
 import { normalizeArabic } from "@/lib/text";
@@ -181,7 +181,7 @@ export function LivingHero({
               {t.home.heroBody}
             </motion.p>
 
-            <div className="relative mt-8 max-w-[36rem]">
+            <div className="relative mt-8 max-w-[42rem]">
               <form
                 action={`/${lang}/startups`}
                 method="GET"
@@ -191,7 +191,7 @@ export function LivingHero({
                 <label htmlFor="mixlat-hero-search" className="sr-only">
                   {t.home.searchPlaceholder}
                 </label>
-                <div className="relative flex-1">
+                <div className="relative min-w-0 flex-1">
                   <Search
                     className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-on-surface-subtle"
                     aria-hidden="true"
@@ -206,6 +206,30 @@ export function LivingHero({
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={t.home.searchPlaceholder}
                     className="h-12 w-full rounded-full border border-outline-strong/60 bg-surface ps-12 pe-4 text-body-md text-on-surface placeholder:text-on-surface-subtle transition-colors focus:border-on-surface focus:outline-none"
+                  />
+                </div>
+                <div className="relative shrink-0">
+                  <label htmlFor="mixlat-hero-city" className="sr-only">{t.home.cityPicker}</label>
+                  <MapPin
+                    className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-on-surface-subtle"
+                    aria-hidden="true"
+                  />
+                  <select
+                    id="mixlat-hero-city"
+                    name="city"
+                    defaultValue=""
+                    className="h-12 w-full appearance-none rounded-full border border-outline-strong/60 bg-surface ps-10 pe-8 text-body-md text-on-surface focus:border-on-surface focus:outline-none sm:w-44"
+                  >
+                    <option value="">{t.home.allIraq}</option>
+                    {Object.entries(CITIES).map(([key, v]) => (
+                      <option key={key} value={key}>
+                        {v[lang]}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-on-surface-subtle"
+                    aria-hidden="true"
                   />
                 </div>
                 <button
@@ -292,6 +316,26 @@ export function LivingHero({
                 )}
               </AnimatePresence>
             </div>
+
+            <nav aria-label={t.home.popular} className="mt-4 flex flex-wrap items-center gap-2 text-label-md">
+              <span className="font-medium text-on-surface-subtle">{t.home.popular}</span>
+              {(
+                [
+                  [`/${lang}/startups?sector=fintech&city=baghdad`, t.home.popularLinks.fintechBaghdad],
+                  [`/${lang}/opportunities?category=grant`, t.home.popularLinks.grants],
+                  [`/${lang}/startups?city=erbil`, t.home.popularLinks.erbil],
+                  [`/${lang}/opportunities?closes=7`, t.home.popularLinks.closingSoon],
+                ] as const
+              ).map(([href, text]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="inline-flex min-h-8 items-center rounded-full border border-outline bg-surface px-3 font-medium text-on-surface-muted transition-colors hover:border-on-surface hover:text-on-surface"
+                >
+                  {text}
+                </Link>
+              ))}
+            </nav>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link href={`/${lang}/account/startups/new`} className="btn-primary min-h-11">

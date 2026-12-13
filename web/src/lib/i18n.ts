@@ -16,7 +16,9 @@ const en = {
   home: {
     heroTitle: "Where Iraq's founders meet their next opportunity",
     heroBody: "Discover verified startups, real events, and vetted opportunities across Baghdad, Erbil, Basra, Sulaymaniyah and beyond — in Arabic and English.",
-    searchPlaceholder: "Search startups, sectors or cities…",
+    searchPlaceholder: "Search startups or sectors…",
+    cityPicker: "City", allIraq: "All Iraq", popular: "Popular:",
+    popularLinks: { fintechBaghdad: "Fintech in Baghdad", grants: "Open grants", erbil: "Startups in Erbil", closingSoon: "Closing this week" },
     search: "Search",
     stats: { startups: "Verified startups", events: "Upcoming events", opportunities: "Open opportunities", cities: "Cities covered" },
     // Event count in the hero city card, by plural category (Intl.PluralRules).
@@ -47,6 +49,7 @@ const en = {
   },
   startups: {
     title: "Startup directory", intro: "Browse Iraqi startups. Verified profiles have passed Mixlat's identity and existence checks.",
+    searchLabel: "Search startups", searchHint: "Name, sector or city", sortBy: "Sort by", sortRecommended: "Recommended", sortRecent: "Recently verified", sortName: "Name (A–Z)", resetFilters: "Reset filters",
     verifiedOnly: "Verified only", results: "startups", resultOne: "startup", about: "About", team: "Team", updates: "Updates", roles: "Open roles",
     requestIntro: "Request introduction", introNote: "Introductions are double opt-in: the founder must accept before contact details are shared.",
     introSent: "Request sent. The founder will be asked to accept before any contact details are shared.",
@@ -332,7 +335,9 @@ const ar: Dictionary = {
   home: {
     heroTitle: "حيث يلتقي روّاد الأعمال في العراق بفرصتهم القادمة",
     heroBody: "اكتشف شركات ناشئة موثّقة وفعاليات حقيقية وفرصًا مدقّقة في بغداد وأربيل والبصرة والسليمانية وغيرها — بالعربية والإنجليزية.",
-    searchPlaceholder: "ابحث عن شركات أو قطاعات أو مدن…",
+    searchPlaceholder: "ابحث عن شركات أو قطاعات…",
+    cityPicker: "المدينة", allIraq: "كل العراق", popular: "الأكثر بحثًا:",
+    popularLinks: { fintechBaghdad: "التقنية المالية في بغداد", grants: "منح متاحة", erbil: "شركات في أربيل", closingSoon: "تُغلق هذا الأسبوع" },
     search: "بحث",
     stats: { startups: "شركة ناشئة موثّقة", events: "فعالية قادمة", opportunities: "فرصة متاحة", cities: "مدن مشمولة" },
     cityEvents: { one: "فعالية واحدة", two: "فعاليتان", few: "{n} فعاليات", many: "{n} فعالية", other: "{n} فعالية" },
@@ -362,6 +367,7 @@ const ar: Dictionary = {
   },
   startups: {
     title: "دليل الشركات الناشئة", intro: "تصفّح الشركات الناشئة العراقية. الملفات الموثّقة اجتازت فحوصات ميكسلات للهوية والوجود الفعلي.",
+    searchLabel: "ابحث عن شركة", searchHint: "الاسم أو القطاع أو المدينة", sortBy: "ترتيب حسب", sortRecommended: "المقترحة", sortRecent: "الأحدث توثيقًا", sortName: "الاسم (أ–ي)", resetFilters: "إعادة ضبط الفلاتر",
     verifiedOnly: "الموثّقة فقط", results: "شركة", resultOne: "شركة", about: "نبذة", team: "الفريق", updates: "آخر الأخبار", roles: "وظائف شاغرة",
     requestIntro: "طلب تعارف", introNote: "التعارف بموافقة الطرفين: يجب أن يوافق المؤسس قبل مشاركة بيانات التواصل.",
     introSent: "تم إرسال الطلب. سيُطلب من المؤسس الموافقة قبل مشاركة أي بيانات تواصل.",
