@@ -6,6 +6,7 @@ import { getDictionary, isLocale, pick } from "@/lib/i18n";
 import { getCurrentUser, hashSecret } from "@/lib/auth";
 import { getStartupById } from "@/lib/data";
 import { acceptInviteAction } from "@/lib/actions";
+import { formMessage } from "@/lib/form-messages";
 import { Notice, StartupLogo } from "@/components/ui";
 
 export const metadata: Metadata = { robots: { index: false }, referrer: "no-referrer" };
@@ -30,7 +31,12 @@ export default async function InvitePage({ params }: PageProps<"/[lang]/invite/[
           <p className="text-body-lg">
             {t.joinBody} <strong>{pick(s, "name", lang)}</strong> {t.as} <strong>{row.title}</strong>.
           </p>
-          {user ? (
+          {user && !user.email_verified_at ? (
+            <>
+              <Notice kind="error">{formMessage("unverified", lang)}</Notice>
+              <Link href={`/${lang}/account`} className="btn-primary">{getDictionary(lang).nav.account}</Link>
+            </>
+          ) : user ? (
             <form action={acceptInviteAction}>
               <input type="hidden" name="lang" value={lang} />
               <input type="hidden" name="token" value={token} />

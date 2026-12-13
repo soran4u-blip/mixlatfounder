@@ -10,7 +10,7 @@ import {
 } from "./auth";
 import { hashPassword, verifyPassword } from "./password";
 import { formatDate, isLocale, type Locale } from "./i18n";
-import { getStartupById, notifyUser } from "./data";
+import { canViewDeck, getStartupById, notifyUser } from "./data";
 import { saveDraft } from "./drafts";
 import { sendMail, templates } from "./mail";
 import { sendEventReminders } from "./reminders";
@@ -61,11 +61,26 @@ function safeUrl(v: string) {
 class FormError extends Error {}
 
 const hits = new Map<string, number[]>();
-/** Simple in-memory rate limit for public forms (plan §7.1). Replace with a shared store in production. */
+/**
+ * The visitor's IP for rate limiting. Forwarding headers are written by whoever sends the request, so they are
+ * only trusted when MIXLAT_TRUSTED_PROXY_HOPS says how many of our own proxies sit in front of the app: each proxy
+ * appends the address it saw, so the client is that many entries from the end. Without it, headers are ignored.
+ */
+function clientIp(h: Headers): string {
+  const hops = Number(process.env.MIXLAT_TRUSTED_PROXY_HOPS ?? 0);
+  if (!Number.isInteger(hops) || hops < 1) return "direct";
+  const chain = (h.get("x-forwarded-for") ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  return chain[chain.length - hops] ?? "unknown";
+}
+
+/**
+ * Simple in-memory rate limit for public forms (plan §7.1). Replace with a shared store in production.
+ * Signed-in people are limited per account, so they don't share one allowance with everyone on the same network.
+ */
 async function rateLimit(bucket: string, limit = 8, windowMs = 10 * 60_000) {
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "local";
-  const key = `${bucket}:${ip}`;
+  const user = await getCurrentUser();
+  const who = user ? `user:${user.id}` : `ip:${clientIp(await headers())}`;
+  const key = `${bucket}:${who}`;
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
   if (recent.length >= limit) throw new FormError("rate");
@@ -122,9 +137,10 @@ export async function loginAction(form: FormData) {
     await rateLimit("login", 10);
     const email = emailOf(form);
     const password = str(form, "password", 200);
-    const row = db().prepare("SELECT id, password_hash FROM users WHERE email = ?").get(email) as
-      | { id: number; password_hash: string } | undefined;
+    const row = db().prepare("SELECT id, password_hash, disabled_at FROM users WHERE email = ?").get(email) as
+      | { id: number; password_hash: string; disabled_at: string | null } | undefined;
     if (!row || !verifyPassword(password, row.password_hash)) throw new FormError("invalid");
+    if (row.disabled_at) throw new FormError("disabled");
     userId = row.id;
   });
   await createSession(userId);
@@ -212,8 +228,25 @@ export async function deleteAccountAction(form: FormData) {
   const user = await requireUser(lang);
   if (String(form.get("confirm")) !== "DELETE") back(`/${lang}/account`, { error: "confirm" });
   if (hasRole(user, "admin")) back(`/${lang}/account`, { error: "admin_delete" });
+  const owned = db().prepare("SELECT id, logo, deck_file FROM startups WHERE owner_id = ?").all(user.id) as
+    { id: number; logo: string | null; deck_file: string | null }[];
+  const filesToRemove: (string | null)[] = [];
   tx(() => {
-    db().prepare("UPDATE startups SET owner_id = NULL WHERE owner_id = ?").run(user.id);
+    // A startup must never be left public without anyone able to manage it: hand it to the longest-standing
+    // remaining team member, or delete it (with its updates, roles and requests) if the person was its only member.
+    for (const s of owned) {
+      const heir = db()
+        .prepare("SELECT user_id FROM startup_members WHERE startup_id = ? AND user_id != ? ORDER BY rowid LIMIT 1")
+        .get(s.id, user.id) as { user_id: number } | undefined;
+      if (heir) {
+        db().prepare("UPDATE startups SET owner_id = ? WHERE id = ?").run(heir.user_id, s.id);
+        audit(null, "startup.owner_transfer", "startup", s.id, `account deleted; new owner ${heir.user_id}`);
+      } else {
+        db().prepare("DELETE FROM startups WHERE id = ?").run(s.id);
+        filesToRemove.push(s.logo, s.deck_file);
+        audit(null, "startup.delete_with_owner", "startup", s.id);
+      }
+    }
     db().prepare("DELETE FROM event_registrations WHERE user_id = ?").run(user.id);
     // Applications sent while signed in carry the member's details: remove them with the account.
     db().prepare("DELETE FROM opportunity_applications WHERE user_id = ?").run(user.id);
@@ -221,6 +254,7 @@ export async function deleteAccountAction(form: FormData) {
     db().prepare("DELETE FROM users WHERE id = ?").run(user.id);
   });
   audit(null, "user.delete_self", "user", user.id, "Right to erasure");
+  for (const key of filesToRemove) await deleteFile(key);
   await destroySession();
   redirect(`/${lang}?deleted=1`);
 }
@@ -629,6 +663,25 @@ export async function setRoleAction(form: FormData) {
   back(`/${lang}/admin/users`, { saved: "1" });
 }
 
+/** Suspend or restore an account. Suspending also ends every open session, so it takes effect at once. */
+export async function setUserDisabledAction(form: FormData) {
+  const lang = langOf(form);
+  const admin = await requireRole(lang, "admin");
+  const userId = Number(form.get("user_id"));
+  const disable = form.get("op") === "disable";
+  if (disable) {
+    if (userId === admin.id) back(`/${lang}/admin/users`, { error: "self_disable" });
+    const isAdmin = db().prepare("SELECT 1 FROM user_roles WHERE user_id = ? AND role = 'admin'").get(userId);
+    if (isAdmin) back(`/${lang}/admin/users`, { error: "admin_disable" });
+  }
+  tx(() => {
+    db().prepare("UPDATE users SET disabled_at = ? WHERE id = ?").run(disable ? nowIso() : null, userId);
+    if (disable) db().prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+    audit(admin.id, disable ? "user.disable" : "user.enable", "user", userId);
+  });
+  back(`/${lang}/admin/users`, { saved: "1" });
+}
+
 export async function deleteSampleDataAction(form: FormData) {
   const lang = langOf(form);
   const admin = await requireRole(lang, "admin");
@@ -746,11 +799,13 @@ export async function mentorRespondAction(form: FormData) {
     scheduledAt = str(form, "scheduled_at", 60, false) || null;
     meetingUrl = safeUrl(str(form, "meeting_url", 300, false)) || null;
     note = str(form, "mentor_note", 800, false) || null;
-    db().prepare(
+    // Only live requests can change: a withdrawn, declined or completed request stays as it is.
+    const changed = db().prepare(
       `UPDATE mentorship_requests
        SET status = ?, scheduled_at = COALESCE(?, scheduled_at), meeting_url = COALESCE(?, meeting_url), mentor_note = COALESCE(?, mentor_note), updated_at = ?
-       WHERE id = ?`
-    ).run(decision, scheduledAt, meetingUrl, note, nowIso(), id);
+       WHERE id = ? AND status IN ('open', 'scheduled')`
+    ).run(decision, scheduledAt, meetingUrl, note, nowIso(), id).changes;
+    if (!changed) throw new FormError("mentor_state");
     audit(user.id, `mentorship.${decision}`, "mentorship_request", id);
   });
   const founder = userContact(row.founder_id);
@@ -779,7 +834,10 @@ export async function mentorshipStatusAction(form: FormData) {
   const admin = await requireRole(lang, "admin");
   const id = Number(form.get("id"));
   const status = form.get("status") === "closed" ? "closed" : "open";
-  db().prepare("UPDATE mentorship_requests SET status = ?, updated_at = ? WHERE id = ?").run(status, nowIso(), id);
+  // Admins can close a live request, or reopen one they closed themselves; finished or withdrawn requests keep their status.
+  const from = status === "closed" ? "status IN ('open', 'scheduled')" : "status = 'closed'";
+  const changed = db().prepare(`UPDATE mentorship_requests SET status = ?, updated_at = ? WHERE id = ? AND ${from}`).run(status, nowIso(), id).changes;
+  if (!changed) back(`/${lang}/admin/inquiries`, { error: "mentor_state" });
   audit(admin.id, `mentorship.${status}`, "mentorship_request", id);
   back(`/${lang}/admin/inquiries`, { saved: "1" });
 }
@@ -918,6 +976,8 @@ export async function acceptInviteAction(form: FormData) {
     .prepare("SELECT startup_id, title FROM startup_invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?")
     .get(hashSecret(token), nowIso()) as { startup_id: number; title: string } | undefined;
   if (!row) back(`/${lang}/invite/${token}`, { error: "link" });
+  // Joining puts the person's name on a public team list, so the email behind the account must be confirmed first.
+  if (!user.email_verified_at) back(`/${lang}/invite/${token}`, { error: "unverified" });
   const s = getStartupById(row.startup_id);
   const exists = db().prepare("SELECT 1 FROM startup_members WHERE startup_id = ? AND user_id = ?").get(row.startup_id, user.id);
   if (!exists) {
@@ -1006,6 +1066,8 @@ export async function consumeMagicLinkAction(form: FormData) {
     .prepare("SELECT user_id FROM magic_links WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?")
     .get(hashSecret(token), nowIso()) as { user_id: number } | undefined;
   if (!row) back(`/${lang}/auth/magic/${token}`, { error: "link" });
+  const target = db().prepare("SELECT disabled_at FROM users WHERE id = ?").get(row.user_id) as { disabled_at: string | null } | undefined;
+  if (target?.disabled_at) back(`/${lang}/auth/magic/${token}`, { error: "disabled" });
   db().prepare("UPDATE magic_links SET used_at = ? WHERE token_hash = ?").run(nowIso(), hashSecret(token));
   markEmailVerified(row.user_id);
   await createSession(row.user_id);
@@ -1429,6 +1491,8 @@ export async function requestDeckAccessAction(form: FormData) {
   if (!s || !s.deck_file) redirect(`/${lang}/startups`);
   const backTo = String(form.get("back") ?? `/${lang}/startups/${s.slug}#deck-access`);
   const path = backTo.startsWith(`/${lang}/`) ? backTo : `/${lang}/startups/${s.slug}#deck-access`;
+  // Nothing to ask for when the person can already open the deck (owner, team, investors, members-visible decks).
+  if (canViewDeck(user, s)) back(path, {});
   await guarded(form, path, async () => {
     requireVerifiedEmail(user);
     await rateLimit("deck-req", 10, 24 * 3600_000);
@@ -1584,6 +1648,9 @@ export async function decideInvestorAction(form: FormData) {
       .run(approved ? "verified" : "rejected", note, approved ? nowIso() : null, userId);
     if (approved) {
       db().prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, 'investor')").run(userId);
+    } else {
+      // A rejection also withdraws access granted by an earlier approval (portal, fundraising details, decks).
+      db().prepare("DELETE FROM user_roles WHERE user_id = ? AND role = 'investor'").run(userId);
     }
     audit(admin.id, approved ? "investor.verify" : "investor.reject", "user", userId, note ?? undefined);
   });

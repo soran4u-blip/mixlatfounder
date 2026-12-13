@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowUpRight, CalendarClock, MessageCircle, ExternalLink, FileText, Globe, MapPin, Users } from "lucide-react";
 import { formatDate, getDictionary, isLocale, pick } from "@/lib/i18n";
 import { db } from "@/lib/db";
-import { canViewPerson, getStartup, isBookmarked, startupRoles, startupTeam, startupUpdates } from "@/lib/data";
+import { canViewDeck, canViewPerson, getStartup, isBookmarked, startupRoles, startupTeam, startupUpdates } from "@/lib/data";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { getCurrentUser, hasRole } from "@/lib/auth";
 import { requestDeckAccessAction, requestIntroAction } from "@/lib/actions";
@@ -36,7 +36,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
   const onTeam = team.some((m) => m.id === user?.id);
   const bookmarked = user ? isBookmarked(user.id, "startup", s.id) : false;
   const deckReq = user && s.deck_file ? (db().prepare("SELECT status FROM deck_access_requests WHERE startup_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT 1").get(s.id, user.id) as { status: string } | undefined) : undefined;
-  const canSeeDeck = !!s.deck_file && !!user && (isOwner || onTeam || hasRole(user, "admin", "investor") || s.deck_visibility === "members" || deckReq?.status === "approved");
+  const canSeeDeck = canViewDeck(user, s);
   const canSeeFundraising = hasRole(user, "investor", "admin") || isOwner;
   const error = formMessage(first(sp.error), lang);
   const joined = first(sp.joined);

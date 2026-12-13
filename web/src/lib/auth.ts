@@ -52,16 +52,18 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   if (!token) return null;
   const row = db()
     .prepare(
-      `SELECT u.id, u.email, u.name, u.city, u.headline, u.bio, u.phone, u.locale, u.visibility, u.email_verified_at, s.expires_at
+      `SELECT u.id, u.email, u.name, u.city, u.headline, u.bio, u.phone, u.locale, u.visibility, u.email_verified_at, u.disabled_at, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?`,
     )
-    .get(hashToken(token)) as (Omit<CurrentUser, "roles"> & { expires_at: string }) | undefined;
-  if (!row || row.expires_at < nowIso()) return null;
+    .get(hashToken(token)) as (Omit<CurrentUser, "roles"> & { expires_at: string; disabled_at: string | null }) | undefined;
+  // Suspended accounts are treated as signed out everywhere, even with a session that was still open.
+  if (!row || row.expires_at < nowIso() || row.disabled_at) return null;
   const roles = (
     db().prepare("SELECT role FROM user_roles WHERE user_id = ?").all(row.id) as { role: string }[]
   ).map((r) => r.role);
-  const { expires_at: _ignored, ...user } = row;
+  const { expires_at: _ignored, disabled_at: _disabled, ...user } = row;
   void _ignored;
+  void _disabled;
   return { ...user, roles };
 }
 

@@ -25,7 +25,9 @@ export default async function MagicLinkPage({ params, searchParams }: PageProps<
   return (
     <div className="container-page max-w-[28rem] py-3xl">
       <h1 className="font-headline text-headline-md">{t.mail.magicPage}</h1>
-      {!valid ? (
+      {first(sp.error) === "disabled" ? (
+        <div className="mt-lg"><Notice kind="error">{formMessage("disabled", lang)}</Notice></div>
+      ) : !valid ? (
         <div className="mt-lg flex flex-col gap-base">
           <Notice kind="error">{formMessage("link", lang)}</Notice>
           <Link href={`/${lang}/login`} className="btn-primary self-start">{t.mail.newLink}</Link>

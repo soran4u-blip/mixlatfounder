@@ -583,6 +583,7 @@ function migrate(conn: DatabaseSync) {
   if (!has("users", "founder_note")) conn.exec("ALTER TABLE users ADD COLUMN founder_note TEXT");
   if (!has("announcements", "image_id")) conn.exec("ALTER TABLE announcements ADD COLUMN image_id INTEGER REFERENCES media(id) ON DELETE SET NULL");
   if (!has("events", "review_note")) conn.exec("ALTER TABLE events ADD COLUMN review_note TEXT");
+  if (!has("users", "disabled_at")) conn.exec("ALTER TABLE users ADD COLUMN disabled_at TEXT");
   if (!has("users", "email_verified_at")) {
     conn.exec("ALTER TABLE users ADD COLUMN email_verified_at TEXT");
     // Accounts that existed before email checks were added are treated as confirmed.

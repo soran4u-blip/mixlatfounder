@@ -4,7 +4,7 @@ import { formatDate, getDictionary, isLocale } from "@/lib/i18n";
 import { requireRole } from "@/lib/auth";
 import { contactStatusAction, mentorshipStatusAction, partnerIntroStatusAction, proposePartnerIntroAction, updateInquiryAction } from "@/lib/actions";
 import { CONTACT_TOPICS, INQUIRY_KINDS, label } from "@/lib/taxonomy";
-import { first } from "@/lib/form-messages";
+import { first, formMessage } from "@/lib/form-messages";
 import { listMentors } from "@/lib/data";
 import { EmptyState, Notice } from "@/components/ui";
 
@@ -51,6 +51,7 @@ export default async function AdminInquiries({ params, searchParams }: PageProps
     <div className="flex flex-col gap-lg">
       <h1 className="font-headline text-headline-lg text-deep-teal">{t.admin.inquiries}</h1>
       {first(sp.saved) && <Notice kind="success">{t.account.saved}</Notice>}
+      {formMessage(first(sp.error), lang) && <Notice kind="error">{formMessage(first(sp.error), lang)}</Notice>}
       {first(sp.intro) && <Notice kind="success">{p.sentNotice}</Notice>}
       {rows.length === 0 ? <EmptyState>{t.admin.queueEmpty}</EmptyState> : (
         <ul className="flex flex-col gap-base">
@@ -124,19 +125,23 @@ export default async function AdminInquiries({ params, searchParams }: PageProps
       ) : (
         <ul className="flex flex-col gap-base">
           {mentorship.map((m) => (
-            <li key={m.id} className={`card flex flex-col gap-sm ${m.status === "closed" ? "opacity-60" : ""}`}>
+            <li key={m.id} className={`card flex flex-col gap-sm ${["open", "scheduled"].includes(m.status) ? "" : "opacity-60"}`}>
               <div className="flex flex-wrap items-center gap-sm">
                 <p className="flex-1 font-headline text-title-md">
                   {m.name} <span className="text-label-md text-on-surface-subtle" dir="ltr">&lt;{m.email}&gt;</span>
                 </p>
                 <span className="chip">{mentorName(m.mentor_id)}</span>
                 <span className="text-label-md text-on-surface-subtle">{formatDate(m.created_at, lang)}</span>
-                <form action={mentorshipStatusAction}>
-                  <input type="hidden" name="lang" value={lang} />
-                  <input type="hidden" name="id" value={m.id} />
-                  <input type="hidden" name="status" value={m.status === "closed" ? "open" : "closed"} />
-                  <button className="btn-ghost min-h-9 px-base">{m.status === "closed" ? t.analytics.reopen : t.analytics.done}</button>
-                </form>
+                <span className="chip">{getDictionary(lang).programs.mentorStatuses[m.status] ?? m.status}</span>
+                {/* Only live requests can be closed, and only admin-closed ones reopened. */}
+                {["open", "scheduled", "closed"].includes(m.status) && (
+                  <form action={mentorshipStatusAction}>
+                    <input type="hidden" name="lang" value={lang} />
+                    <input type="hidden" name="id" value={m.id} />
+                    <input type="hidden" name="status" value={m.status === "closed" ? "open" : "closed"} />
+                    <button className="btn-ghost min-h-9 px-base">{m.status === "closed" ? t.analytics.reopen : t.analytics.done}</button>
+                  </form>
+                )}
               </div>
               {m.startup_name && <p className="text-label-md text-on-surface-subtle">{m.startup_name}</p>}
               <p className="whitespace-pre-line text-body-md text-on-surface-muted">{m.topic}</p>
@@ -151,7 +156,7 @@ export default async function AdminInquiries({ params, searchParams }: PageProps
       ) : (
         <ul className="flex flex-col gap-base">
           {messages.map((m) => (
-            <li key={m.id} className={`card flex flex-col gap-sm ${m.status === "closed" ? "opacity-60" : ""}`}>
+            <li key={m.id} className={`card flex flex-col gap-sm ${["open", "scheduled"].includes(m.status) ? "" : "opacity-60"}`}>
               <div className="flex flex-wrap items-center gap-sm">
                 <p className="flex-1 font-headline text-title-md">{m.name} <span className="text-label-md text-on-surface-subtle" dir="ltr">&lt;{m.email}&gt;</span></p>
                 <span className="chip">{label(CONTACT_TOPICS, m.topic, lang)}</span>

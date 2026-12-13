@@ -3,13 +3,13 @@ import { cookies } from "next/headers";
 import { db } from "@/lib/db";
 import { formatDate, getDictionary, isLocale } from "@/lib/i18n";
 import { requireRole } from "@/lib/auth";
-import { createResetLinkAction, setRoleAction } from "@/lib/actions";
+import { createResetLinkAction, setRoleAction, setUserDisabledAction } from "@/lib/actions";
 import { CopyField } from "@/components/copy-field";
 import { ROLES, label } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { Notice } from "@/components/ui";
 
-type Row = { id: number; name: string; email: string; created_at: string; roles: string | null };
+type Row = { id: number; name: string; email: string; created_at: string; disabled_at: string | null; roles: string | null };
 
 export default async function AdminUsers({ params, searchParams }: PageProps<"/[lang]/admin/users">) {
   const { lang } = await params;
@@ -20,7 +20,7 @@ export default async function AdminUsers({ params, searchParams }: PageProps<"/[
   const q = (first(sp.q) ?? "").trim();
   const rows = db()
     .prepare(
-      `SELECT u.id, u.name, u.email, u.created_at, GROUP_CONCAT(r.role) AS roles FROM users u
+      `SELECT u.id, u.name, u.email, u.created_at, u.disabled_at, GROUP_CONCAT(r.role) AS roles FROM users u
        LEFT JOIN user_roles r ON r.user_id = u.id
        WHERE (? = '' OR u.name LIKE ? OR u.email LIKE ?)
        GROUP BY u.id ORDER BY u.created_at DESC LIMIT 200`,
@@ -59,6 +59,7 @@ export default async function AdminUsers({ params, searchParams }: PageProps<"/[
                     <p className="font-headline">{u.name}</p>
                     <p className="text-label-md text-on-surface-subtle" dir="ltr">{u.email}</p>
                     <p className="text-label-md text-on-surface-subtle">{formatDate(u.created_at, lang)}</p>
+                    {u.disabled_at && <span className="chip mt-xs bg-error-tint text-error">{t.security.suspended}</span>}
                   </td>
                   <td className="p-md">
                     <div className="flex flex-wrap gap-xs">
@@ -88,6 +89,16 @@ export default async function AdminUsers({ params, searchParams }: PageProps<"/[
                       <input type="hidden" name="user_id" value={u.id} />
                       <button className="text-label-md text-on-surface-muted underline">{t.security.makeReset}</button>
                     </form>
+                    {!roles.includes("admin") && (
+                      <form action={setUserDisabledAction} className="mt-xs">
+                        <input type="hidden" name="lang" value={lang} />
+                        <input type="hidden" name="user_id" value={u.id} />
+                        <input type="hidden" name="op" value={u.disabled_at ? "enable" : "disable"} />
+                        <button className={`text-label-md underline ${u.disabled_at ? "text-on-surface-muted" : "text-error"}`}>
+                          {u.disabled_at ? t.security.unsuspend : t.security.suspend}
+                        </button>
+                      </form>
+                    )}
                     {resetLink && resetFor === u.id && (
                       <div className="mt-sm flex min-w-[18rem] flex-col gap-xs">
                         <p className="text-label-md text-on-surface-muted">{t.security.resetLink}</p>

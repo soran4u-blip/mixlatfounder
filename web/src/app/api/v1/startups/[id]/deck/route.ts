@@ -1,19 +1,16 @@
 import { db } from "@/lib/db";
 import { audit, getCurrentUser, hasRole } from "@/lib/auth";
-import { getStartupById } from "@/lib/data";
+import { canViewDeck, getStartupById } from "@/lib/data";
 import { isLocale } from "@/lib/i18n";
 import { checkPdf, deleteFile, readFile, saveFile } from "@/lib/uploads";
 
 type Ctx = RouteContext<"/api/v1/startups/[id]/deck">;
 
-/** Owner, team and admins always; investors (or all signed-in members, if the owner chose) otherwise. */
+/** Who may open the deck: see canViewDeck in lib/data (shared with the profile page and investor portal). */
 async function canView(startupId: number) {
   const user = await getCurrentUser();
   const s = getStartupById(startupId);
-  if (!s || !s.deck_file || !user) return { s, user, ok: false };
-  const team = !!db().prepare("SELECT 1 FROM startup_members WHERE startup_id = ? AND user_id = ?").get(startupId, user.id);
-  const ok = s.owner_id === user.id || team || hasRole(user, "admin") || hasRole(user, "investor") || s.deck_visibility === "members";
-  return { s, user, ok };
+  return { s, user, ok: !!s && canViewDeck(user, s) };
 }
 
 export async function GET(_req: Request, ctx: Ctx) {

@@ -429,3 +429,21 @@ export function listVerifiedInvestors(filters: { q?: string; kind?: string; sect
     return true;
   });
 }
+
+/**
+ * The one rule for who may open a startup's pitch deck, used by the profile page, the investor portal and the
+ * download API: the owner, the team and admins always; verified investors always (their role is removed if they
+ * are rejected); every signed-in member when the owner chose "members"; anyone else only with an approved request.
+ */
+export function canViewDeck(
+  user: { id: number; roles: string[] } | null,
+  s: { id: number; owner_id: number | null; deck_file?: string | null; deck_visibility?: string | null },
+): boolean {
+  if (!user || !s.deck_file) return false;
+  if (s.owner_id === user.id || user.roles.includes("admin") || user.roles.includes("investor")) return true;
+  if (s.deck_visibility === "members") return true;
+  if (db().prepare("SELECT 1 FROM startup_members WHERE startup_id = ? AND user_id = ?").get(s.id, user.id)) return true;
+  return !!db()
+    .prepare("SELECT 1 FROM deck_access_requests WHERE startup_id = ? AND user_id = ? AND status = 'approved'")
+    .get(s.id, user.id);
+}

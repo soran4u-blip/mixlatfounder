@@ -11,7 +11,7 @@ import { CITIES, SECTORS, STAGES, label } from "@/lib/taxonomy";
 import { first, formMessage } from "@/lib/form-messages";
 import { EmptyState, Notice, PageHeader, StartupLogo, VerificationBadge } from "@/components/ui";
 import { Select } from "@/components/form-bits";
-import type { Startup } from "@/lib/data";
+import { canViewDeck, type Startup } from "@/lib/data";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -102,13 +102,14 @@ export default async function InvestorPortalPage({ params, searchParams }: PageP
                   <Link href={`/${lang}/startups/${s.slug}#request-intro`} className="btn-primary min-h-9">
                     {t.investors.viewStartup} <ArrowUpRight className="size-4" aria-hidden />
                   </Link>
+                  {/* Verified investors can open every deck directly (same rule as the profile page and download link). */}
                   {s.deck_file && (
-                    reqStatus === "pending" ? (
-                      <span className="chip">{t.deckShare.requestPending}</span>
-                    ) : reqStatus === "approved" ? (
+                    canViewDeck(user, s) ? (
                       <a href={`/api/v1/startups/${s.id}/deck`} target="_blank" rel="noopener noreferrer" className="btn-teal min-h-9">
                         <FileText className="size-4" aria-hidden /> {t.deck.view}
                       </a>
+                    ) : reqStatus === "pending" ? (
+                      <span className="chip">{t.deckShare.requestPending}</span>
                     ) : (
                       <form action={requestDeckAccessAction}>
                         <input type="hidden" name="lang" value={lang} />
