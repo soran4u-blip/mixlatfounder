@@ -7,6 +7,17 @@ import { hashPassword, unusablePasswordHash } from "./password";
  * work only. Plan §19 requires real, verified content at launch: sample rows
  * must be deleted before any public release (see README).
  */
+/**
+ * Whether sample (demo) content may be loaded. On by default in development, off in production so a new live
+ * database starts clean. Override with MIXLAT_SAMPLE_DATA=1 (e.g. a staging demo) or =0.
+ */
+export function sampleDataEnabled() {
+  const flag = process.env.MIXLAT_SAMPLE_DATA;
+  if (flag === "1") return true;
+  if (flag === "0") return false;
+  return process.env.NODE_ENV !== "production";
+}
+
 export function seedDatabase(conn: DatabaseSync) {
   const now = new Date().toISOString();
   const adminEmail = process.env.MIXLAT_ADMIN_EMAIL;
@@ -31,6 +42,16 @@ export function seedDatabase(conn: DatabaseSync) {
     );
     const adminId = Number(admin.lastInsertRowid);
     for (const r of ["member", "admin", "organizer", "editor"]) addRole.run(adminId, r);
+
+    if (!sampleDataEnabled()) {
+      // Production: only the admin account; real content is added through the site.
+      conn.prepare(
+        "INSERT INTO audit_log (actor_id, action, target_type, target_id, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      ).run(adminId, "seed", "system", null, "Created the admin account (sample data is off)", now);
+      conn.exec("UPDATE users SET email_verified_at = created_at");
+      conn.exec("COMMIT");
+      return;
+    }
 
     const founders = [
       ["Sara Al-Hassan", "baghdad", "Co-founder & CEO, Tigris Pay"],

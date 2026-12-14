@@ -45,7 +45,7 @@ Public forms have a honeypot field and a simple per-IP rate limit.
 3. **Email needs a provider** — every email (ticket, reminder, reset, sign-in link, intro request/decision, verification result, opportunity decision, new application) goes through `src/lib/mail.ts`. Without `RESEND_API_KEY` + `MAIL_FROM` they are only recorded in Admin → Email outbox (with full text, for testing). With them they are sent through Resend and the text is not stored.
 4. **Rate limiting is in memory** — move to a shared store (e.g. Redis) when running more than one server.
 5. **Arabic copy** needs review by a native speaker; legal pages are marked **draft for legal review**.
-6. **Sample data must be deleted before any public launch** (Admin → Dashboard → "Delete all sample data"). All sample rows are tagged `is_sample` and show a "Sample data" label.
+6. **Sample data** is loaded only in development (or with `MIXLAT_SAMPLE_DATA=1`); a new production database starts with just the admin account. A database that already holds sample rows must have them deleted before launch (Admin → Dashboard → "Delete all sample data"). All sample rows are tagged `is_sample` and show a "Sample data" label.
 7. **Share cards are English-only** — the image renderer (Satori) cannot apply Arabic letter-joining (it fails on the font's GSUB lookup type 5), so Arabic would show as disconnected letters. Revisit when `next/og` adds this, or pre-render a static Arabic PNG.
 8. **Uploads are on local disk** (`data/uploads`, outside `public/`) and are **not virus-scanned**. Pitch decks must be real PDFs up to 10 MB; PDFs with JavaScript, launch actions or embedded files are refused. Before launch, move to S3-compatible storage (plan §7) and add malware scanning (e.g. ClamAV).
 9. **Search is SQL `LIKE`, not Meilisearch** — fine for the MVP's size; switch when the directory grows or typo-tolerance is needed.
@@ -57,6 +57,33 @@ Public forms have a honeypot field and a simple per-IP rate limit.
 - `RESEND_API_KEY` and `MAIL_FROM` (e.g. `Mixlat <hello@your-domain>`, on a domain verified in Resend) — turn on real email sending.
 - `CRON_SECRET` (16+ characters) — lets a scheduler call `POST /api/v1/cron/reminders` with `Authorization: Bearer <secret>` (e.g. every hour) to send the day-before event reminders automatically. Organizers can also press **Send reminders now** on the event's admin page.
 - `MIXLAT_UPLOAD_DIR` (optional) — where private uploads are stored; defaults to `data/uploads`. Back it up together with the database.
+- `MIXLAT_TRUSTED_PROXY_HOPS` — how many of your own proxies (load balancer, CDN) sit in front of the app, usually `1`. Without it, all signed-out visitors share one rate-limit allowance.
+- `MIXLAT_SAMPLE_DATA` — leave unset in production (no sample content). `1` loads it, for a staging demo.
+
+Security headers (frame blocking, nosniff, referrer and permissions policies, and HSTS in production) are set for every response in `next.config.ts`.
+
+## Checks
+
+```bash
+npm run lint && npm run typecheck && npm run build
+npm run test:smoke                # against a running server; BASE_URL=https://staging.example npm run test:smoke for another one
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every push and pull request, against a freshly built app.
+`GET /api/health` answers `{"status":"ok"}` (or 503) for an uptime monitor.
+
+## Launch checklist
+
+1. Hosting with a **persistent disk** for `data/` (database + uploads), **daily off-site backups** of both, and a tested restore.
+2. Production settings above; `NEXT_PUBLIC_SITE_URL` set **before** `npm run build`.
+3. Email: Resend account, sending domain verified (SPF/DKIM), then send yourself a sign-in link and a password reset.
+4. An hourly scheduler calling `POST /api/v1/cron/reminders` with `CRON_SECRET`.
+5. An uptime monitor on `/api/health`, and alerts from the host's error logs.
+6. Real, verified startups, events and opportunities added; no sample rows left (Admin → Dashboard).
+7. Privacy and terms reviewed by a lawyer and the draft notice switched off (Admin → Legal pages); the plan's §20 regulatory items closed.
+8. Arabic text reviewed by a native speaker.
+9. Admin password long and unique; admin email a real, monitored inbox.
+10. After deploying: `BASE_URL=https://your-domain npm run test:smoke` passes, and the site installs on a phone ("Add to Home Screen").
 
 ## Code map
 

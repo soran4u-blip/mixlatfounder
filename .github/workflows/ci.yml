@@ -1,0 +1,47 @@
+# Checks every push and pull request: lint, types, production build, then smoke tests against the built app.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # Throwaway values for the CI database only (it is created fresh and discarded). Not real credentials.
+      MIXLAT_ADMIN_EMAIL: ci-admin@example.invalid
+      MIXLAT_ADMIN_PASSWORD: ci-only-password-not-used-anywhere-else
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # node:sqlite needs Node 22.5 or newer
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Start the built app (with sample data so listings have content)
+        run: |
+          MIXLAT_SAMPLE_DATA=1 npm start > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3000/api/health && exit 0
+            sleep 1
+          done
+          echo "Server did not become healthy"; cat server.log; exit 1
+      - run: npm run test:smoke
+      - name: Server log
+        if: failure()
+        run: cat server.log

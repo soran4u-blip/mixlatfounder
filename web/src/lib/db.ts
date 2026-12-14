@@ -2,7 +2,7 @@ import "server-only";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
-import { seedDatabase, seedProgramsAndEcosystem } from "./seed";
+import { sampleDataEnabled, seedDatabase, seedProgramsAndEcosystem } from "./seed";
 
 /**
  * Local development database (Node's built-in SQLite).
@@ -617,7 +617,7 @@ function migrate(conn: DatabaseSync) {
   // Populate new Programs/Investor/Cohort tables on upgraded DBs unless sample data was already deleted.
   const usersExist = (conn.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n > 0;
   const samplesDeleted = !!conn.prepare("SELECT 1 FROM audit_log WHERE action = 'system.delete_samples' LIMIT 1").get();
-  if (usersExist && !samplesDeleted) {
+  if (usersExist && !samplesDeleted && sampleDataEnabled()) {
     seedProgramsAndEcosystem(conn);
   }
 }
