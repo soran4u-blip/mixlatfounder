@@ -95,7 +95,10 @@ export default async function StartupProfile({ params, searchParams }: PageProps
             )}
             {s.website && <a href={s.website} target="_blank" rel="noopener noreferrer" className="btn-ghost"><Globe className="size-4" aria-hidden />{t.common.website}</a>}
             {canSeeDeck && <a href={`/api/v1/startups/${s.id}/deck`} target="_blank" rel="noopener" className="btn-teal"><FileText className="size-4" aria-hidden />{t.deck.view}</a>}
-            <BookmarkButton lang={lang} targetType="startup" targetId={s.id} bookmarked={bookmarked} backTo={`/${lang}/startups/${s.slug}`} signedIn={!!user} />
+            <BookmarkButton
+              lang={lang} targetType="startup" targetId={s.id} bookmarked={bookmarked} backTo={`/${lang}/startups/${s.slug}`} signedIn={!!user}
+              labels={user && hasRole(user, "investor") ? { save: t.bookmarks.watchlistAdd, saved: t.bookmarks.watchlistSaved } : undefined}
+            />
             <ShareButton title={companyName} label={t.common.share} copiedLabel={t.common.linkCopied} />
             {canManage && <Link href={`/${lang}/account/startups/${s.id}`} className="btn-primary">{t.startupForm.editTitle}</Link>}
           </div>

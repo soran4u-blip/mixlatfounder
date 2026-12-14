@@ -11,6 +11,7 @@ export function BookmarkButton({
   backTo,
   signedIn,
   compact = false,
+  labels,
 }: {
   lang: Locale;
   targetType: "startup" | "event" | "opportunity";
@@ -19,8 +20,10 @@ export function BookmarkButton({
   backTo: string;
   signedIn: boolean;
   compact?: boolean;
+  /** Optional wording, e.g. "Save to watchlist" in the investor portal. */
+  labels?: { save: string; saved: string };
 }) {
-  const t = getDictionary(lang).bookmarks;
+  const t = labels ?? getDictionary(lang).bookmarks;
   const cls = compact
     ? `inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 font-headline text-label-md transition-colors ${
         bookmarked
@@ -44,7 +47,7 @@ export function BookmarkButton({
       <input type="hidden" name="target_type" value={targetType} />
       <input type="hidden" name="target_id" value={targetId} />
       <input type="hidden" name="back" value={backTo} />
-      <button type="submit" aria-pressed={bookmarked} className={cls}>
+      <button type="submit" aria-pressed={bookmarked} className={cls} title={bookmarked ? t.saved : t.save}>
         <Bookmark className={`size-4 ${bookmarked ? "fill-current" : ""}`} aria-hidden />
         <span>{bookmarked ? t.saved : t.save}</span>
       </button>

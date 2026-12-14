@@ -111,7 +111,8 @@ const en = {
   },
   founderWorkspace: {
     postJob: "Post a job",
-    title: "Founder workspace", intro: "A focused home for your startups, team, opportunities and incoming connections.",
+    title: "Founder Studio", intro: "A focused home for your startups, team, opportunities and incoming connections.",
+    backToStudio: "Founder Studio", switchStartup: "Switch startup",
     overview: "Workspace overview", startups: "Startups", pendingIntros: "Pending introductions", teamMembers: "Team members",
     openRoles: "Open roles", yourPortfolio: "Your portfolio", manageStartups: "Manage your startups",
     profileCompleteness: "Profile completeness", completeProfileHint: "Complete the core details to help people understand and discover your startup.",
@@ -466,6 +467,9 @@ const en = {
   },
   bookmarks: {
     savedTitle: "Saved items",
+    watchlistAdd: "Save to watchlist", watchlistSaved: "In your watchlist", watchlistTitle: "Your watchlist",
+    watchlistEmpty: "Save startups from this list or from any startup page to follow them here.",
+    watchlistOnly: "Watchlist only", notRaising: "Not raising right now", watchlistNote: "Only you can see your watchlist. Founders are not told who saved them.",
     savedEmpty: "You haven't bookmarked any startups, events, or opportunities yet.",
     save: "Save",
     saved: "Saved",
@@ -619,7 +623,8 @@ const ar: Dictionary = {
   },
   founderWorkspace: {
     postJob: "نشر وظيفة",
-    title: "مساحة المؤسس", intro: "مساحة موحّدة لإدارة شركاتك وفريقك والفرص وطلبات التواصل.",
+    title: "استوديو المؤسس", intro: "مساحة موحّدة لإدارة شركاتك وفريقك والفرص وطلبات التواصل.",
+    backToStudio: "استوديو المؤسس", switchStartup: "التبديل إلى شركة أخرى",
     overview: "نظرة عامة", startups: "الشركات الناشئة", pendingIntros: "طلبات تعارف معلّقة", teamMembers: "أعضاء الفريق",
     openRoles: "الوظائف المتاحة", yourPortfolio: "محفظتك", manageStartups: "إدارة شركاتك",
     profileCompleteness: "اكتمال الملف", completeProfileHint: "أكمل المعلومات الأساسية لمساعدة الآخرين على فهم شركتك واكتشافها.",
@@ -974,6 +979,9 @@ const ar: Dictionary = {
   },
   bookmarks: {
     savedTitle: "العناصر المحفوظة",
+    watchlistAdd: "أضف إلى قائمة المتابعة", watchlistSaved: "في قائمة المتابعة", watchlistTitle: "قائمة المتابعة",
+    watchlistEmpty: "احفظ الشركات من هذه القائمة أو من صفحة أي شركة لمتابعتها هنا.",
+    watchlistOnly: "قائمة المتابعة فقط", notRaising: "لا تجمع تمويلًا حاليًا", watchlistNote: "قائمة المتابعة مرئية لك وحدك، ولا يُبلَّغ المؤسسون بمن حفظهم.",
     savedEmpty: "لم تحفظ أي شركات أو فعاليات أو فرص بعد.",
     save: "حفظ",
     saved: "محفوظ",

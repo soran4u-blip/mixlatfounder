@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { db } from "@/lib/db";
-import { FileText, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, UserPlus } from "lucide-react";
 import { DeckFileField } from "@/components/deck-file-field";
 import { ImageUploadField } from "@/components/image-upload-field";
 import { formatDate, getDictionary, isLocale, pick, statusLabel } from "@/lib/i18n";
 import { hasRole, requireUser } from "@/lib/auth";
-import { canManageStartup, getStartupById, startupReadinessItems, startupTeam, startupUpdates } from "@/lib/data";
+import { canManageStartup, getStartupById, myStartups, startupReadinessItems, startupTeam, startupUpdates } from "@/lib/data";
 import { createDeckLinkAction, createInviteAction, decideDeckAccessAction, deleteStartupUpdateAction, publishStartupUpdateAction, removeMemberAction, revokeDeckLinkAction, revokeInviteAction, setMemberRoleAction } from "@/lib/actions";
 import { CopyField } from "@/components/copy-field";
 import { Field, TextArea } from "@/components/form-bits";
@@ -57,8 +57,25 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
   const flash = first(sp.invited) ? (await cookies()).get("mixlat_link")?.value : undefined;
   const inviteLink = flash?.startsWith(`${s.id}:`) ? flash.slice(String(s.id).length + 1) : null;
   const draft = error ? await takeDraft(`/${lang}/account/startups/${s.id}`) : null;
+  // Other startups this person can manage, for the Founder Studio switcher.
+  const others = myStartups(user.id).filter((m) => m.id !== s.id && m.my_role !== "member");
+  const Back = lang === "ar" ? ArrowRight : ArrowLeft;
   return (
     <div className="container-page max-w-[64rem]">
+      <nav aria-label={t.founderWorkspace.switchStartup} className="flex flex-wrap items-center gap-sm pt-lg text-label-lg">
+        <Link href={`/${lang}/account/founder`} className="inline-flex items-center gap-1 font-headline text-deep-teal hover:underline">
+          <Back className="size-4" aria-hidden /> {t.founderWorkspace.backToStudio}
+        </Link>
+        {others.length > 0 && (
+          <>
+            <span className="text-on-surface-subtle" aria-hidden>·</span>
+            <span className="text-on-surface-subtle">{t.founderWorkspace.switchStartup}:</span>
+            {others.map((m) => (
+              <Link key={m.id} href={`/${lang}/account/startups/${m.id}`} className="chip hover:border-on-surface">{pick(m, "name", lang)}</Link>
+            ))}
+          </>
+        )}
+      </nav>
       <PageHeader title={`${t.startupForm.editTitle}: ${pick(s, "name", lang)}`}>
         <div className="flex flex-wrap items-center gap-sm">
           <VerificationBadge status={s.verification} lang={lang} />
