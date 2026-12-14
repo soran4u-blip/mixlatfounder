@@ -12,7 +12,7 @@ import { db } from "./db";
 const COOKIE = "mixlat_draft";
 const TTL_MS = 10 * 60_000;
 const MAX_BYTES = 32_000;
-const SKIP = new Set(["password", "lang", "company_website", "confirm"]);
+const SKIP = new Set(["password", "current_password", "lang", "company_website", "confirm"]);
 
 export type Draft = { token: string; values: Record<string, string> };
 

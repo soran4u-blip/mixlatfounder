@@ -8,7 +8,7 @@ import { currentSessionHash, requireUser } from "@/lib/auth";
 import { deviceLabel } from "@/lib/ua";
 import { baghdadNow } from "@/lib/reminders";
 import { ApplicationsList, type AppRow } from "@/components/applications-list";
-import { cancelRegistrationAction, decideIntroAction, decidePartnerIntroAction, deleteAccountAction, leaveTeamAction, markNotificationsReadAction, requestFounderVerificationAction, signOutOthersAction, updateProfileAction, resendVerificationAction } from "@/lib/actions";
+import { cancelRegistrationAction, changePasswordAction, decideIntroAction, decidePartnerIntroAction, deleteAccountAction, leaveTeamAction, markNotificationsReadAction, requestFounderVerificationAction, signOutOthersAction, updateProfileAction, resendVerificationAction } from "@/lib/actions";
 import { myStartups, userNotifications } from "@/lib/data";
 import { BookmarkButton } from "@/components/bookmark-button";
 import { hasRole } from "@/lib/auth";
@@ -26,6 +26,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   const user = await requireUser(lang);
   const sp = await searchParams;
   const t = getDictionary(lang);
+  const pwError = ["current_password", "weak", "rate"].includes(first(sp.error) ?? "") && first(sp.pwform) !== undefined;
   const error = formMessage(first(sp.error), lang);
   const apps = db()
     .prepare(`SELECT a.id, o.title_en AS opportunity, a.name, a.email, a.phone, a.link, a.message, a.status, a.created_at
@@ -121,7 +122,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
       {first(sp.saved) && <div className="mb-base"><Notice kind="success">{t.account.saved}</Notice></div>}
       {first(sp.left) && <div className="mb-base"><Notice kind="success">{t.invite.left}</Notice></div>}
       {first(sp.unregistered) && <div className="mb-base"><Notice kind="success">{t.eventEdit.unregistered}</Notice></div>}
-      {error && <div className="mb-base"><Notice kind="error">{error}</Notice></div>}
+      {error && !pwError && <div className="mb-base"><Notice kind="error">{error}</Notice></div>}
 
       <div className="grid gap-lg lg:grid-cols-[1.3fr_1fr]">
         <div className="flex flex-col gap-lg">
@@ -430,6 +431,21 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
               <div className="mt-base"><ApplicationsList rows={apps} lang={lang} backTo={`/${lang}/account`} /></div>
             </section>
           )}
+
+          <section id="change-password" className="card scroll-mt-24">
+            <h2 className="section-title">{t.security.changeTitle}</h2>
+            <p className="mt-xs text-body-md text-on-surface-muted">{t.security.changeNote}</p>
+            {first(sp.pwchanged) && <div className="mt-base"><Notice kind="success">{t.security.changed}</Notice></div>}
+            {pwError && error && <div className="mt-base"><Notice kind="error">{error}</Notice></div>}
+            <form action={changePasswordAction} className="mt-base flex max-w-[28rem] flex-col gap-base">
+              <input type="hidden" name="lang" value={lang} />
+              {/* Lets password managers attach the new password to the right account. */}
+              <input type="email" name="username" value={user.email} autoComplete="username" readOnly hidden />
+              <Field label={t.security.currentPassword} name="current_password" type="password" required autoComplete="current-password" dir="ltr" />
+              <Field label={t.security.newPassword} name="password" type="password" required autoComplete="new-password" hint={t.auth.weak} dir="ltr" />
+              <button className="btn-primary self-start">{t.security.changeBtn}</button>
+            </form>
+          </section>
 
           <section className="card">
             <h2 className="section-title">{t.security.devices}</h2>

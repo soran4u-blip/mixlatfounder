@@ -7,6 +7,7 @@ const MESSAGES: Record<string, { en: string; ar: string }> = {
   url: { en: "Please enter a valid link starting with https://", ar: "يرجى إدخال رابط صحيح يبدأ بـ https://" },
   rate: { en: "Too many attempts. Please wait a few minutes and try again.", ar: "محاولات كثيرة. يرجى الانتظار بضع دقائق ثم المحاولة مجددًا." },
   spam: { en: "Your submission could not be accepted.", ar: "تعذّر قبول طلبك." },
+  current_password: { en: "Your current password is incorrect.", ar: "كلمة المرور الحالية غير صحيحة." },
   weak: { en: "Use at least 10 characters for your password.", ar: "استخدم ١٠ أحرف على الأقل لكلمة المرور." },
   consent: { en: "You need to accept the terms to continue.", ar: "يجب الموافقة على الشروط للمتابعة." },
   exists: { en: "An account with this email already exists.", ar: "يوجد حساب مسجّل بهذا البريد الإلكتروني." },

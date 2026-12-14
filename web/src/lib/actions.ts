@@ -1077,6 +1077,30 @@ export async function signOutOthersAction(form: FormData) {
   back(`/${lang}/account`, { signedout: "1" });
 }
 
+/** Signed-in change: needs the current password; signs out every other device and emails a notice. */
+export async function changePasswordAction(form: FormData) {
+  const lang = langOf(form);
+  const user = await requireUser(lang);
+  const path = `/${lang}/account?pwform=1#change-password`;
+  await guarded(form, path, async () => {
+    await rateLimit("change-password", 5);
+    const row = db().prepare("SELECT password_hash FROM users WHERE id = ?").get(user.id) as { password_hash: string } | undefined;
+    if (!row || !verifyPassword(str(form, "current_password", 200), row.password_hash)) throw new FormError("current_password");
+    const password = str(form, "password", 200);
+    if (password.length < 10) throw new FormError("weak");
+    const current = await currentSessionHash();
+    tx(() => {
+      db().prepare("UPDATE users SET password_hash = ? WHERE id = ?").run(hashPassword(password), user.id);
+      db().prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?").run(user.id, current ?? "");
+      db().prepare("DELETE FROM password_resets WHERE user_id = ? AND used_at IS NULL").run(user.id);
+    });
+  });
+  audit(user.id, "password.change", "user", user.id);
+  const who = userContact(user.id);
+  if (who) await sendMail(who.email, templates.passwordChanged(who.lang), "password_changed");
+  back(`/${lang}/account#change-password`, { pwchanged: "1" });
+}
+
 export async function createResetLinkAction(form: FormData) {
   const lang = langOf(form);
   const admin = await requireRole(lang, "admin");
