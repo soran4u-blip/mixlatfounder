@@ -62,7 +62,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
         <button className="btn-primary">{t.home.search}</button>
       </form>
 
-      <div className="mb-lg flex flex-wrap items-center gap-sm">
+      <div aria-live="polite" className="mb-lg flex flex-wrap items-center gap-sm">
         <p className="font-headline text-label-lg text-on-surface-muted">
           {ar ? `عرض ${formatNumber(total, lang)} نتيجة` : `Showing ${formatNumber(total, lang)} results`}
         </p>
