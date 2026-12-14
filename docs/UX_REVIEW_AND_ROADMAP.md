@@ -21,9 +21,9 @@ The right next step is **incremental product UX refinement**, not replacing the 
 
 ### P1 — Make discovery feel like one connected experience
 
-The homepage suggestions span startups, events, and opportunities, while form submission currently goes to the startup directory. This is a journey mismatch: users may reasonably expect Enter to search all three types.
+**Implemented in this branch:** homepage form submission now opens a bilingual unified results route covering public startups, upcoming published events, and published opportunities. The route supports a city filter, groups results by type, reuses existing cards and directory links, and provides an empty state. Existing directory routes and data models remain unchanged.
 
-**Recommended next change:** introduce a lightweight unified results route or explicit result-type tabs. Preserve existing directory routes and query parameters; do not create a second search engine or change database models. Include empty, loading, and no-match states, and make the active result type obvious.
+**Remaining refinement:** add pagination or a “load more” pattern if real catalogue size makes the current per-category preview limit insufficient. Keep query logging bounded and avoid exposing private or unverified records.
 
 ### P1 — Improve filters on small screens
 
