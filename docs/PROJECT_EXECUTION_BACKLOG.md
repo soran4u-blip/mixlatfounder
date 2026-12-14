@@ -100,3 +100,11 @@ A work item closes only with:
 - security/privacy impact assessment where applicable;
 - deployment/rollback notes for production-impacting changes;
 - named external approval where legal or regulatory gates apply.
+
+## GitHub execution tracking
+
+- CI root-cause investigation: [Issue #2](https://github.com/soran4u-blip/mixlatfounder/issues/2)
+- Production security/infrastructure readiness: [Issue #5](https://github.com/soran4u-blip/mixlatfounder/issues/5)
+- Iraq legal/privacy/CMC launch gates: [Issue #6](https://github.com/soran4u-blip/mixlatfounder/issues/6)
+- Bilingual RTL/LTR and mobile QA: [Issue #7](https://github.com/soran4u-blip/mixlatfounder/issues/7)
+- Sensitive API smoke-test coverage: [Draft PR #4](https://github.com/soran4u-blip/mixlatfounder/pull/4)
