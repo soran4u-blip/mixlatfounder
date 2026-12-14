@@ -58,7 +58,7 @@ export function HeroSearch({
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
       }}
     >
-      <form action={`/${lang}/startups`} method="GET" role="search" className="flex flex-col gap-2 sm:flex-row">
+      <form action={`/${lang}/search`} method="GET" role="search" className="flex flex-col gap-2 sm:flex-row">
         <div className="relative min-w-0 flex-1">
           <label htmlFor="hero-q" className="sr-only">{t.home.searchPlaceholder}</label>
           <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-on-surface-subtle" aria-hidden />
