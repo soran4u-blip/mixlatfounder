@@ -1,0 +1,6 @@
+{
+  "name": "Mixlat — Iraq's Entrepreneurship & Innovation Ecosystem",
+  "description": "Bilingual platform connecting verified Iraqi startups, ecosystem events, curated opportunities, and strategic partners.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

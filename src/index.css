@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #f4f2e7;
+  --color-panel: #edece2;
+  --color-surface: #faf8f3;
+  --color-surface-subtle: #f1f0e8;
+  --color-ink: #131313;
+  --color-ink-muted: #474744;
+  --color-ink-subtle: #66655e;
+  --color-coral: #ff5a1f;
+  --color-coral-text: #a83a0c;
+  --color-coral-tint: #fde4d6;
+  --color-coral-border: #f7b596;
+  --color-outline: #e3e1d6;
+  --color-outline-strong: #8e8b80;
+  --color-success: #1f5132;
+  --color-success-tint: #e2ecda;
+  --color-warning: #6f430b;
+  --color-warning-tint: #f6e9c8;
+
+  --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "IBM Plex Sans Arabic", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  --ease-tolan: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  background-color: var(--color-cream);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+  overflow-x: hidden;
+}
+
+:lang(ar),
+[dir="rtl"] {
+  font-family: var(--font-arabic);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-coral-text);
+  outline-offset: 2px;
+}
+
+.wordmark-display {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+  font-size: clamp(68px, 15vw, 200px);
+}
+
+[dir="rtl"] .wordmark-display {
+  font-family: var(--font-arabic);
+  letter-spacing: 0;
+  line-height: 1.12;
+  font-size: clamp(56px, 13vw, 176px);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
