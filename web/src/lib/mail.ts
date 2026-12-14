@@ -179,6 +179,14 @@ export const templates = {
           subject: `Cohort application update: ${c.cohort}`,
           body: `Your application for "${c.startup}" in ${c.cohort} is now: ${statusLabel(c.status, "en")}.${c.note ? `\n\nNote: ${c.note}` : ""}\n\n${url("/en/programs?tab=cohorts")}${sign.en}`,
         },
+  adminReview: (lang: Locale, r: { what: string; link: string }) =>
+    lang === "ar"
+      ? { subject: `للمراجعة في ميكسلات: ${r.what}`, body: `وصل طلب جديد يحتاج إلى مراجعة فريق ميكسلات:\n${r.what}\n\nافتحه هنا:\n${url(r.link)}${sign.ar}` }
+      : { subject: `To review on Mixlat: ${r.what}`, body: `Something new is waiting for the Mixlat team to review:\n${r.what}\n\nOpen it here:\n${url(r.link)}${sign.en}` },
+  mentorshipRequested: (lang: Locale, m: { requester: string; topic: string; link: string }) =>
+    lang === "ar"
+      ? { subject: `طلب إرشاد جديد من ${m.requester}`, body: `طلب ${m.requester} جلسة إرشاد معك.\n\nالموضوع:\n${m.topic}\n\nاقبل الطلب أو اقترح موعدًا من هنا:\n${url(m.link)}${sign.ar}` }
+      : { subject: `New mentorship request from ${m.requester}`, body: `${m.requester} asked you for a mentorship session.\n\nTopic:\n${m.topic}\n\nAccept it or suggest a time here:\n${url(m.link)}${sign.en}` },
   teamInvite: (lang: Locale, t: { startup: string; inviter: string; title: string; link: string }) =>
     lang === "ar"
       ? { subject: `دعوة للانضمام إلى فريق ${t.startup}`, body: `دعاك ${t.inviter} للانضمام إلى فريق ${t.startup} على ميكسلات بصفة «${t.title}».\n\nالرابط صالح ٧ أيام ولمرة واحدة:\n${url(t.link)}${sign.ar}` }

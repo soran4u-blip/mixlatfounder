@@ -283,6 +283,7 @@ export async function saveStartupAction(form: FormData) {
   const id = Number(form.get("id") ?? 0);
   const path = id ? `/${lang}/account/startups/${id}` : `/${lang}/account/startups/new`;
   let savedId = id;
+  let verificationRequested = false;
   await guarded(form, path, () => {
     if (id) {
       if (!canManageStartup(user, getStartupById(id))) throw new FormError("forbidden");
@@ -315,6 +316,8 @@ export async function saveStartupAction(form: FormData) {
     };
     const wantsVerification = form.get("request_verification") === "on";
     if (id) {
+      const prev = db().prepare("SELECT verification FROM startups WHERE id = ?").get(id) as { verification: string } | undefined;
+      verificationRequested = wantsVerification && (prev?.verification === "self_reported" || prev?.verification === "rejected");
       db()
         .prepare(
           `UPDATE startups SET name_en=?, name_ar=?, tagline_en=?, tagline_ar=?, about_en=?, about_ar=?, sector=?, city=?,
@@ -346,8 +349,13 @@ export async function saveStartupAction(form: FormData) {
         db().prepare("INSERT OR IGNORE INTO user_roles (user_id, role) VALUES (?, 'founder')").run(user.id);
       });
       audit(user.id, "startup.create", "startup", savedId);
+      verificationRequested = wantsVerification;
     }
   });
+  if (verificationRequested) {
+    const stName = formText(form, "name_en");
+    await tellAdmins("startup_verification", { en: `startup verification for ${stName}`, ar: `توثيق شركة ناشئة: ${stName}` }, "/admin/verification");
+  }
   revalidatePath(`/${lang}/startups`);
   back(`/${lang}/account/startups/${savedId}`, { saved: "1" });
 }
@@ -512,6 +520,8 @@ export async function submitOpportunityAction(form: FormData) {
       );
     audit(user?.id ?? null, "opportunity.submit", "opportunity", Number(r.lastInsertRowid));
   });
+  const oppTitle = formText(form, "title_en", 140);
+  await tellAdmins("opportunity", { en: `an opportunity to approve: ${oppTitle}`, ar: `فرصة بانتظار الموافقة: ${oppTitle}` }, "/admin/opportunities");
   back(path, { sent: "1" });
 }
 
@@ -546,6 +556,8 @@ export async function submitPartnerOpportunityAction(form: FormData) {
     db().prepare("INSERT INTO partner_opportunities (partner_id, opportunity_id, created_at) VALUES (?, ?, ?)").run(partnerId, opportunityId, nowIso());
     audit(user.id, "partner.opportunity.submit", "opportunity", opportunityId, String(partnerId));
   });
+  const partnerOpp = formText(form, "title_en", 140);
+  await tellAdmins("opportunity", { en: `a partner opportunity to approve: ${partnerOpp}`, ar: `فرصة شريك بانتظار الموافقة: ${partnerOpp}` }, "/admin/opportunities");
   back(path, { sent: "1" });
 }
 
@@ -607,6 +619,8 @@ export async function partnerInquiryAction(form: FormData) {
         oneOf(form, "kind", INQUIRY_KINDS), str(form, "message", 2000), nowIso(),
       );
   });
+  const org = formText(form, "org_name");
+  await tellAdmins("partner_inquiry", { en: `a partnership enquiry from ${org}`, ar: `طلب شراكة من ${org}` }, "/admin/inquiries");
   back(path, { sent: "1" });
 }
 
@@ -741,6 +755,10 @@ export async function createEventAction(form: FormData) {
       );
     audit(staff.id, "event.create", "event", Number(r.lastInsertRowid));
   });
+  if (!hasRole(staff, "admin")) {
+    const evTitle = formText(form, "title_en", 140);
+    await tellAdmins("event", { en: `an event to approve: ${evTitle}`, ar: `فعالية بانتظار الموافقة: ${evTitle}` }, "/admin/events");
+  }
   back(path, { saved: "1" });
 }
 
@@ -904,6 +922,8 @@ export async function contactAction(form: FormData) {
       .prepare("INSERT INTO contact_messages (name, email, topic, message, created_at) VALUES (?, ?, ?, ?, ?)")
       .run(str(form, "name", 120), emailOf(form), oneOf(form, "topic", CONTACT_TOPICS, "general"), str(form, "message", 3000), nowIso());
   });
+  const from = formText(form, "name");
+  await tellAdmins("contact", { en: `a contact message from ${from}`, ar: `رسالة تواصل من ${from}` }, "/admin/inquiries");
   redirect(`${path}?sent=1#contact`);
 }
 
@@ -945,7 +965,9 @@ export async function requestMentorshipAction(form: FormData) {
       .run(user.id, mentorId, startupName, topic, nowIso());
     audit(user.id, "mentorship.request", "mentorship_request", Number(lastInsertRowid), mentorId);
     if (mentor.user_id) {
-      const ml = userContact(mentor.user_id)?.lang ?? lang;
+      const mc = userContact(mentor.user_id);
+      const ml = mc?.lang ?? lang;
+      if (mc) await sendMail(mc.email, templates.mentorshipRequested(ml, { requester: user.name, topic: topic.slice(0, 600), link: `/${ml}/account/mentor` }), "mentorship_request");
       notifyUser(mentor.user_id, {
         kind: "mentorship",
         titleEn: `New mentorship request from ${user.name}`,
@@ -1342,6 +1364,23 @@ function langForEmail(email: string, fallback: Locale): Locale {
 }
 
 /** Email and preferred language of a member, for notifications. */
+/** Emails and notifies every active admin that something is waiting in a review queue (`page` has no language prefix). */
+async function tellAdmins(kind: string, what: { en: string; ar: string }, page: string) {
+  const admins = db()
+    .prepare("SELECT DISTINCT u.id FROM users u JOIN user_roles r ON r.user_id = u.id WHERE r.role = 'admin' AND u.disabled_at IS NULL")
+    .all() as { id: number }[];
+  for (const { id } of admins) {
+    const who = userContact(id);
+    if (!who) continue;
+    const link = `/${who.lang}${page}`;
+    await sendMail(who.email, templates.adminReview(who.lang, { what: what[who.lang], link }), `admin_${kind}`);
+    notifyUser(id, { kind: "admin", titleEn: `To review: ${what.en}`, titleAr: `للمراجعة: ${what.ar}`, href: link });
+  }
+}
+
+/** A submitted form value, trimmed and shortened, for alert text (only used after the form has passed validation). */
+const formText = (form: FormData, key: string, max = 120) => String(form.get(key) ?? "").trim().slice(0, max);
+
 function userContact(id: number): { email: string; lang: Locale } | undefined {
   const u = db().prepare("SELECT email, locale FROM users WHERE id = ?").get(id) as { email: string; locale: string } | undefined;
   return u ? { email: u.email, lang: isLocale(u.locale) ? u.locale : "en" } : undefined;
@@ -1694,6 +1733,7 @@ export async function requestFounderVerificationAction(form: FormData) {
       .run(str(form, "evidence", 600), user.id);
   });
   audit(user.id, "founder.request_verification", "user", user.id);
+  await tellAdmins("founder_verification", { en: `founder verification for ${user.name}`, ar: `توثيق مؤسس: ${user.name}` }, "/admin/verification");
   back(`${path}#founder`, { saved: "1" });
 }
 
@@ -2023,6 +2063,8 @@ export async function applyInvestorProfileAction(form: FormData) {
     ).run(user.id, orgName, kind, thesisEn, thesisAr, JSON.stringify(sectors), JSON.stringify(stages), JSON.stringify(cities), website, evidence, nowIso());
     audit(user.id, "investor.apply", "user", user.id, orgName);
   });
+  const investorOrg = formText(form, "org_name", 140);
+  await tellAdmins("investor", { en: `investor verification for ${investorOrg}`, ar: `توثيق مستثمر: ${investorOrg}` }, "/admin/verification");
   back(`/${lang}/investors`, { applied: "1" });
 }
 
@@ -2212,6 +2254,7 @@ export async function applyMentorAction(form: FormData) {
     ).run(id, user.id, user.name, nameAr, initialsEn, initialsAr, f.roleEn, f.roleAr, f.expertise, f.city, f.bioEn, f.bioAr, f.availEn, f.availAr, nowIso(), evidence);
     audit(user.id, "mentor.apply", "mentor", id);
   });
+  await tellAdmins("mentor", { en: `a mentor application from ${user.name}`, ar: `طلب انضمام مرشد من ${user.name}` }, "/admin/programs");
   back(path, { sent: "1" });
 }
 
@@ -2362,6 +2405,8 @@ export async function proposeCohortAction(form: FormData) {
       str(form, "summary_ar", 1200, false) || null, oneOf(form, "city", CITIES), oneOf(form, "stage", STAGES), deadline, startsAt, nowIso());
     audit(user.id, "cohort.propose", "cohort", Number(lastInsertRowid), String(partnerId));
   });
+  const cohortTitle = formText(form, "title_en", 160);
+  await tellAdmins("cohort", { en: `a programme cohort to approve: ${cohortTitle}`, ar: `دفعة برنامج بانتظار الموافقة: ${cohortTitle}` }, "/admin/programs");
   back(`${path}#cohort-${partnerId}`, { cohort: "1" });
 }
 
