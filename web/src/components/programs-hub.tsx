@@ -171,7 +171,7 @@ export function ProgramsHub({
 
   return (
     <div className="pb-2xl">
-      <div role="tablist" aria-label={t.tabsLabel} className="flex flex-wrap items-center gap-2 border-b border-outline pb-5">
+      <div role="tablist" aria-label={t.tabsLabel} className="-mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto border-b border-outline px-4 pb-5 sm:mx-0 sm:flex-wrap sm:px-0">
         {TABS.map((key, i) => {
           const selected = subTab === key;
           return (
@@ -188,7 +188,7 @@ export function ProgramsHub({
               tabIndex={selected ? 0 : -1}
               onClick={() => setSubTab(key)}
               onKeyDown={(e) => onTabKeyDown(e, i)}
-              className={`min-h-11 rounded-full px-5 py-2 font-headline text-label-lg transition-colors whitespace-nowrap ${
+              className={`min-h-11 shrink-0 rounded-full px-5 py-2 font-headline text-label-lg transition-colors whitespace-nowrap ${
                 selected
                   ? "bg-on-surface text-cream"
                   : "border border-outline bg-surface text-on-surface-muted hover:border-on-surface"

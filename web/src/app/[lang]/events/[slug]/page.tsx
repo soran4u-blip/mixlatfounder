@@ -51,7 +51,7 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
         <div className="relative flex flex-col gap-base sm:flex-row sm:items-center">
           <DateBlock iso={e.starts_at} lang={lang} />
           <div>
-            <p className="font-headline text-label-md uppercase tracking-wide text-coral-text">
+            <p className="font-headline text-label-md text-coral-text">
               {label(EVENT_TYPES, e.type, lang)} · {label(EVENT_FORMATS, e.format, lang)} <SampleTag show={e.is_sample} lang={lang} />
             </p>
             <h1 className="font-headline text-headline-lg text-balance">{pick(e, "title", lang)}</h1>

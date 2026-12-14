@@ -44,7 +44,7 @@ export default async function PersonPage({ params }: PageProps<"/[lang]/people/[
       <header className="flex flex-col gap-base sm:flex-row sm:items-center">
         <span aria-hidden className="flex size-20 shrink-0 items-center justify-center rounded-full bg-deep-teal font-headline text-headline-md text-cream">{initials}</span>
         <div>
-          <p className="font-headline text-label-md uppercase tracking-wide text-coral-text">{t.people.kinds[p.kind ?? "member"]}</p>
+          <p className="font-headline text-label-md text-coral-text">{t.people.kinds[p.kind ?? "member"]}</p>
           <h1 className="font-headline text-headline-lg">{p.name}</h1>
           {p.founder_verification === "verified" && <span className="chip mt-xs text-success"><BadgeCheck className="size-4" aria-hidden /> {t.fver.badge}</span>}
           {p.headline && <p className="text-body-lg text-on-surface-muted">{p.headline}</p>}

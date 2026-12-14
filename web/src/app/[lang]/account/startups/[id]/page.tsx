@@ -253,9 +253,9 @@ export default async function EditStartupPage({ params, searchParams }: PageProp
 
       <section id="team" className="card mt-lg scroll-mt-24">
         <h2 className="section-title">{t.invite.members}</h2>
-        <ul className="mt-base flex flex-col gap-sm">
+        <ul className="mt-base flex flex-col divide-y divide-outline">
           {team.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center gap-sm rounded-md border border-outline p-md">
+            <li key={m.id} className="flex flex-wrap items-center gap-sm py-md">
               <span className="flex-1">
                 <Link href={`/${lang}/people/${m.id}`} className="font-headline text-label-lg underline-offset-4 hover:underline">{m.name}</Link>
                 <span className="block text-label-md text-on-surface-subtle">{m.title}</span>

@@ -84,7 +84,7 @@ export function DateBlock({ iso, lang }: { iso: string; lang: Locale }) {
   const loc = lang === "ar" ? "ar-IQ" : "en-GB";
   return (
     <span className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-panel text-on-surface tabular-nums">
-      <span className="font-headline text-label-md font-semibold text-coral-text uppercase">{new Intl.DateTimeFormat(loc, { month: "short" }).format(d)}</span>
+      <span className="font-headline text-label-md font-semibold text-coral-text">{new Intl.DateTimeFormat(loc, { month: "short" }).format(d)}</span>
       <span className="font-headline text-headline-md font-bold leading-none">{new Intl.DateTimeFormat(loc, { day: "numeric" }).format(d)}</span>
     </span>
   );

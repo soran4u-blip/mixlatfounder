@@ -39,7 +39,7 @@ export default async function AdminOpportunities({ params, searchParams }: PageP
           {rows.map((o) => (
             <li key={o.id} id={`opp-${o.id}`} className="card flex scroll-mt-24 flex-col gap-sm">
               <div className="min-w-0">
-                <p className="font-headline text-label-md uppercase text-coral-text">{label(OPPORTUNITY_CATEGORIES, o.category, lang)}</p>
+                <p className="font-headline text-label-md text-coral-text">{label(OPPORTUNITY_CATEGORIES, o.category, lang)}</p>
                 <p className="font-headline text-title-md">{pick(o, "title", lang)}</p>
                 <p className="text-body-md text-on-surface-subtle">
                   {o.org_name} · {t.common.deadline}: {formatDate(o.deadline, lang)}

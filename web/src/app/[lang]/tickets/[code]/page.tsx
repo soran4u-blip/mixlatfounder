@@ -37,7 +37,7 @@ export default async function TicketPage({ params }: PageProps<"/[lang]/tickets/
     <div className="container-page flex justify-center pt-2xl">
       <article className="w-full max-w-[26rem] overflow-hidden rounded-xl border border-outline bg-surface">
         <div className="bg-panel p-lg text-on-surface">
-          <p className="font-headline text-label-md uppercase tracking-wide text-coral-text">{t.events.ticket}</p>
+          <p className="font-headline text-label-md text-coral-text">{t.events.ticket}</p>
           <h1 className="mt-xs font-headline text-title-lg">{pick(row, "title", lang)}</h1>
           <p className="mt-sm flex items-center gap-xs text-body-md text-on-surface-muted">
             <CalendarDays className="size-4" aria-hidden /> {formatDate(row.starts_at, lang, { dateStyle: "full", timeStyle: "short" })}

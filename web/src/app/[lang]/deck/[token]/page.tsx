@@ -56,7 +56,7 @@ export default async function WatermarkedDeckPage({ params }: PageProps<"/[lang]
     <div className="container-page py-xl">
       <div className="flex flex-wrap items-start justify-between gap-base">
         <div>
-          <p className="flex items-center gap-xs font-headline text-label-md uppercase tracking-wide text-coral-text">
+          <p className="flex items-center gap-xs font-headline text-label-md text-coral-text">
             <FileLock2 className="size-4" aria-hidden /> {t.deck.title}
           </p>
           <h1 className="mt-xs font-headline text-headline-md text-deep-teal">{pick(link, "name", lang)}</h1>

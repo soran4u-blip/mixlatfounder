@@ -33,7 +33,7 @@ export default async function PartnerPage({ params }: PageProps<"/[lang]/partner
       <div className="mt-lg flex flex-col gap-lg sm:flex-row sm:items-center">
         <PartnerLogo p={p} lang={lang} size="lg" />
         <div className="min-w-0">
-          <p className="font-headline text-label-md uppercase tracking-wide text-coral-text">{label(PARTNER_KINDS, p.kind, lang)}</p>
+          <p className="font-headline text-label-md text-coral-text">{label(PARTNER_KINDS, p.kind, lang)}</p>
           <h1 className="font-headline text-headline-lg">{pick(p, "name", lang)}</h1>
           {p.website && (
             <a href={p.website} target="_blank" rel="noopener noreferrer" className="mt-xs inline-flex items-center gap-xs font-headline text-label-lg underline" dir="ltr">

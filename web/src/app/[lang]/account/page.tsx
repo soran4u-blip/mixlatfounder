@@ -152,9 +152,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
               <Link href={`/${lang}/account/startups/new`} className="btn-primary"><Plus className="size-4" aria-hidden /> {t.account.addStartup}</Link>
             </div>
             {startups.length ? (
-              <ul className="mt-base flex flex-col gap-sm">
+              <ul className="mt-base flex flex-col divide-y divide-outline">
                 {startups.map((s) => (
-                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-outline p-md">
+                  <li key={s.id} className="flex flex-wrap items-center justify-between gap-sm py-md">
                     <span className="min-w-0">
                       <Link href={`/${lang}/startups/${s.slug}`} className="font-headline text-title-md hover:underline">{pick(s, "name", lang)}</Link>
                       <span className="block text-label-md text-on-surface-subtle">
@@ -224,15 +224,15 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <section id="saved" className="card scroll-mt-24">
             <h2 className="section-title flex items-center gap-sm"><Bookmark className="size-5 text-coral-text" aria-hidden />{t.bookmarks.savedTitle}</h2>
             {totalSaved ? (
-              <ul className="mt-base flex flex-col gap-sm">
+              <ul className="mt-base flex flex-col divide-y divide-outline">
                 {savedStartups.map((s) => (
-                  <li key={`st-${s.id}`} className="flex items-center justify-between gap-sm rounded-md border border-outline p-md">
+                  <li key={`st-${s.id}`} className="flex items-center justify-between gap-sm py-md">
                     <Link href={`/${lang}/startups/${s.slug}`} className="font-headline text-label-lg hover:underline">{pick(s, "name", lang)}</Link>
                     <BookmarkButton compact lang={lang} targetType="startup" targetId={s.id} bookmarked backTo={`/${lang}/account#saved`} signedIn />
                   </li>
                 ))}
                 {savedEvents.map((e) => (
-                  <li key={`ev-${e.id}`} className="flex items-center justify-between gap-sm rounded-md border border-outline p-md">
+                  <li key={`ev-${e.id}`} className="flex items-center justify-between gap-sm py-md">
                     <div>
                       <Link href={`/${lang}/events/${e.slug}`} className="font-headline text-label-lg hover:underline">{pick(e, "title", lang)}</Link>
                       <p className="text-label-md text-on-surface-subtle">{formatDate(e.starts_at, lang)}</p>
@@ -241,7 +241,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
                   </li>
                 ))}
                 {savedOpps.map((o) => (
-                  <li key={`op-${o.id}`} className="flex items-center justify-between gap-sm rounded-md border border-outline p-md">
+                  <li key={`op-${o.id}`} className="flex items-center justify-between gap-sm py-md">
                     <div>
                       <Link href={`/${lang}/opportunities`} className="font-headline text-label-lg hover:underline">{pick(o, "title", lang)}</Link>
                       <p className="text-label-md text-on-surface-subtle">{o.org_name} · {formatDate(o.deadline, lang)}</p>
@@ -258,9 +258,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <section id="intro-inbox" className="card scroll-mt-24">
             <h2 className="section-title">{t.account.intros}</h2>
             {intros.length ? (
-              <ul className="mt-base flex flex-col gap-sm">
+              <ul className="mt-base flex flex-col divide-y divide-outline">
                 {intros.map((i) => (
-                  <li key={i.id} className="rounded-md border border-outline p-md">
+                  <li key={i.id} className="py-md">
                     <p className="font-headline text-label-lg">{i.requester} → {pick(i, "name", lang)}</p>
                     <p className="mt-xs text-body-md text-on-surface-muted">{i.message}</p>
                     {i.status === "pending" ? (
@@ -288,9 +288,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <section className="card">
             <h2 className="section-title">{t.account.tickets}</h2>
             {tickets.length ? (
-              <ul className="mt-base flex flex-col gap-sm">
+              <ul className="mt-base flex flex-col divide-y divide-outline">
                 {tickets.map((k) => (
-                  <li key={k.ticket_code} className="flex flex-wrap items-center gap-sm rounded-md border border-outline p-md hover:border-deep-teal">
+                  <li key={k.ticket_code} className="flex flex-wrap items-center gap-sm py-md">
                     <Link href={`/${lang}/tickets/${k.ticket_code}`} className="flex min-w-0 flex-1 items-center gap-md">
                       <Ticket className="size-5 text-coral-text" aria-hidden />
                       <span className="flex-1">
@@ -312,7 +312,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
                 ))}
               </ul>
             ) : (
-              <div className="mt-base"><EmptyState>{t.account.noTickets}</EmptyState></div>
+              <div className="mt-base"><EmptyState action={<Link href={`/${lang}/events`} className="btn-primary">{t.home.boardEvents}</Link>}>{t.account.noTickets}</EmptyState></div>
             )}
           </section>
 
@@ -368,9 +368,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           <section id="my-applications" className="card scroll-mt-24">
             <h2 className="section-title">{t.opportunities.myApps}</h2>
             {myApps.length ? (
-              <ul className="mt-base flex flex-col gap-sm">
+              <ul className="mt-base flex flex-col divide-y divide-outline">
                 {myApps.map((a) => (
-                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-outline p-md">
+                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-sm py-md">
                     <span className="min-w-0">
                       <Link href={`/${lang}/opportunities/${a.opp_id}`} className="font-headline text-label-lg hover:underline">{pick(a, "title", lang)}</Link>
                       <span className="block text-label-md text-on-surface-subtle">{a.org_name} · {t.opportunities.appliedOn} {formatDate(a.created_at, lang)}</span>
@@ -390,9 +390,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
             <section id="sent-intros" className="card scroll-mt-24">
               <h2 className="section-title">{t.account.sentIntros}</h2>
               <p className="mt-xs text-label-md text-on-surface-subtle">{t.account.sentIntrosNote}</p>
-              <ul className="mt-base flex flex-col gap-sm">
+              <ul className="mt-base flex flex-col divide-y divide-outline">
                 {sentIntros.map((i) => (
-                  <li key={i.id} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-outline p-md">
+                  <li key={i.id} className="flex flex-wrap items-center justify-between gap-sm py-md">
                     <span className="min-w-0">
                       <Link href={`/${lang}/startups/${i.slug}`} className="font-headline text-label-lg hover:underline">{pick(i, "name", lang)}</Link>
                       <span className="block text-label-md text-on-surface-subtle">{formatDate(i.created_at, lang)}</span>
@@ -407,9 +407,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
           {mySubs.length > 0 && (
             <section id="submissions" className="card scroll-mt-24">
               <h2 className="section-title">{t.opportunities.mySubs}</h2>
-              <ul className="mt-base flex flex-col gap-sm">
+              <ul className="mt-base flex flex-col divide-y divide-outline">
                 {mySubs.map((o) => (
-                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-sm rounded-md border border-outline p-md">
+                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-sm py-md">
                     <span className="min-w-0">
                       <Link href={`/${lang}/opportunities/${o.id}`} className="font-headline text-label-lg hover:underline">{pick(o, "title", lang)}</Link>
                       <span className="block text-label-md text-on-surface-subtle">{t.common.deadline}: {formatDate(o.deadline, lang)}</span>
@@ -433,9 +433,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
 
           <section className="card">
             <h2 className="section-title">{t.security.devices}</h2>
-            <ul className="mt-base flex flex-col gap-sm">
+            <ul className="mt-base flex flex-col divide-y divide-outline">
               {sessions.map((s) => (
-                <li key={s.token_hash} className="flex items-center gap-md rounded-md border border-outline p-md">
+                <li key={s.token_hash} className="flex items-center gap-md py-md">
                   <MonitorSmartphone className="size-5 text-on-surface-subtle" aria-hidden />
                   <span className="flex-1">
                     <span className="block font-headline text-label-lg">{deviceLabel(s.user_agent) ?? t.security.unknownDevice}</span>

@@ -62,7 +62,7 @@ export default async function PeoplePage({ params, searchParams }: PageProps<"/[
           <ul className="grid gap-base sm:grid-cols-2 lg:grid-cols-3">
             {people.map((p) => (
               <li key={p.id} className="card flex flex-col gap-xs">
-                <p className="font-headline text-label-md uppercase tracking-wide text-coral-text">{t.people.kinds[p.kind ?? "member"]}</p>
+                <p className="font-headline text-label-md text-coral-text">{t.people.kinds[p.kind ?? "member"]}</p>
                 <Link href={`/${lang}/people/${p.id}`} className="font-headline text-title-md hover:underline">{p.name}</Link>
                 {p.headline && <p className="text-body-md text-on-surface-muted">{p.headline}</p>}
                 <p className="flex flex-wrap items-center gap-xs text-label-md text-on-surface-subtle">

@@ -158,7 +158,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
                   </li>
                 ))}
               </ol>
-            ) : <div className="mt-base"><EmptyState>{t.common.noResults}</EmptyState></div>}
+            ) : <p className="mt-base text-body-md text-on-surface-subtle">{t.founderWorkspace.noUpdates}</p>}
           </section>
 
           <section id="opportunities" className="scroll-mt-6 rounded-2xl border border-outline bg-surface p-lg sm:p-xl">
@@ -167,9 +167,9 @@ export default async function StartupProfile({ params, searchParams }: PageProps
               <span className="rounded-full bg-surface-subtle px-sm py-xs text-label-md tabular-nums text-on-surface-muted">{roles.length}</span>
             </div>
             {roles.length ? (
-              <ul className="flex flex-col gap-sm">
+              <ul className="flex flex-col divide-y divide-outline">
                 {roles.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-base rounded-xl border border-outline p-md transition-colors hover:bg-surface-subtle/60">
+                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-base py-md">
                     <div className="min-w-0">
                       <Link href={`/${lang}/opportunities/${r.id}`} className="font-headline text-title-md text-on-surface hover:underline">{pick(r, "title", lang)}</Link>
                       <p className="mt-1 text-body-md text-on-surface-subtle">{label(CITIES, r.city, lang)}</p>

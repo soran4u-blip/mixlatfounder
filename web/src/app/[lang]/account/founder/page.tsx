@@ -93,7 +93,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
         <section aria-labelledby="workspace-startups">
           <div className="mb-base flex flex-wrap items-end justify-between gap-base">
             <div>
-              <p className="mb-xs font-headline text-label-md uppercase tracking-[.14em] text-coral-text">{t.founderWorkspace.yourPortfolio}</p>
+              <p className="mb-xs font-headline text-label-md text-coral-text">{t.founderWorkspace.yourPortfolio}</p>
               <h2 id="workspace-startups" className="section-title">{t.founderWorkspace.manageStartups}</h2>
             </div>
             <Link href={`/${lang}/account/startups/new`} className="btn-primary"><Plus className="size-4" aria-hidden />{t.account.addStartup}</Link>
@@ -166,7 +166,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
         <section className="rounded-2xl border border-outline bg-surface p-lg">
           <div className="mb-base flex items-center justify-between gap-sm">
             <div>
-              <p className="mb-xs font-headline text-label-md uppercase tracking-[.14em] text-coral-text">{t.founderWorkspace.inbox}</p>
+              <p className="mb-xs font-headline text-label-md text-coral-text">{t.founderWorkspace.inbox}</p>
               <h2 className="section-title">{t.account.intros}</h2>
             </div>
             <span className="chip tabular-nums">{totalPending}</span>
@@ -188,7 +188,7 @@ export default async function FounderWorkspacePage({ params }: PageProps<"/[lang
         <section className="rounded-2xl border border-outline bg-surface p-lg">
           <div className="mb-base flex items-center justify-between gap-sm">
             <div>
-              <p className="mb-xs font-headline text-label-md uppercase tracking-[.14em] text-coral-text">{t.founderWorkspace.relationships}</p>
+              <p className="mb-xs font-headline text-label-md text-coral-text">{t.founderWorkspace.relationships}</p>
               <h2 className="section-title">{t.pintro.mine}</h2>
             </div>
             <span className="chip tabular-nums">{partnerIntros.length}</span>

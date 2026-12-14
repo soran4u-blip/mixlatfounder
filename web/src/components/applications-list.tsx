@@ -14,9 +14,9 @@ export function ApplicationsList({ rows, lang, backTo }: { rows: AppRow[]; lang:
   const t = getDictionary(lang);
   if (!rows.length) return <EmptyState>{t.apply.noApps}</EmptyState>;
   return (
-    <ul className="flex flex-col gap-sm">
+    <ul className="flex flex-col divide-y divide-outline">
       {rows.map((a) => (
-        <li key={a.id} className="rounded-md border border-outline p-md">
+        <li key={a.id} className="py-md">
           <details>
             <summary className="flex cursor-pointer flex-wrap items-center gap-sm">
               <span className="flex-1 font-headline text-label-lg">{a.name} — {a.opportunity}</span>

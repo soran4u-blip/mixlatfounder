@@ -35,7 +35,7 @@ export default async function ApplyPage({ params, searchParams }: PageProps<"/[l
   return (
     <div className="container-page grid max-w-[64rem] gap-lg py-2xl lg:grid-cols-[1fr_1.3fr]">
       <section>
-        <p className="font-headline text-label-md uppercase tracking-wide text-coral-text">{label(OPPORTUNITY_CATEGORIES, o.category, lang)}</p>
+        <p className="font-headline text-label-md text-coral-text">{label(OPPORTUNITY_CATEGORIES, o.category, lang)}</p>
         <h1 className="mt-xs font-headline text-headline-md">{pick(o, "title", lang)}</h1>
         <p className="mt-xs text-body-md text-on-surface-subtle">{o.org_name} · {label(CITIES, o.city, lang)}</p>
         <p className="mt-base whitespace-pre-line text-body-md text-on-surface-muted">{pick(o, "description", lang)}</p>
