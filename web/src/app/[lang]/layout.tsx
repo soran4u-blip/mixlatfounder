@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { IBM_Plex_Sans_Arabic, Plus_Jakarta_Sans } from "next/font/google";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { MobileTabBar, SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { MotionRoot, motionBootScript } from "@/components/motion";
 import { AnnouncementBanner } from "@/components/announcement-banner";
 import { bannerAnnouncement } from "@/lib/data";
@@ -23,6 +24,13 @@ export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 void LOCALES;
 
+// Edge-to-edge on phones (content is kept clear of the notch and home bar with safe-area padding in globals.css),
+// and a browser/status bar that matches the page instead of a contrasting colour.
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#f4f2e7",
+};
+
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
@@ -30,6 +38,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   return {
     metadataBase: new URL(SITE_URL),
     manifest: "/manifest.webmanifest",
+    applicationName: "Mixlat",
+    appleWebApp: { title: "Mixlat", statusBarStyle: "default" },
+    icons: { icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
     title: { default: `${t.brand.name} — ${t.brand.positioning}`, template: `%s · ${t.brand.name}` },
     description: t.home.heroBody,
     alternates: { languages: { en: "/en", ar: "/ar" } },
@@ -57,6 +68,9 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         )}
         <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
         <SiteFooter lang={lang} />
+        <Suspense fallback={null}>
+          <MobileTabBar lang={lang} />
+        </Suspense>
       </body>
     </html>
   );

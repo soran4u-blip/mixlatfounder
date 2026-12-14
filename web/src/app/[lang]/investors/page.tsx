@@ -113,7 +113,7 @@ export default async function InvestorsDirectoryPage({ params, searchParams }: P
                     </a>
                   ) : <span />}
                   {inv.visibility === "public" && (
-                    <Link href={`/${lang}/people/${inv.user_id}`} className="font-headline text-label-md text-deep-teal underline underline-offset-4">
+                    <Link href={`/${lang}/people/${inv.user_id}`} className="inline-flex min-h-11 items-center font-headline text-label-md text-deep-teal underline underline-offset-4">
                       {t.common.viewDetails}
                     </Link>
                   )}

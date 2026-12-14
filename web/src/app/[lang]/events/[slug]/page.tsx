@@ -47,7 +47,6 @@ export default async function EventPage({ params, searchParams }: PageProps<"/[l
   return (
     <div className="container-page pt-xl">
       <section className="relative overflow-hidden rounded-xl bg-panel p-lg text-on-surface sm:p-2xl">
-        <div aria-hidden className="absolute -end-16 -top-16 size-56 rounded-full bg-vibrant-coral/25 blur-3xl" />
         <div className="relative flex flex-col gap-base sm:flex-row sm:items-center">
           <DateBlock iso={e.starts_at} lang={lang} />
           <div>

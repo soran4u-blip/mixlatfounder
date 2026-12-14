@@ -126,6 +126,26 @@ body {
   min-height: 100dvh;
 }
 
+/* ---- Native-app feel on phones ---- */
+
+/* No grey flash on tap, and no 300 ms double-tap-zoom delay on links and controls. */
+a, button, summary, label, select, input, textarea { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* Opened from the home screen (viewport-fit=cover): keep the header below the status bar and notch. */
+.site-header { padding-top: env(safe-area-inset-top); }
+
+/* The bottom tab bar sits above the home indicator; the page leaves room for it so nothing is hidden behind it. */
+.tab-bar { padding-bottom: env(safe-area-inset-bottom); }
+@media (max-width: 63.99rem) {
+  body { padding-bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom)); }
+}
+
+/* Installed app: no rubber-band bounce exposing the page behind, and no long-press callouts on UI chrome. */
+@media (display-mode: standalone) {
+  html, body { overscroll-behavior-y: none; }
+  .tab-bar, .site-header { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-coral-text); /* 5.7:1 on cream (WCAG 1.4.11 needs 3:1) */
   outline-offset: 2px;

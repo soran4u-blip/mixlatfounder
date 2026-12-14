@@ -57,8 +57,8 @@ export default async function StartupProfile({ params, searchParams }: PageProps
 
   return (
     <div className="container-page pb-3xl pt-lg">
-      <nav aria-label="Breadcrumb" className="mb-base text-body-md text-on-surface-subtle">
-        <Link href={`/${lang}/startups`} className="hover:text-deep-teal hover:underline">{t.startups.title}</Link>
+      <nav aria-label="Breadcrumb" className="mb-xs text-body-md text-on-surface-subtle">
+        <Link href={`/${lang}/startups`} className="inline-flex min-h-11 items-center hover:text-deep-teal hover:underline">{t.startups.title}</Link>
         <span aria-hidden="true"> / </span><span aria-current="page">{companyName}</span>
       </nav>
 
@@ -104,11 +104,11 @@ export default async function StartupProfile({ params, searchParams }: PageProps
             {canManage && <Link href={`/${lang}/account/startups/${s.id}`} className="btn-primary w-full">{t.startupForm.editTitle}</Link>}
           </div>
         </div>
-        <nav aria-label={lang === "ar" ? "أقسام الملف" : "Profile sections"} className="flex flex-wrap items-center gap-x-lg gap-y-sm border-t border-outline bg-surface-subtle px-lg py-md text-label-md text-on-surface-muted sm:px-xl">
-          <a href="#overview" className="hover:text-coral-text hover:underline">{t.startups.about}</a>
-          <a href="#team" className="hover:text-coral-text hover:underline">{t.startups.team} <span className="tabular-nums">({team.length})</span></a>
-          <a href="#updates" className="hover:text-coral-text hover:underline">{t.startups.updates}</a>
-          <a href="#opportunities" className="hover:text-coral-text hover:underline">{t.startups.roles} <span className="tabular-nums">({roles.length})</span></a>
+        <nav aria-label={lang === "ar" ? "أقسام الملف" : "Profile sections"} className="flex flex-wrap items-center gap-x-lg border-t border-outline bg-surface-subtle px-lg py-xs text-label-md text-on-surface-muted sm:px-xl">
+          <a href="#overview" className="inline-flex min-h-11 items-center hover:text-coral-text hover:underline">{t.startups.about}</a>
+          <a href="#team" className="inline-flex min-h-11 items-center hover:text-coral-text hover:underline">{t.startups.team} <span className="tabular-nums">({team.length})</span></a>
+          <a href="#updates" className="inline-flex min-h-11 items-center hover:text-coral-text hover:underline">{t.startups.updates}</a>
+          <a href="#opportunities" className="inline-flex min-h-11 items-center hover:text-coral-text hover:underline">{t.startups.roles} <span className="tabular-nums">({roles.length})</span></a>
         </nav>
       </header>
 

@@ -27,7 +27,7 @@ export function VerificationBadge({ status, lang }: { status: string; lang: Loca
 export function SampleTag({ show, lang }: { show: number | boolean; lang: Locale }) {
   if (!show) return null;
   return (
-    <span className="inline-flex whitespace-nowrap rounded-full bg-warning-tint px-2 py-0.5 align-middle font-headline text-[11px] font-medium leading-none text-warning">
+    <span className="inline-flex whitespace-nowrap rounded-full bg-warning-tint px-2 py-0.5 align-middle font-headline text-[12px] font-medium leading-none text-warning">
       {getDictionary(lang).common.sample}
     </span>
   );

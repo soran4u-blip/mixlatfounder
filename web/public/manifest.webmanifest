@@ -1,11 +1,22 @@
 {
+  "id": "/",
   "name": "Mixlat — Iraq Startup & Ecosystem Hub",
   "short_name": "Mixlat",
-  "start_url": "/en",
+  "description": "Verified startups, events and opportunities across Iraq, in Arabic and English.",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f4f2e7",
-  "theme_color": "#ff5a1f",
+  "theme_color": "#f4f2e7",
   "icons": [
-    { "src": "/globe.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Events", "url": "/events", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Opportunities", "url": "/opportunities", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Startups", "url": "/startups", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

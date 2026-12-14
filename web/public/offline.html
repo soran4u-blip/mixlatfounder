@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f2e7">
+<title>Offline · Mixlat</title>
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: #f4f2e7; color: #131313;
+         font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; box-sizing: border-box; }
+  main { max-width: 22rem; text-align: center; }
+  h1 { font-size: 22px; font-weight: 600; margin: 20px 0 8px; }
+  p { color: #474744; line-height: 1.55; margin: 0 0 6px; }
+  p[lang="ar"] { font-size: 17px; }
+  button { margin-top: 20px; min-height: 44px; padding: 0 24px; border: 0; border-radius: 999px; background: #131313; color: #f4f2e7; font: inherit; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 512 512" width="64" height="64" aria-hidden="true" style="border-radius:16px">
+    <rect width="512" height="512" fill="#ebe8da"/>
+    <path fill="#131313" d="M120 356V156h66l58 96 58-96h66v200h-60v-98l-46 72h-36l-46-72v98z"/>
+    <circle cx="404" cy="330" r="27" fill="#ff5a1f"/>
+  </svg>
+  <h1>You're offline</h1>
+  <p>Check your connection and try again. Tickets you opened before still work offline.</p>
+  <p lang="ar" dir="rtl">لا يوجد اتصال بالإنترنت. تحقّق من الاتصال وحاول مجددًا. التذاكر التي فتحتها سابقًا تعمل دون اتصال.</p>
+  <button type="button" onclick="location.reload()">Try again · حاول مجددًا</button>
+</main>
+</body>
+</html>

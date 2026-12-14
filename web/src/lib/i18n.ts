@@ -12,6 +12,7 @@ const en = {
     startups: "Startups", events: "Events", opportunities: "Opportunities", programs: "Programs", partners: "Partners",
     signIn: "Sign in", join: "Join free", account: "My account", admin: "Admin", signOut: "Sign out",
     language: "العربية", menu: "Menu",
+    tabs: { home: "Home", startups: "Startups", events: "Events", opportunities: "Opportunities", main: "App navigation" },
   },
   home: {
     heroTitle: "Where Iraq's founders meet their next opportunity",
@@ -537,6 +538,7 @@ const ar: Dictionary = {
     startups: "الشركات الناشئة", events: "الفعاليات", opportunities: "الفرص", programs: "البرامج", partners: "الشركاء",
     signIn: "تسجيل الدخول", join: "انضم مجانًا", account: "حسابي", admin: "الإدارة", signOut: "تسجيل الخروج",
     language: "English", menu: "القائمة",
+    tabs: { home: "الرئيسية", startups: "الشركات", events: "الفعاليات", opportunities: "الفرص", main: "تنقّل التطبيق" },
   },
   home: {
     heroTitle: "حيث يلتقي روّاد الأعمال في العراق بفرصتهم القادمة",

@@ -57,7 +57,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
   const sectionHead = (title: string, href: string) => (
     <div className="mb-lg flex flex-wrap items-end justify-between gap-sm">
       <h2 className="font-headline text-headline-lg text-on-surface text-balance">{title}</h2>
-      <Link href={href} className="inline-flex items-center gap-xs font-headline text-label-lg text-on-surface-muted hover:text-on-surface hover:underline">
+      <Link href={href} className="inline-flex min-h-11 items-center gap-xs font-headline text-label-lg text-on-surface-muted hover:text-on-surface hover:underline">
         {h.seeAll} <Arrow className="size-4" aria-hidden />
       </Link>
     </div>
@@ -123,9 +123,9 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
               ) : (
                 <p className="mt-base text-body-md text-on-deep-teal/80">{h.boardEmpty}</p>
               )}
-              <div className="mt-sm flex flex-wrap gap-x-lg gap-y-xs border-t border-on-deep-teal/15 pt-base font-headline text-label-lg">
-                <Link href={`/${lang}/events`} className="inline-flex items-center gap-xs hover:underline">{h.boardEvents} <Arrow className="size-4" aria-hidden /></Link>
-                <Link href={`/${lang}/opportunities`} className="inline-flex items-center gap-xs hover:underline">{h.boardOpps} <Arrow className="size-4" aria-hidden /></Link>
+              <div className="mt-sm flex flex-wrap gap-x-lg border-t border-on-deep-teal/15 pt-xs font-headline text-label-lg">
+                <Link href={`/${lang}/events`} className="inline-flex min-h-11 items-center gap-xs hover:underline">{h.boardEvents} <Arrow className="size-4" aria-hidden /></Link>
+                <Link href={`/${lang}/opportunities`} className="inline-flex min-h-11 items-center gap-xs hover:underline">{h.boardOpps} <Arrow className="size-4" aria-hidden /></Link>
               </div>
             </div>
           </aside>
@@ -140,7 +140,7 @@ export default async function Home({ params, searchParams }: PageProps<"/[lang]"
             <li key={r.key} className="flex flex-col border-t-2 border-on-surface pt-base">
               <h3 className="font-headline text-title-lg text-on-surface">{r.title}</h3>
               <p className="mt-xs flex-1 text-body-md text-on-surface-muted">{r.body}</p>
-              <Link href={r.href} className="mt-base inline-flex items-center gap-xs self-start font-headline text-label-lg font-semibold text-on-surface underline decoration-vibrant-coral decoration-2 underline-offset-4 hover:decoration-on-surface">
+              <Link href={r.href} className="mt-xs inline-flex min-h-11 items-center gap-xs self-start font-headline text-label-lg font-semibold text-on-surface underline decoration-vibrant-coral decoration-2 underline-offset-4 hover:decoration-on-surface">
                 {r.cta} <Arrow className="size-4" aria-hidden />
               </Link>
             </li>

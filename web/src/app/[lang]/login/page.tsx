@@ -44,7 +44,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
           <input type="hidden" name="next" value={localNext(next, lang)} />
           <Field label={t.common.email} name="email" defaultValue={d.email} type="email" required autoComplete="email" dir="ltr" />
           <Field label={t.common.password} name="password" defaultValue={d.password} type="password" required autoComplete="current-password" dir="ltr" />
-          <Link href={`/${lang}/forgot-password`} className="-mt-sm self-end text-label-lg text-on-surface-muted underline">{t.security.forgot}</Link>
+          <Link href={`/${lang}/forgot-password`} className="-my-sm inline-flex min-h-11 items-center self-end text-label-lg text-on-surface-muted underline">{t.security.forgot}</Link>
           <button className="btn-primary h-11">{t.auth.login}</button>
           {/* Same email field, second path: passwordless link (no retyping; one form, two clear choices). */}
           <div className="flex items-center gap-sm text-label-md text-on-surface-subtle" aria-hidden>

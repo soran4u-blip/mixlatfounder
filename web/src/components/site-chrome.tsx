@@ -8,6 +8,7 @@ import { getCurrentUser, hasRole } from "@/lib/auth";
 import { unreadNotificationCount } from "@/lib/data";
 import { signOutAction } from "@/lib/actions";
 import { LangSwitch } from "./lang-switch";
+import { TabBar } from "./tab-bar";
 
 /** Bold text wordmark with an orange full stop, in the style of the reference site's logotype. */
 export function Logo({ lang }: { lang: Locale }) {
@@ -42,8 +43,9 @@ async function UserMenu({ lang }: { lang: Locale }) {
       {hasRole(user, "admin", "organizer", "editor") && (
         <Link href={`/${lang}/admin`} className="btn-ghost">{t.admin}</Link>
       )}
-      <Link href={`/${lang}/account`} className="btn-teal" title={user.name}>
-        <UserRound className="size-4" aria-hidden /> <span className="hidden xl:inline">{t.account}</span>
+      <Link href={`/${lang}/account`} className="btn-teal" title={user.name} aria-label={t.account}>
+        {/* Name shown in the phone menu and on wide screens; icon only in the tight desktop range. */}
+        <UserRound className="size-4" aria-hidden /> <span className="lg:hidden xl:inline">{t.account}</span>
       </Link>
       <form action={signOutAction}>
         <input type="hidden" name="lang" value={lang} />
@@ -64,11 +66,12 @@ export function SiteHeader({ lang }: { lang: Locale }) {
   ];
   const d = getDictionary(lang);
   const moreLinks = [
+    [`/${lang}/programs`, t.programs], [`/${lang}/partners`, t.partners],
     [`/${lang}/investors`, d.investors.nav], [`/${lang}/people`, d.people.title], [`/${lang}/news`, d.footer.news],
     [`/${lang}/about`, d.footer.aboutLink], [`/${lang}/about#contact`, d.footer.contact],
   ] as const;
   return (
-    <header className="sticky top-0 z-30 border-b border-transparent bg-cream/95 backdrop-blur transition-colors duration-250 [.scrolled_&]:border-outline/70">
+    <header className="site-header sticky top-0 z-30 border-b border-transparent bg-cream/95 backdrop-blur transition-colors duration-250 [.scrolled_&]:border-outline/70">
       <div className="container-page flex h-16 items-center justify-between gap-base">
         <Logo lang={lang} />
         <NavLinks links={links} variant="desktop" />
@@ -80,7 +83,7 @@ export function SiteHeader({ lang }: { lang: Locale }) {
             <UserMenu lang={lang} />
           </Suspense>
         </div>
-        <MenuDetails className="relative lg:hidden">
+        <MenuDetails className="relative z-40 lg:hidden">
           <summary className="btn-ghost list-none" aria-label={t.menu}>
             <Menu className="size-5" aria-hidden />
           </summary>
@@ -99,12 +102,6 @@ export function SiteHeader({ lang }: { lang: Locale }) {
             </ul>
           </div>
         </MenuDetails>
-      </div>
-      {/* Mobile: keep the 4 main sections visible instead of hiding them in the menu (NN/g hidden-navigation research). */}
-      <div className="container-page">
-        <Suspense fallback={null}>
-          <NavLinks links={links} variant="mobile" />
-        </Suspense>
       </div>
     </header>
   );
@@ -135,5 +132,19 @@ export function SiteFooter({ lang }: { lang: Locale }) {
         <p className="text-label-md text-on-surface-subtle">© {new Date().getFullYear()} Mixlat · {t.footer.rights}</p>
       </div>
     </footer>
+  );
+}
+
+/** Phone tab bar (see tab-bar.tsx); knows whether someone is signed in so the last tab says "Sign in" or "My account". */
+export async function MobileTabBar({ lang }: { lang: Locale }) {
+  const t = getDictionary(lang).nav;
+  const user = await getCurrentUser();
+  return (
+    <TabBar
+      lang={lang}
+      signedIn={!!user}
+      unread={user ? unreadNotificationCount(user.id) : 0}
+      labels={{ ...t.tabs, account: t.account, signIn: t.signIn }}
+    />
   );
 }

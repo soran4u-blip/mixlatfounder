@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#f4f2e7"/>
+  <!-- Mixlat mark: a bold geometric M with the brand's coral full stop, kept inside the maskable safe zone. -->
+  <path fill="#131313" d="M120 356V156h66l58 96 58-96h66v200h-60v-98l-46 72h-36l-46-72v98z"/>
+  <circle cx="404" cy="330" r="27" fill="#ff5a1f"/>
+</svg>
