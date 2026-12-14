@@ -24,10 +24,14 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   const needle = normalizeArabic(q);
   const startups = listStartups({ q, city, lang }).slice(0, 12);
   const events = upcomingEvents(100)
-    .filter((event) => (!city || event.city === city) && (!needle || [
-      event.title_en, event.title_ar, event.summary_en, event.summary_ar, event.city,
-      label(CITIES, event.city, "en"), label(CITIES, event.city, "ar"),
-    ].some((value) => normalizeArabic(value ?? "").includes(needle)))
+    .filter((event) => {
+      const cityMatches = !city || event.city === city;
+      const textMatches = !needle || [
+        event.title_en, event.title_ar, event.summary_en, event.summary_ar, event.city,
+        label(CITIES, event.city, "en"), label(CITIES, event.city, "ar"),
+      ].some((value) => normalizeArabic(value ?? "").includes(needle));
+      return cityMatches && textMatches;
+    })
     .slice(0, 12);
   const opportunities = listOpportunities({ q, city }, 100).slice(0, 12);
   const total = startups.length + events.length + opportunities.length;
