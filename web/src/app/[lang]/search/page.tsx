@@ -11,7 +11,7 @@ import { normalizeArabic } from "@/lib/text";
 export async function generateMetadata({ params }: PageProps<"/[lang]/search">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  return { title: lang === "ar" ? "البحث" : "Search Mixlat" };
+  return { title: lang === "ar" ? "البحث" : "Search Mixlat", robots: { index: false, follow: true } };
 }
 
 export default async function SearchPage({ params, searchParams }: PageProps<"/[lang]/search">) {
@@ -38,6 +38,8 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
   if (q) logSearch("all", q, total, lang);
   const t = getDictionary(lang);
   const ar = lang === "ar";
+  const queryString = new URLSearchParams({ ...(q ? { q } : {}), ...(city ? { city } : {}) }).toString();
+  const filteredQuery = queryString ? `?${queryString}` : "";
 
   return (
     <div className="container-page pb-3xl">
@@ -62,7 +64,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
 
       <div className="mb-lg flex flex-wrap items-center gap-sm">
         <p className="font-headline text-label-lg text-on-surface-muted">
-          {ar ? `النتائج: ${formatNumber(total, lang)}` : `${formatNumber(total, lang)} results`}
+          {ar ? `عرض ${formatNumber(total, lang)} نتيجة` : `Showing ${formatNumber(total, lang)} results`}
         </p>
         {city && <span className="chip">{label(CITIES, city, lang)}</span>}
         {q && <span className="chip">“{q}”</span>}
@@ -79,7 +81,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
             <section aria-labelledby="search-startups">
               <div className="mb-base flex items-center justify-between gap-sm">
                 <h2 id="search-startups" className="section-title">{t.nav.startups} <span className="text-label-md text-on-surface-subtle">({formatNumber(startups.length, lang)})</span></h2>
-                <Link href={`/${lang}/startups${q || city ? `?${new URLSearchParams({ ...(q ? { q } : {}), ...(city ? { city } : {}) })}` : ""}`} className="font-headline text-label-md underline">{t.home.seeAll}</Link>
+                <Link href={`/${lang}/startups${filteredQuery}`} className="font-headline text-label-md underline">{t.home.seeAll}</Link>
               </div>
               <div className="grid gap-base md:grid-cols-2 xl:grid-cols-3">{startups.map((startup) => <StartupCard key={startup.id} s={startup} lang={lang} />)}</div>
             </section>
@@ -97,7 +99,7 @@ export default async function SearchPage({ params, searchParams }: PageProps<"/[
             <section aria-labelledby="search-opportunities">
               <div className="mb-base flex items-center justify-between gap-sm">
                 <h2 id="search-opportunities" className="section-title">{t.nav.opportunities} <span className="text-label-md text-on-surface-subtle">({formatNumber(opportunities.length, lang)})</span></h2>
-                <Link href={`/${lang}/opportunities`} className="font-headline text-label-md underline">{t.home.seeAll}</Link>
+                <Link href={`/${lang}/opportunities${filteredQuery}`} className="font-headline text-label-md underline">{t.home.seeAll}</Link>
               </div>
               <div className="grid gap-base md:grid-cols-2">{opportunities.map((opportunity) => <OpportunityCard key={opportunity.id} o={opportunity} lang={lang} />)}</div>
             </section>
