@@ -64,9 +64,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
 
       {joined && <div className="mb-base"><Notice kind="success">{joined === "already" ? t.invite.already : t.invite.joined}</Notice></div>}
 
-      <header className="relative isolate overflow-hidden rounded-2xl border border-outline bg-surface shadow-card">
-        <div aria-hidden className="absolute inset-x-0 top-0 h-2 bg-gradient-to-r from-vibrant-coral via-coral-border to-deep-teal" />
-        <div aria-hidden className="pointer-events-none absolute -end-20 -top-28 -z-10 size-72 rounded-full bg-coral-tint/70 blur-3xl" />
+      <header className="overflow-hidden rounded-2xl border border-outline bg-surface">
         <div className="flex flex-col gap-xl p-lg sm:p-xl lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 items-start gap-base sm:gap-lg">
             <div className="shrink-0 rounded-2xl border border-outline bg-surface-subtle p-sm">
@@ -86,13 +84,15 @@ export default async function StartupProfile({ params, searchParams }: PageProps
               </div>
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-sm lg:max-w-[280px] lg:justify-end">
+          <div className="flex shrink-0 flex-col gap-sm">
             {/* The profile's main action sits beside the name, not only in the sidebar below the fold. */}
             {!ownTeam && (
-              <a href="#request-intro" className="btn-primary w-full sm:w-auto">
+              <a href="#request-intro" className="btn-primary w-full">
                 <MessageCircle className="size-4 text-vibrant-coral" aria-hidden />{t.startups.requestIntro}
               </a>
             )}
+            {/* Secondary actions share one row and wrap together. */}
+            <div className="flex flex-wrap gap-sm lg:flex-nowrap">
             {s.website && <a href={s.website} target="_blank" rel="noopener noreferrer" className="btn-ghost"><Globe className="size-4" aria-hidden />{t.common.website}</a>}
             {canSeeDeck && <a href={`/api/v1/startups/${s.id}/deck`} target="_blank" rel="noopener" className="btn-teal"><FileText className="size-4" aria-hidden />{t.deck.view}</a>}
             <BookmarkButton
@@ -100,7 +100,8 @@ export default async function StartupProfile({ params, searchParams }: PageProps
               labels={user && hasRole(user, "investor") ? { save: t.bookmarks.watchlistAdd, saved: t.bookmarks.watchlistSaved } : undefined}
             />
             <ShareButton title={companyName} label={t.common.share} copiedLabel={t.common.linkCopied} />
-            {canManage && <Link href={`/${lang}/account/startups/${s.id}`} className="btn-primary">{t.startupForm.editTitle}</Link>}
+            </div>
+            {canManage && <Link href={`/${lang}/account/startups/${s.id}`} className="btn-primary w-full">{t.startupForm.editTitle}</Link>}
           </div>
         </div>
         <nav aria-label={lang === "ar" ? "أقسام الملف" : "Profile sections"} className="flex flex-wrap items-center gap-x-lg gap-y-sm border-t border-outline bg-surface-subtle px-lg py-md text-label-md text-on-surface-muted sm:px-xl">
@@ -114,10 +115,7 @@ export default async function StartupProfile({ params, searchParams }: PageProps
       <div className="mt-xl grid items-start gap-lg lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-lg">
           <section id="overview" className="scroll-mt-6 rounded-2xl border border-outline bg-surface p-lg sm:p-xl">
-            <div className="mb-base flex items-center justify-between gap-sm">
-              <h2 className="section-title">{t.startups.about}</h2>
-              <span className="text-label-md text-on-surface-subtle">{label(SECTORS, s.sector, lang)}</span>
-            </div>
+            <h2 className="section-title mb-base">{t.startups.about}</h2>
             <p className="whitespace-pre-line text-body-lg leading-[1.85] text-on-surface-muted">{pick(s, "about", lang)}</p>
             {s.affiliation && <p className="mt-lg border-s-2 border-vibrant-coral ps-base text-body-md text-on-surface-subtle"><strong>{t.startups.affiliation}:</strong> {s.affiliation}</p>}
           </section>

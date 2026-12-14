@@ -27,8 +27,8 @@ export function VerificationBadge({ status, lang }: { status: string; lang: Loca
 export function SampleTag({ show, lang }: { show: number | boolean; lang: Locale }) {
   if (!show) return null;
   return (
-    <span className="font-headline text-label-md font-medium text-warning">
-      · {getDictionary(lang).common.sample}
+    <span className="inline-flex whitespace-nowrap rounded-full bg-warning-tint px-2 py-0.5 align-middle font-headline text-[11px] font-medium leading-none text-warning">
+      {getDictionary(lang).common.sample}
     </span>
   );
 }
@@ -64,18 +64,16 @@ export function StartupCard({ s, lang }: { s: Startup; lang: Locale }) {
             </p>
           </div>
         </div>
-        <div>
+        <div className="flex flex-wrap items-center gap-sm">
           <VerificationBadge status={s.verification} lang={lang} />
-        </div>
-        <p className="line-clamp-2 flex-1 text-body-md text-on-surface-muted">{pick(s, "tagline", lang)}</p>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-outline pt-md font-headline text-label-md text-on-surface-subtle">
-          <span>{label(SECTORS, s.sector, lang)}</span>
-          <span aria-hidden>·</span>
-          <span>{label(STAGES, s.stage, lang)}</span>
-          <span aria-hidden>·</span>
-          <span>{label(BUSINESS_MODELS, s.business_model, lang)}</span>
           <SampleTag show={s.is_sample} lang={lang} />
         </div>
+        <p className="line-clamp-2 flex-1 text-body-md text-on-surface-muted">{pick(s, "tagline", lang)}</p>
+        <ul className="flex flex-wrap items-center gap-x-base gap-y-1 border-t border-outline pt-md font-headline text-label-md text-on-surface-subtle">
+          <li>{label(SECTORS, s.sector, lang)}</li>
+          <li>{label(STAGES, s.stage, lang)}</li>
+          <li>{label(BUSINESS_MODELS, s.business_model, lang)}</li>
+        </ul>
       </Link>
     </MagneticSurface>
   );
@@ -106,7 +104,7 @@ export function EventCard({ e, lang, coverImage }: { e: EventRow; lang: Locale; 
               width={960}
               height={540}
               unoptimized
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+              className="h-full w-full object-cover"
             />
           </div>
         )}
@@ -114,7 +112,8 @@ export function EventCard({ e, lang, coverImage }: { e: EventRow; lang: Locale; 
           <DateBlock iso={e.starts_at} lang={lang} />
           <div className="min-w-0 flex-1">
             <p className="text-label-md font-medium text-on-surface-subtle">
-              {label(EVENT_TYPES, e.type, lang)} · {label(CITIES, e.city, lang)} · {label(EVENT_FORMATS, e.format, lang)}
+              {/* An online event's city and format are both "Online"; say it once. */}
+              {[label(EVENT_TYPES, e.type, lang), label(CITIES, e.city, lang), e.city === "online" && e.format === "online" ? null : label(EVENT_FORMATS, e.format, lang)].filter(Boolean).join(" · ")}
             </p>
             <h3 className="mt-1 font-headline text-title-md text-on-surface group-hover:underline group-hover:underline-offset-4">
               {pick(e, "title", lang)} <SampleTag show={e.is_sample} lang={lang} />

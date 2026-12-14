@@ -2,12 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import {
-  motion,
-  useMotionTemplate,
-  useMotionValue,
-  useReducedMotion,
-} from "motion/react";
+
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -100,64 +95,21 @@ export function TolanReveal({
   delay?: number;
   className?: string;
 }) {
-  const isReduced = useReducedMotion();
-  if (isReduced) {
-    return <div className={className}>{children}</div>;
-  }
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.55, delay, ease: TOLAN_EASE }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+  // Static on purpose: per-section fade-ins read as decoration, and branching on reduced motion
+  // during render caused hydration mismatches. `delay` is kept so existing callers still compile.
+  void delay;
+  return <div className={className}>{children}</div>;
 }
 
-export function MagneticSurface({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  const isReduced = useReducedMotion();
-  const mouseX = useMotionValue(-1000);
-  const mouseY = useMotionValue(-1000);
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (isReduced) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    mouseX.set(e.clientX - rect.left);
-    mouseY.set(e.clientY - rect.top);
-  };
-
-  const handleMouseLeave = () => {
-    mouseX.set(-1000);
-    mouseY.set(-1000);
-  };
-
-  const background = useMotionTemplate`radial-gradient(320px circle at ${mouseX}px ${mouseY}px, rgba(255, 90, 31, 0.065), transparent 70%)`;
-
+/**
+ * Card shell. Deliberately static: a hover lift and glow on every card is noise, and branching on
+ * reduced motion during render made the server and browser HTML differ (hydration errors).
+ * The border darkens on hover through the className passed in.
+ */
+export function MagneticSurface({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <motion.div
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      whileHover={isReduced ? undefined : { y: -4 }}
-      transition={{ duration: 0.2, ease: TOLAN_EASE }}
-      className={`relative overflow-hidden ${className}`}
-    >
-      {!isReduced && (
-        <motion.div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 transition-opacity duration-200"
-          style={{ background }}
-        />
-      )}
-      <div className="relative z-10 flex h-full flex-col">{children}</div>
-    </motion.div>
+    <div className={`relative overflow-hidden ${className}`}>
+      <div className="relative flex h-full flex-col">{children}</div>
+    </div>
   );
 }

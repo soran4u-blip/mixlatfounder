@@ -57,7 +57,7 @@ export default async function StartupsPage({ params, searchParams }: PageProps<"
   return (
     <div className="container-page">
       <PageHeader title={t.startups.title} intro={t.startups.intro}>
-        <Link href={`/${lang}/account/startups/new`} className="btn-primary">{t.home.founderCta}</Link>
+        <Link href={`/${lang}/account/startups/new`} className="btn-ghost self-start md:self-auto">{t.home.founderCta}</Link>
       </PageHeader>
       <div className="grid gap-lg lg:grid-cols-[280px_1fr]">
         <aside>
@@ -81,7 +81,7 @@ export default async function StartupsPage({ params, searchParams }: PageProps<"
                 </label>
               </div>
             </FilterPanel>
-            <button className="btn-teal h-11">{t.common.showResults}</button>
+            <button className="btn-primary h-11">{t.common.showResults}</button>
             {applied.length > 0 && (
               <Link href={`/${lang}/startups`} className="text-center font-headline text-label-lg text-deep-teal underline">
                 {t.startups.resetFilters}
