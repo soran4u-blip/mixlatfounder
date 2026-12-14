@@ -40,6 +40,10 @@ export function EventsView({ onSelectEvent }: { onSelectEvent: (e: EventItem) =>
     });
   }, [events, typeFilter, formatFilter]);
 
+  const featured = typeFilter === "all" && formatFilter === "all" ? filtered[0] : undefined;
+  const remaining = featured ? filtered.slice(1) : filtered;
+  const loc = lang === "ar" ? "ar-IQ" : "en-GB";
+
   return (
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
       <div className="max-w-2xl">
@@ -109,10 +113,72 @@ export function EventsView({ onSelectEvent }: { onSelectEvent: (e: EventItem) =>
           )}
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
-          {filtered.map((ev) => (
-            <EventCard key={ev.id} event={ev} onSelect={onSelectEvent} showImage={Boolean(ev.coverImage)} />
-          ))}
+        <div className="mt-8 space-y-6">
+          {featured && (
+            <button
+              type="button"
+              onClick={() => onSelectEvent(featured)}
+              className="group grid w-full gap-6 rounded-3xl border border-outline bg-surface p-6 text-start transition-colors hover:border-outline-strong/60 sm:p-8 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center"
+            >
+              <div className="flex items-center gap-4 lg:block">
+                <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-xl bg-panel text-ink tabular-nums">
+                  <span className="text-xs font-semibold text-coral-text">
+                    {new Intl.DateTimeFormat(loc, { month: "short" }).format(new Date(featured.startsAt))}
+                  </span>
+                  <span className="text-2xl font-bold leading-none">
+                    {new Intl.DateTimeFormat(loc, { day: "numeric" }).format(new Date(featured.startsAt))}
+                  </span>
+                </div>
+                <div className="lg:hidden">
+                  <p className="text-xs font-semibold text-coral-text">
+                    {[
+                      txLabel(EVENT_TYPES, featured.type, lang),
+                      featured.city === "online" && featured.format === "online"
+                        ? txLabel(CITIES, featured.city, lang)
+                        : txLabel(EVENT_FORMATS, featured.format, lang),
+                    ].join(" · ")}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-muted">
+                    {formatLocalizedDate(featured.startsAt, lang, { dateStyle: "full" })}
+                  </p>
+                </div>
+              </div>
+
+              <div className="min-w-0">
+                <div className="hidden flex-wrap items-center gap-2 lg:flex">
+                  <span className="text-xs font-semibold text-coral-text">{t.events.nextUp}</span>
+                  <span className="text-xs text-ink-muted">
+                    {[
+                      txLabel(EVENT_TYPES, featured.type, lang),
+                      txLabel(CITIES, featured.city, lang),
+                      featured.city === "online" && featured.format === "online"
+                        ? null
+                        : txLabel(EVENT_FORMATS, featured.format, lang),
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                </div>
+                <h2 className="mt-1 text-2xl font-semibold text-ink group-hover:underline group-hover:underline-offset-4 [text-wrap:balance]">
+                  {lang === "ar" ? featured.titleAr : featured.titleEn}
+                </h2>
+                <p className="mt-2 max-w-[48rem] text-sm leading-relaxed text-ink-muted">
+                  {lang === "ar" ? featured.summaryAr : featured.summaryEn}
+                </p>
+                <p className="mt-3 text-xs font-medium text-ink-subtle tabular-nums">
+                  {formatLocalizedDate(featured.startsAt, lang, { dateStyle: "full" })} · {txLabel(CITIES, featured.city, lang)}
+                </p>
+              </div>
+            </button>
+          )}
+
+          {remaining.length > 0 && (
+            <div className="grid gap-6 md:grid-cols-2">
+              {remaining.map((ev) => (
+                <EventCard key={ev.id} event={ev} onSelect={onSelectEvent} showImage={Boolean(ev.coverImage)} />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -486,10 +552,11 @@ export function WorkspaceView({
     toggleWatchlist,
     investorProfile,
     setInvestorProfile,
+    workspaceSubTab: tab,
+    setWorkspaceSubTab: setTab,
   } = useEcosystem();
   const t = getDict(lang);
 
-  const [tab, setTab] = useState<"submit" | "tickets" | "intros" | "investor" | "admin">("submit");
   const [founderSubTab, setFounderSubTab] = useState<"new" | "manage">("new");
 
   // Startup submission state

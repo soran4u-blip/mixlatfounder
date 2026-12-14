@@ -66,6 +66,7 @@ export const DICTIONARY = {
     },
     home: {
       heroTitle: "Where Iraqi founders, builders, and backers connect in the open.",
+      heroLead: "Find verified startups, events and opportunities across Iraq, in Arabic and English.",
       heroBody:
         "One bilingual home for Mixlat Verified startups, in-person ecosystem gatherings, and vetted grants, jobs, and accelerators across Iraq.",
       searchPlaceholder: "Search startups, sectors…",
@@ -82,6 +83,37 @@ export const DICTIONARY = {
       secondaryCta: "Browse Events",
       orbitHint: "Hover or tap any governorate node to preview active founders",
       allCities: "All Iraq",
+      boardTitle: "Coming up on Mixlat",
+      boardEvent: "Event in {city}",
+      boardOnline: "Online event",
+      boardDeadline: "Applications close",
+      boardToday: "Today",
+      boardEmpty: "Nothing scheduled yet. New events and opportunities appear here as soon as they are published.",
+      boardEvents: "All events",
+      boardOpps: "All opportunities",
+      routesTitle: "What brings you to Mixlat?",
+      routes: {
+        founder: {
+          title: "I'm building a startup",
+          body: "List your startup for free, get verified, add your team and meet mentors and investors.",
+          cta: "Add your startup",
+        },
+        investor: {
+          title: "I invest in startups",
+          body: "Get vetted investor access to see who is raising, their round details and pitch decks.",
+          cta: "Investor access",
+        },
+        talent: {
+          title: "I'm looking for work or talent",
+          body: "Apply to jobs at Iraqi startups, or explore vetted builders and teams.",
+          cta: "Browse startup jobs",
+        },
+        partner: {
+          title: "We support founders",
+          body: "Hubs, universities, NGOs and companies can publish programs and opportunities and meet founders.",
+          cta: "Become a partner",
+        },
+      },
       stats: {
         startups: "Startups Listed",
         verified: "Mixlat Verified",
@@ -175,6 +207,7 @@ export const DICTIONARY = {
       title: "Ecosystem Events",
       intro:
         "In-person meetups, hybrid workshops, and practical founder sessions with instant QR ticketing.",
+      nextUp: "Next up",
       allTypes: "All types",
       allFormats: "All formats",
       seatsLeft: "seats left",
@@ -463,6 +496,7 @@ export const DICTIONARY = {
     },
     home: {
       heroTitle: "حيث يلتقي المؤسسون والمبتكرون والداعمون في العراق بثقة ووضوح.",
+      heroLead: "اعثر على شركات ناشئة موثّقة وفعاليات وفرص في أنحاء العراق، بالعربية والإنجليزية.",
       heroBody:
         "منصة ثنائية اللغة للشركات الناشئة الموثّقة، والفعاليات الواقعية، والمنح والوظائف ومسرّعات الأعمال المعتمدة في جميع المحافظات.",
       searchPlaceholder: "ابحث عن شركات أو قطاعات…",
@@ -479,6 +513,37 @@ export const DICTIONARY = {
       secondaryCta: "تصفح الفعاليات",
       orbitHint: "مرّر أو انقر على أي محافظة لاستعراض المؤسسين النشطين",
       allCities: "كل العراق",
+      boardTitle: "قريبًا على ميكسلات",
+      boardEvent: "فعالية في {city}",
+      boardOnline: "فعالية عبر الإنترنت",
+      boardDeadline: "آخر موعد للتقديم",
+      boardToday: "اليوم",
+      boardEmpty: "لا شيء مجدول بعد. تظهر الفعاليات والفرص الجديدة هنا فور نشرها.",
+      boardEvents: "كل الفعاليات",
+      boardOpps: "كل الفرص",
+      routesTitle: "ما الذي يجلبك إلى ميكسلات؟",
+      routes: {
+        founder: {
+          title: "أبني شركة ناشئة",
+          body: "أضف شركتك مجانًا، واحصل على التوثيق، وأضف فريقك، وتعرّف على مرشدين ومستثمرين.",
+          cta: "أضف شركتك",
+        },
+        investor: {
+          title: "أستثمر في الشركات الناشئة",
+          body: "احصل على وصول المستثمر الموثّق لترى من يجمع تمويلًا وتفاصيل جولته وعروضه التقديمية.",
+          cta: "وصول المستثمرين",
+        },
+        talent: {
+          title: "أبحث عن عمل أو عن كفاءات",
+          body: "قدّم على وظائف في شركات عراقية ناشئة، أو استكشف الفرق والكفاءات الموثّقة.",
+          cta: "تصفّح وظائف الشركات",
+        },
+        partner: {
+          title: "ندعم المؤسسين",
+          body: "يمكن للحاضنات والجامعات والمنظمات والشركات نشر البرامج والفرص والتعرّف على المؤسسين.",
+          cta: "كن شريكًا",
+        },
+      },
       stats: {
         startups: "شركة ناشئة",
         verified: "موثّقة من ميكسلات",
@@ -575,6 +640,7 @@ export const DICTIONARY = {
       title: "فعاليات المنظومة",
       intro:
         "لقاءات حضورية وورش عمل مدمجة وجلسات عملية للمؤسسين مع تذاكر QR فورية.",
+      nextUp: "الفعالية التالية",
       allTypes: "كل الأنواع",
       allFormats: "كل الصيغ",
       seatsLeft: "مقعد متاح",

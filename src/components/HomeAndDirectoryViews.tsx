@@ -21,7 +21,16 @@ export function HomeView({
   onSelectEvent,
   onSelectOpportunity,
 }: HomeAndDirProps) {
-  const { lang, startups, events, opportunities, setActiveTab } = useEcosystem();
+  const {
+    lang,
+    startups,
+    events,
+    opportunities,
+    setActiveTab,
+    setWorkspaceSubTab,
+    setOppCategoryFilter,
+    setOppWindowFilter,
+  } = useEcosystem();
   const t = getDict(lang);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const [collabImgErr, setCollabImgErr] = useState(false);
@@ -30,23 +39,82 @@ export function HomeView({
     () => startups.filter((s) => s.featured || s.verification === "verified").slice(0, 3),
     [startups]
   );
-  const futureEvents = [...events].filter(isUpcomingEvent).sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-  const upcomingEvents = futureEvents.slice(0, 2);
-  const openOpps = opportunities.filter(isOpenOpportunity).sort((a, b) => a.deadline.localeCompare(b.deadline));
-  const activeOpps = openOpps.slice(0, 3);
-  const verifiedCount = startups.filter((s) => s.verification === "verified").length;
+  const upcomingEvents = useMemo(
+    () =>
+      [...events]
+        .filter(isUpcomingEvent)
+        .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+        .slice(0, 2),
+    [events]
+  );
+  const activeOpps = useMemo(
+    () =>
+      [...opportunities]
+        .filter(isOpenOpportunity)
+        .sort((a, b) => a.deadline.localeCompare(b.deadline))
+        .slice(0, 3),
+    [opportunities]
+  );
 
-  const stats = [
-    { value: startups.length, label: t.home.stats.startups },
-    { value: verifiedCount, label: t.home.stats.verified },
-    { value: futureEvents.length, label: t.home.stats.events },
+  void CountUp;
+
+  const routes = [
     {
-      value: openOpps.length,
-      label: t.home.stats.opportunities,
+      key: "founder",
+      ...t.home.routes.founder,
+      action: () => {
+        setWorkspaceSubTab("submit");
+        setActiveTab("workspace");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    },
+    {
+      key: "investor",
+      ...t.home.routes.investor,
+      action: () => {
+        setWorkspaceSubTab("investor");
+        setActiveTab("workspace");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    },
+    {
+      key: "talent",
+      ...t.home.routes.talent,
+      action: () => {
+        setOppCategoryFilter("job");
+        setOppWindowFilter("all");
+        setActiveTab("opportunities");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    },
+    {
+      key: "partner",
+      ...t.home.routes.partner,
+      action: () => {
+        setActiveTab("partners");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
     },
   ];
 
-  const localeStr = lang === "ar" ? "ar-IQ" : "en-US";
+  const sectionHead = (title: string, onSeeAll: () => void) => (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
+      <h2 className="text-3xl font-normal tracking-tight text-ink sm:text-4xl [text-wrap:balance]">
+        {title}
+      </h2>
+      <button
+        type="button"
+        onClick={() => {
+          onSeeAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink hover:underline whitespace-nowrap"
+      >
+        {t.home.seeAll}
+        <Arrow className="size-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
 
   return (
     <>
@@ -56,124 +124,46 @@ export function HomeView({
         onSelectOpportunity={onSelectOpportunity}
       />
 
-      {/* Full-width 4-column Key Numbers Strip */}
-      <section aria-label={t.ui.metrics} className="border-b border-outline bg-surface-subtle">
-        <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-y-8 px-4 py-12 text-center sm:px-8 lg:grid-cols-4">
-          {stats.map((item, idx) => (
-            <TolanReveal key={item.label} delay={idx * 0.06}>
-              <div className="flex flex-col items-center">
-                <dd className="text-4xl font-semibold tracking-tight text-ink tabular-nums sm:text-5xl">
-                  <CountUp value={item.value} locale={localeStr} />
-                </dd>
-                <dt className="mt-2 text-sm font-medium text-ink-muted">{item.label}</dt>
-              </div>
-            </TolanReveal>
+      {/* Four clear paths by audience */}
+      <section aria-labelledby="routes-title" className="mx-auto max-w-7xl px-4 py-14 sm:px-8 lg:py-16">
+        <h2 id="routes-title" className="text-2xl font-normal tracking-tight text-ink sm:text-3xl">
+          {t.home.routesTitle}
+        </h2>
+        <ul className="mt-7 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
+          {routes.map((r) => (
+            <li key={r.key} className="flex flex-col border-t-2 border-ink pt-4">
+              <h3 className="text-lg font-semibold text-ink">{r.title}</h3>
+              <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-muted">{r.body}</p>
+              <button
+                type="button"
+                onClick={r.action}
+                className="mt-4 inline-flex items-center gap-1.5 self-start text-sm font-semibold text-ink underline decoration-coral decoration-2 underline-offset-4 hover:decoration-ink"
+              >
+                {r.cta} <Arrow className="size-4" aria-hidden="true" />
+              </button>
+            </li>
           ))}
-        </dl>
+        </ul>
       </section>
 
       {/* Verified Startups Grid */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-8">
-        <TolanReveal className="mb-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-normal tracking-tight text-ink sm:text-4xl [text-wrap:balance]">
-              {t.home.featuredTitle}
-            </h2>
-            <p className="mt-2 text-base text-ink-muted">{t.home.featuredSub}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("startups");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:underline whitespace-nowrap"
-          >
-            {t.home.seeAll}
-            <Arrow className="size-4" aria-hidden="true" />
-          </button>
-        </TolanReveal>
-
+      <section className="mx-auto max-w-7xl border-t border-outline px-4 py-14 sm:px-8 lg:py-16">
+        {sectionHead(t.home.featuredTitle, () => setActiveTab("startups"))}
         <div className="grid gap-6 md:grid-cols-3">
           {featuredStartups.map((st, idx) => (
-            <TolanReveal key={st.id} delay={idx * 0.07}>
+            <TolanReveal key={st.id} delay={idx * 0.05}>
               <StartupCard startup={st} onSelect={onSelectStartup} />
             </TolanReveal>
           ))}
         </div>
       </section>
 
-      {/* Editorial Photography Split: Built to Amplify Iraq's Hubs */}
-      <section className="border-y border-outline bg-panel/60">
-        <div className="mx-auto grid max-w-7xl items-stretch gap-8 px-4 py-20 sm:px-8 lg:grid-cols-12">
-          <TolanReveal className="lg:col-span-6">
-            <div className="h-full min-h-[280px] overflow-hidden rounded-3xl border border-outline bg-surface">
-              {!collabImgErr ? (
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  src="/src/assets/images/mixlat_founders_collaboration_1796931696307.webp"
-                  alt={t.ui.collabAlt}
-                  referrerPolicy="no-referrer"
-                  onError={() => setCollabImgErr(true)}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center bg-panel p-8 text-center text-ink-muted">
-                  {t.brand.tagline}
-                </div>
-              )}
-            </div>
-          </TolanReveal>
-          <TolanReveal delay={0.08} className="flex flex-col justify-center lg:col-span-6 lg:ps-8">
-            <h2 className="text-3xl font-normal tracking-tight text-ink sm:text-4xl [text-wrap:balance]">
-              {t.home.editorialSplitTitle}
-            </h2>
-            <p className="mt-4 text-base leading-relaxed text-ink-muted sm:text-lg">
-              {t.home.editorialSplitBody}
-            </p>
-            <div className="mt-7">
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab("about");
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-cream transition-transform hover:bg-ink-muted active:scale-[0.98]"
-              >
-                {t.home.editorialSplitCta}
-                <Arrow className="size-4" aria-hidden="true" />
-              </button>
-            </div>
-          </TolanReveal>
-        </div>
-      </section>
-
       {/* Upcoming Gatherings */}
-      <section className="mx-auto max-w-7xl px-4 py-20 sm:px-8">
-        <TolanReveal className="mb-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-normal tracking-tight text-ink sm:text-4xl [text-wrap:balance]">
-              {t.home.upcomingTitle}
-            </h2>
-            <p className="mt-2 text-base text-ink-muted">{t.home.upcomingSub}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("events");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:underline whitespace-nowrap"
-          >
-            {t.home.seeAll}
-            <Arrow className="size-4" aria-hidden="true" />
-          </button>
-        </TolanReveal>
-
+      <section className="mx-auto max-w-7xl border-t border-outline px-4 py-14 sm:px-8 lg:py-16">
+        {sectionHead(t.home.upcomingTitle, () => setActiveTab("events"))}
         <div className="grid gap-6 md:grid-cols-2">
           {upcomingEvents.map((ev, idx) => (
-            <TolanReveal key={ev.id} delay={idx * 0.08}>
+            <TolanReveal key={ev.id} delay={idx * 0.05}>
               <EventCard event={ev} onSelect={onSelectEvent} showImage />
             </TolanReveal>
           ))}
@@ -181,88 +171,58 @@ export function HomeView({
       </section>
 
       {/* Vetted Opportunities */}
-      <section className="mx-auto max-w-7xl border-t border-outline px-4 py-20 sm:px-8">
-        <TolanReveal className="mb-10 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-normal tracking-tight text-ink sm:text-4xl [text-wrap:balance]">
-              {t.home.latestOppsTitle}
-            </h2>
-            <p className="mt-2 text-base text-ink-muted">{t.home.latestOppsSub}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("opportunities");
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:underline whitespace-nowrap"
-          >
-            {t.home.seeAll}
-            <Arrow className="size-4" aria-hidden="true" />
-          </button>
-        </TolanReveal>
-
+      <section className="mx-auto max-w-7xl border-t border-outline px-4 py-14 sm:px-8 lg:py-16">
+        {sectionHead(t.home.latestOppsTitle, () => setActiveTab("opportunities"))}
         <div className="grid gap-6 md:grid-cols-3">
           {activeOpps.map((op, idx) => (
-            <TolanReveal key={op.id} delay={idx * 0.07}>
+            <TolanReveal key={op.id} delay={idx * 0.05}>
               <OpportunityCard opp={op} onSelect={onSelectOpportunity} />
             </TolanReveal>
           ))}
         </div>
       </section>
 
-      {/* Dual Conversion Panels */}
-      <section className="mx-auto max-w-7xl border-t border-outline px-4 pt-20 sm:px-8">
-        <div className="grid gap-6 md:grid-cols-2">
-          <TolanReveal>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("workspace");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="group flex h-full w-full items-center justify-between gap-6 rounded-3xl bg-panel p-8 text-start transition-colors hover:bg-coral-tint/60"
-            >
-              <div>
-                <h2 className="text-2xl font-semibold text-ink">{t.home.founderPanelTitle}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                  {t.home.founderPanelBody}
-                </p>
-                <span className="mt-4 inline-block text-sm font-semibold text-ink underline-offset-4 group-hover:underline">
-                  {t.home.founderPanelCta}
-                </span>
-              </div>
-              <Arrow
-                className="size-7 shrink-0 text-ink transition-transform duration-150 group-hover:translate-x-1.5 rtl:group-hover:-translate-x-1.5"
-                aria-hidden="true"
+      {/* Editorial Photography Split: Built to Amplify Iraq's Hubs */}
+      <section className="mx-auto max-w-7xl border-t border-outline px-4 py-14 sm:px-8 lg:py-16">
+        <div className="grid items-center gap-8 lg:grid-cols-12">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-3xl bg-panel lg:col-span-6">
+            {!collabImgErr ? (
+              <img
+                loading="lazy"
+                decoding="async"
+                src="/src/assets/images/mixlat_founders_collaboration_1796931696307.webp"
+                alt={t.ui.collabAlt}
+                referrerPolicy="no-referrer"
+                onError={() => setCollabImgErr(true)}
+                className="h-full w-full object-cover"
               />
-            </button>
-          </TolanReveal>
-
-          <TolanReveal delay={0.08}>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab("partners");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="group flex h-full w-full items-center justify-between gap-6 rounded-3xl bg-panel p-8 text-start transition-colors hover:bg-coral-tint/60"
-            >
-              <div>
-                <h2 className="text-2xl font-semibold text-ink">{t.home.partnerPanelTitle}</h2>
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                  {t.home.partnerPanelBody}
-                </p>
-                <span className="mt-4 inline-block text-sm font-semibold text-ink underline-offset-4 group-hover:underline">
-                  {t.home.partnerPanelCta}
-                </span>
+            ) : (
+              <div className="flex h-full items-center justify-center bg-panel p-8 text-center text-ink-muted">
+                {t.brand.tagline}
               </div>
-              <Arrow
-                className="size-7 shrink-0 text-ink transition-transform duration-150 group-hover:translate-x-1.5 rtl:group-hover:-translate-x-1.5"
-                aria-hidden="true"
-              />
-            </button>
-          </TolanReveal>
+            )}
+          </div>
+          <div className="lg:col-span-6 lg:ps-8">
+            <h2 className="text-3xl font-normal tracking-tight text-ink sm:text-4xl [text-wrap:balance]">
+              {t.home.editorialSplitTitle}
+            </h2>
+            <p className="mt-4 max-w-[52ch] text-base leading-relaxed text-ink-muted sm:text-lg">
+              {t.home.editorialSplitBody}
+            </p>
+            <div className="mt-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("about");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-ink px-6 py-2.5 text-sm font-semibold text-cream transition-colors hover:bg-ink-muted"
+              >
+                {t.home.editorialSplitCta}
+                <Arrow className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
         </div>
       </section>
     </>

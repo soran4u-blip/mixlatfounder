@@ -77,8 +77,15 @@ export function SiteHeader() {
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
+            onClick={toggleLang}
+            className="hidden min-h-10 items-center px-3 text-sm font-medium text-ink-muted transition-colors hover:text-ink whitespace-nowrap shrink-0 md:inline-flex"
+          >
+            {t.nav.switchLang}
+          </button>
+          <button
+            type="button"
             onClick={() => navigate("workspace")}
-            className="hidden min-h-10 items-center justify-center rounded-full bg-ink px-5 py-2 text-xs font-semibold text-cream transition-transform duration-150 hover:bg-ink-muted active:scale-[0.97] whitespace-nowrap shrink-0 md:inline-flex"
+            className="hidden min-h-10 items-center justify-center rounded-full bg-ink px-5 py-2 text-xs font-semibold text-cream transition-colors duration-150 hover:bg-ink-muted whitespace-nowrap shrink-0 md:inline-flex"
           >
             {t.nav.workspace}
           </button>

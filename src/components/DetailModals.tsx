@@ -290,28 +290,30 @@ export function StartupDetailModal({
                 </div>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex shrink-0 flex-col gap-2">
               <button
                 type="button"
                 onClick={jumpToIntroForm}
-                className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-cream transition-colors hover:bg-ink-muted whitespace-nowrap"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-semibold text-cream transition-colors hover:bg-ink-muted whitespace-nowrap"
               >
                 {t.directory.requestIntroCta}
               </button>
-              <button
-                type="button"
-                aria-pressed={isSaved}
-                onClick={() => toggleWatchlist(startup.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  isSaved
-                    ? "border-coral bg-coral-tint text-coral-text"
-                    : "border-outline-strong/50 bg-cream text-ink hover:border-ink"
-                }`}
-              >
-                <Bookmark className="size-3.5" aria-hidden="true" />
-                {isSaved ? t.directory.watchlistSaved : t.directory.watchlistAdd}
-              </button>
-              <CopyShareButton paramKey="startup" paramVal={startup.slug} />
+              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                <button
+                  type="button"
+                  aria-pressed={isSaved}
+                  onClick={() => toggleWatchlist(startup.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    isSaved
+                      ? "border-coral bg-coral-tint text-coral-text"
+                      : "border-outline-strong/50 bg-cream text-ink hover:border-ink"
+                  }`}
+                >
+                  <Bookmark className="size-3.5" aria-hidden="true" />
+                  {isSaved ? t.directory.watchlistSaved : t.directory.watchlistAdd}
+                </button>
+                <CopyShareButton paramKey="startup" paramVal={startup.slug} />
+              </div>
             </div>
           </div>
 

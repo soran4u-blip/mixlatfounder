@@ -65,6 +65,8 @@ interface EcosystemContextValue extends EcosystemState {
   setLang: (lang: Locale) => void;
   toggleLang: () => void;
   setActiveTab: (tab: RouteTab) => void;
+  workspaceSubTab: "submit" | "tickets" | "intros" | "investor" | "admin";
+  setWorkspaceSubTab: (tab: "submit" | "tickets" | "intros" | "investor" | "admin") => void;
   directoryCityFilter: string;
   setDirectoryCityFilter: (city: string) => void;
   directorySectorFilter: string;
@@ -212,6 +214,7 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
   // A ?lang= in the link wins over the saved choice, so shared links open in the sender's language.
   const [lang, setLangState] = useState<Locale>(urlInit.lang ?? (initial.lang === "ar" ? "ar" : "en"));
   const [activeTab, setActiveTabState] = useState<RouteTab>(urlInit.tab);
+  const [workspaceSubTab, setWorkspaceSubTab] = useState<"submit" | "tickets" | "intros" | "investor" | "admin">("submit");
   const [directoryCityFilter, setDirectoryCityFilter] = useState<string>(urlInit.city);
   const [directorySectorFilter, setDirectorySectorFilter] = useState<string>("all");
   const [oppCategoryFilter, setOppCategoryFilter] = useState<string>("all");
@@ -766,6 +769,8 @@ export function EcosystemProvider({ children }: { children: React.ReactNode }) {
         setLang,
         toggleLang,
         setActiveTab,
+        workspaceSubTab,
+        setWorkspaceSubTab,
         directoryQuery,
         setDirectoryQuery,
         directoryCityFilter,

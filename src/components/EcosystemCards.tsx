@@ -22,7 +22,7 @@ export function SampleBadge({ show }: { show?: boolean }) {
   const { lang } = useEcosystem();
   if (!show) return null;
   return (
-    <span className="ms-2 inline-flex shrink-0 items-center rounded-full border border-dashed border-outline-strong px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-muted">
+    <span className="ms-2 inline-flex shrink-0 whitespace-nowrap rounded-full bg-warning-tint px-2 py-0.5 align-middle text-[11px] font-medium leading-none text-warning">
       {getDict(lang).directory.sampleBadge}
     </span>
   );
@@ -160,7 +160,7 @@ export function EventCard({
                 alt={lang === "ar" ? event.titleAr : event.titleEn}
                 referrerPolicy="no-referrer"
                 onError={() => setImgErr(true)}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                className="h-full w-full object-cover"
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center bg-panel text-sm font-medium text-ink-muted">
@@ -178,8 +178,15 @@ export function EventCard({
 
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium text-ink-subtle">
-              {txLabel(EVENT_TYPES, event.type, lang)} · {txLabel(CITIES, event.city, lang)} ·{" "}
-              {txLabel(EVENT_FORMATS, event.format, lang)}
+              {[
+                txLabel(EVENT_TYPES, event.type, lang),
+                txLabel(CITIES, event.city, lang),
+                event.city === "online" && event.format === "online"
+                  ? null
+                  : txLabel(EVENT_FORMATS, event.format, lang),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             <h3 className="mt-1 text-lg font-semibold leading-snug text-ink group-hover:underline group-hover:underline-offset-4">
               {lang === "ar" ? event.titleAr : event.titleEn}
