@@ -54,7 +54,7 @@ export function EventsView({ onSelectEvent }: { onSelectEvent: (e: EventItem) =>
       </div>
 
       <div className="mt-8 flex flex-wrap items-center gap-4">
-        <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-outline bg-surface p-1.5">
+        <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-outline bg-surface p-1.5 sm:w-fit sm:flex-wrap">
           {["all", ...Object.keys(EVENT_TYPES)].map((k) => {
             const active = typeFilter === k;
             return (
@@ -62,7 +62,7 @@ export function EventsView({ onSelectEvent }: { onSelectEvent: (e: EventItem) =>
                 key={k}
                 type="button"
                 onClick={() => setTypeFilter(k)}
-                className={`relative rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`relative min-h-9 shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   active ? "text-cream" : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -231,7 +231,7 @@ export function OpportunitiesView({
       </div>
 
       <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-outline bg-surface p-1.5">
+        <div className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-2xl border border-outline bg-surface p-1.5 sm:w-fit sm:flex-wrap">
           {["all", ...Object.keys(OPPORTUNITY_CATEGORIES)].map((k) => {
             const active = cat === k;
             return (
@@ -239,7 +239,7 @@ export function OpportunitiesView({
                 key={k}
                 type="button"
                 onClick={() => setCat(k)}
-                className={`relative rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`relative min-h-9 shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   active ? "text-cream" : "text-ink-muted hover:text-ink"
                 }`}
               >
@@ -554,6 +554,7 @@ export function WorkspaceView({
     setInvestorProfile,
     workspaceSubTab: tab,
     setWorkspaceSubTab: setTab,
+    setActiveTab,
   } = useEcosystem();
   const t = getDict(lang);
 
@@ -781,48 +782,50 @@ export function WorkspaceView({
             <p className="mt-1">{t.workspace.demoBody}</p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleExportMyDataJson}
-          className="inline-flex min-h-10 items-center gap-2 rounded-full border border-outline-strong/60 bg-surface px-4 text-xs font-semibold text-ink hover:border-ink whitespace-nowrap"
-        >
-          <Download className="size-3.5" aria-hidden="true" />
-          {t.workspace.exportJson}
-        </button>
-        {confirmErase ? (
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-coral-border bg-surface px-3.5 py-2 text-xs">
-            <span className="max-w-xs font-medium text-ink">{t.workspace.eraseConfirm}</span>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportMyDataJson}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-outline-strong/60 bg-surface px-4 text-xs font-semibold text-ink hover:border-ink whitespace-nowrap"
+          >
+            <Download className="size-3.5" aria-hidden="true" />
+            {t.workspace.exportJson}
+          </button>
+          {confirmErase ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-coral-border bg-surface px-3.5 py-2 text-xs">
+              <span className="max-w-xs font-medium text-ink">{t.workspace.eraseConfirm}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  eraseMyData();
+                  setConfirmErase(false);
+                  setWorkspaceNotice(t.workspace.erased);
+                }}
+                className="min-h-9 rounded-full bg-coral px-3.5 py-1.5 font-semibold text-cream"
+              >
+                {t.workspace.confirmAction}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmErase(false)}
+                className="min-h-9 rounded-full border border-outline-strong px-3.5 py-1.5 font-semibold text-ink"
+              >
+                {t.workspace.cancelAction}
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
               onClick={() => {
-                eraseMyData();
-                setConfirmErase(false);
-                setWorkspaceNotice(t.workspace.erased);
+                setWorkspaceNotice(null);
+                setConfirmErase(true);
               }}
-              className="rounded-full bg-coral px-3.5 py-1.5 font-semibold text-cream"
+              className="inline-flex min-h-10 items-center gap-2 rounded-full border border-coral-border bg-surface px-4 text-xs font-semibold text-coral-text hover:border-coral-text whitespace-nowrap"
             >
-              {t.workspace.confirmAction}
+              {t.workspace.eraseMyData}
             </button>
-            <button
-              type="button"
-              onClick={() => setConfirmErase(false)}
-              className="rounded-full border border-outline-strong px-3.5 py-1.5 font-semibold text-ink"
-            >
-              {t.workspace.cancelAction}
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => {
-              setWorkspaceNotice(null);
-              setConfirmErase(true);
-            }}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-coral-border bg-surface px-4 text-xs font-semibold text-coral-text hover:border-coral-text whitespace-nowrap"
-          >
-            {t.workspace.eraseMyData}
-          </button>
-        )}
+          )}
+        </div>
       </div>
 
       {workspaceNotice && (
@@ -831,7 +834,7 @@ export function WorkspaceView({
         </div>
       )}
 
-      <div className="mt-8 flex flex-wrap gap-1 rounded-2xl border border-outline bg-surface p-1.5 w-fit">
+      <div className="mt-8 flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-2xl border border-outline bg-surface p-1.5 sm:w-fit sm:flex-wrap">
         {tabs.map((item) => {
           const active = tab === item.key;
           return (
@@ -839,7 +842,7 @@ export function WorkspaceView({
               key={item.key}
               type="button"
               onClick={() => setTab(item.key)}
-              className={`relative rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`relative min-h-9 shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 active ? "text-cream" : "text-ink-muted hover:text-ink"
               }`}
             >
@@ -850,7 +853,7 @@ export function WorkspaceView({
                   className="absolute inset-0 rounded-xl bg-ink"
                 />
               )}
-              <span className="relative z-10">{item.label}</span>
+              <span className="relative z-10 tabular-nums">{item.label}</span>
             </button>
           );
         })}
@@ -1224,10 +1227,10 @@ export function WorkspaceView({
                       {t.workspace.addMilestone}
                     </button>
                   </form>
-                  <ul className="mt-3 space-y-2 text-xs text-ink-muted">
+                  <ul className="mt-3 divide-y divide-outline text-xs text-ink-muted">
                     {managedStartup.updates.map((u) => (
-                      <li key={u.id} className="rounded-xl bg-cream/50 px-3 py-2">
-                        <span className="font-mono text-ink-subtle">{u.date} — </span>
+                      <li key={u.id} className="py-2.5 first:pt-1 last:pb-0">
+                        <span className="font-mono text-ink-subtle tabular-nums">{u.date} — </span>
                         {lang === "ar" ? u.textAr : u.textEn}
                       </li>
                     ))}
@@ -1259,11 +1262,11 @@ export function WorkspaceView({
                       {t.workspace.addMember}
                     </button>
                   </form>
-                  <ul className="mt-3 space-y-2 text-xs">
+                  <ul className="mt-3 divide-y divide-outline text-xs">
                     {managedStartup.members.map((m) => (
                       <li
                         key={m.name}
-                        className="flex items-center justify-between rounded-xl bg-cream/50 px-3 py-2"
+                        className="flex items-center justify-between gap-2 py-2 first:pt-1 last:pb-0"
                       >
                         <span>
                           <strong className="text-ink">{m.name}</strong> ·{" "}
@@ -1273,7 +1276,7 @@ export function WorkspaceView({
                           <button
                             type="button"
                             onClick={() => removeStartupMember(managedStartup.id, m.name)}
-                            className="font-semibold text-coral-text hover:underline"
+                            className="inline-flex min-h-9 items-center font-semibold text-coral-text hover:underline whitespace-nowrap"
                           >
                             {t.workspace.removeMember}
                           </button>
@@ -1287,11 +1290,11 @@ export function WorkspaceView({
               {managedDeckLinks.length > 0 && (
                 <div className="border-t border-outline pt-6">
                   <h3 className="text-sm font-semibold text-ink">{t.directory.deckTitle}</h3>
-                  <div className="mt-3 space-y-2">
+                  <div className="mt-3 divide-y divide-outline">
                     {managedDeckLinks.map((dl) => (
                       <div
                         key={dl.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream/60 px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs first:pt-1 last:pb-0"
                       >
                         <span className={`font-mono font-semibold ${dl.revoked ? "line-through text-ink-subtle" : "text-ink"}`}>
                           {dl.token} · {dl.recipientEmail}
@@ -1302,7 +1305,7 @@ export function WorkspaceView({
                           <button
                             type="button"
                             onClick={() => revokeWatermarkedDeckLink(dl.id)}
-                            className="font-semibold text-coral-text hover:underline"
+                            className="inline-flex min-h-9 items-center font-semibold text-coral-text hover:underline whitespace-nowrap"
                           >
                             {t.directory.revokeLink}
                           </button>
@@ -1320,8 +1323,15 @@ export function WorkspaceView({
       {tab === "tickets" && (
         <div className="mt-8 space-y-4">
           {tickets.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-outline-strong bg-surface p-10 text-center text-sm text-ink-muted">
-              No event QR passes issued yet — register for any event in the Events tab.
+            <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-outline-strong bg-surface p-10 text-center">
+              <p className="text-sm text-ink-muted">{t.workspace.noTickets}</p>
+              <button
+                type="button"
+                onClick={() => setActiveTab("events")}
+                className="inline-flex min-h-10 items-center rounded-full bg-ink px-5 text-xs font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
+              >
+                {t.home.secondaryCta}
+              </button>
             </div>
           ) : (
             tickets.map((tk) => {
@@ -1337,7 +1347,7 @@ export function WorkspaceView({
                       {ev ? (lang === "ar" ? ev.titleAr : ev.titleEn) : tk.eventId}
                     </h3>
                     <p className="mt-1 text-sm text-ink-muted">
-                      {tk.attendeeName} · {tk.attendeeEmail}
+                      {tk.attendeeName} · <span dir="ltr">{tk.attendeeEmail}</span>
                     </p>
                     <div className="mt-3">
                       {tk.checkedIn ? (
@@ -1349,7 +1359,7 @@ export function WorkspaceView({
                         <button
                           type="button"
                           onClick={() => checkInTicket(tk.id)}
-                          className="rounded-full border border-outline-strong px-4 py-1.5 text-xs font-semibold text-ink hover:bg-ink hover:text-cream"
+                          className="inline-flex min-h-9 items-center rounded-full border border-outline-strong px-4 text-xs font-semibold text-ink hover:bg-ink hover:text-cream whitespace-nowrap"
                         >
                           {t.workspace.checkIn}
                         </button>
@@ -1375,7 +1385,7 @@ export function WorkspaceView({
                   className="flex flex-col justify-between gap-4 rounded-2xl border border-outline bg-surface p-6 sm:flex-row sm:items-center"
                 >
                   <div className="max-w-xl">
-                    <p className="text-xs font-semibold text-coral-text">
+                    <p className="text-xs font-semibold text-coral-text tabular-nums">
                       {st ? (lang === "ar" ? st.nameAr : st.nameEn) : item.startupId} ·{" "}
                       {item.createdAt}
                     </p>
@@ -1385,7 +1395,7 @@ export function WorkspaceView({
                     <p className="mt-1 text-sm text-ink-muted">{item.note}</p>
                     {item.status === "accepted" && (
                       <p className="mt-2 text-xs font-semibold text-success">
-                        Contact shared: {item.requesterEmail}
+                        {t.workspace.contactShared}: <span dir="ltr">{item.requesterEmail}</span>
                       </p>
                     )}
                   </div>
@@ -1395,20 +1405,20 @@ export function WorkspaceView({
                         <button
                           type="button"
                           onClick={() => decideIntroRequest(item.id, "accepted")}
-                          className="rounded-full bg-ink px-4 py-2 text-xs font-semibold text-cream hover:bg-ink-muted"
+                          className="inline-flex min-h-9 items-center rounded-full bg-ink px-4 text-xs font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
                         >
                           {t.workspace.accept}
                         </button>
                         <button
                           type="button"
                           onClick={() => decideIntroRequest(item.id, "declined")}
-                          className="rounded-full border border-outline-strong px-4 py-2 text-xs font-semibold text-ink"
+                          className="inline-flex min-h-9 items-center rounded-full border border-outline-strong px-4 text-xs font-semibold text-ink whitespace-nowrap"
                         >
                           {t.workspace.decline}
                         </button>
                       </>
                     ) : (
-                      <span className="text-xs font-semibold text-ink-subtle uppercase">
+                      <span className="text-xs font-semibold text-ink-subtle">
                         {t.ui.status[item.status as keyof typeof t.ui.status] ?? item.status}
                       </span>
                     )}
@@ -1420,16 +1430,16 @@ export function WorkspaceView({
 
           {mentorshipRequests.length > 0 && (
             <div className="rounded-2xl border border-outline bg-surface p-6">
-              <h2 className="text-lg font-semibold text-ink">
-                Mentorship Sessions ({mentorshipRequests.length})
+              <h2 className="text-lg font-semibold text-ink tabular-nums">
+                {t.workspace.mentorshipTitle} ({mentorshipRequests.length})
               </h2>
-              <div className="mt-4 space-y-3">
+              <div className="mt-3 divide-y divide-outline">
                 {mentorshipRequests.map((req) => {
                   const mentor = mentors.find((m) => m.id === req.mentorId);
                   return (
                     <div
                       key={req.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline p-4 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm first:pt-1 last:pb-0"
                     >
                       <div>
                         <p className="font-semibold text-ink">
@@ -1444,12 +1454,12 @@ export function WorkspaceView({
                           <button
                             type="button"
                             onClick={() => updateMentorshipStatus(req.id, "completed")}
-                            className="rounded-full border border-ink px-3.5 py-1 text-xs font-semibold text-ink hover:bg-ink hover:text-cream"
+                            className="inline-flex min-h-9 items-center rounded-full border border-ink px-3.5 text-xs font-semibold text-ink hover:bg-ink hover:text-cream whitespace-nowrap"
                           >
                             {t.ui.markCompleted}
                           </button>
                         ) : (
-                          <span className="text-xs font-semibold text-success uppercase">
+                          <span className="text-xs font-semibold text-success">
                             {t.ui.status[req.status as keyof typeof t.ui.status] ?? req.status}
                           </span>
                         )}
@@ -1463,31 +1473,31 @@ export function WorkspaceView({
 
           {/* Outgoing / Sent Introductions Tracker */}
           <div className="rounded-2xl border border-outline bg-surface p-6">
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="text-lg font-semibold text-ink tabular-nums">
               {t.workspace.sentIntrosTitle} ({intros.length})
             </h2>
             <p className="mt-1 text-xs text-ink-muted">{t.workspace.sentIntrosNote}</p>
             {intros.length === 0 ? (
               <p className="mt-4 text-sm text-ink-subtle">{t.workspace.sentIntrosEmpty}</p>
             ) : (
-              <div className="mt-4 space-y-3">
+              <div className="mt-3 divide-y divide-outline">
                 {intros.map((item) => {
                   const st = startups.find((s) => s.id === item.startupId);
                   return (
                     <div
                       key={`sent-${item.id}`}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline p-4 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm first:pt-1 last:pb-0"
                     >
                       <div>
                         <p className="font-semibold text-ink">
                           {st ? (lang === "ar" ? st.nameAr : st.nameEn) : item.startupId}
                         </p>
-                        <p className="text-xs text-ink-muted">
+                        <p className="text-xs text-ink-muted tabular-nums">
                           {item.requesterOrg} · {item.createdAt}
                         </p>
                       </div>
                       <span
-                        className={`text-xs font-semibold uppercase ${
+                        className={`text-xs font-semibold ${
                           item.status === "accepted"
                             ? "text-success"
                             : item.status === "declined"
@@ -1508,22 +1518,22 @@ export function WorkspaceView({
 
           {applications.length > 0 && (
             <div className="rounded-2xl border border-outline bg-surface p-6">
-              <h2 className="text-lg font-semibold text-ink">
+              <h2 className="text-lg font-semibold text-ink tabular-nums">
                 {t.workspace.applicationsTitle} ({applications.length})
               </h2>
-              <div className="mt-4 space-y-3">
+              <div className="mt-3 divide-y divide-outline">
                 {applications.map((app) => {
                   const opp = opportunities.find((o) => o.id === app.opportunityId);
                   return (
                     <div
                       key={app.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline p-4 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm first:pt-1 last:pb-0"
                     >
                       <div>
                         <p className="font-semibold text-ink">
                           {opp ? (lang === "ar" ? opp.titleAr : opp.titleEn) : app.opportunityId}
                         </p>
-                        <p className="text-xs text-ink-muted">
+                        <p className="text-xs text-ink-muted tabular-nums">
                           {app.applicantName} · {app.createdAt}
                         </p>
                       </div>
@@ -1615,18 +1625,18 @@ export function WorkspaceView({
           <div className="grid gap-6 md:grid-cols-2">
             {/* Raising Now Feed */}
             <div className="rounded-2xl border border-outline bg-surface p-6">
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-ink tabular-nums">
                 <TrendingUp className="size-4 text-coral-text" aria-hidden="true" />
                 {t.workspace.raisingFeedTitle} ({raisingStartups.length})
               </h2>
               {raisingStartups.length === 0 ? (
                 <p className="mt-4 text-sm text-ink-subtle">{t.workspace.raisingFeedEmpty}</p>
               ) : (
-                <div className="mt-4 space-y-3">
+                <div className="mt-3 divide-y divide-outline">
                   {raisingStartups.map((st) => {
                     const saved = watchlistIds.includes(st.id);
                     return (
-                      <div key={st.id} className="rounded-xl border border-outline p-4 text-sm">
+                      <div key={st.id} className="py-4 text-sm first:pt-1 last:pb-0">
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <p className="font-semibold text-ink">
@@ -1641,7 +1651,7 @@ export function WorkspaceView({
                           <button
                             type="button"
                             onClick={() => toggleWatchlist(st.id)}
-                            className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold ${
+                            className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold whitespace-nowrap ${
                               saved
                                 ? "border-coral bg-coral-tint text-coral-text"
                                 : "border-outline-strong text-ink"
@@ -1662,7 +1672,7 @@ export function WorkspaceView({
                           <button
                             type="button"
                             onClick={() => onSelectStartup(st)}
-                            className="mt-2.5 text-xs font-semibold text-coral-text hover:underline"
+                            className="mt-2 inline-flex min-h-9 items-center text-xs font-semibold text-coral-text hover:underline"
                           >
                             {t.workspace.openProfile}
                           </button>
@@ -1676,18 +1686,18 @@ export function WorkspaceView({
 
             {/* Watchlist */}
             <div className="rounded-2xl border border-outline bg-surface p-6">
-              <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
+              <h2 className="flex items-center gap-2 text-lg font-semibold text-ink tabular-nums">
                 <Bookmark className="size-4 text-coral-text" aria-hidden="true" />
                 {t.workspace.watchlistTitle} ({watchlistStartups.length})
               </h2>
               {watchlistStartups.length === 0 ? (
                 <p className="mt-4 text-sm text-ink-subtle">{t.workspace.watchlistEmpty}</p>
               ) : (
-                <div className="mt-4 space-y-3">
+                <div className="mt-3 divide-y divide-outline">
                   {watchlistStartups.map((st) => (
                     <div
                       key={`wl-${st.id}`}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-outline p-4 text-sm"
+                      className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm first:pt-1 last:pb-0"
                     >
                       <div>
                         <p className="font-semibold text-ink">
@@ -1702,7 +1712,7 @@ export function WorkspaceView({
                           <button
                             type="button"
                             onClick={() => onSelectStartup(st)}
-                            className="rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-cream"
+                            className="inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 text-xs font-semibold text-cream whitespace-nowrap"
                           >
                             {t.workspace.openProfile}
                           </button>
@@ -1710,7 +1720,7 @@ export function WorkspaceView({
                         <button
                           type="button"
                           onClick={() => toggleWatchlist(st.id)}
-                          className="rounded-full border border-outline-strong px-3 py-1.5 text-xs font-semibold text-ink"
+                          className="inline-flex min-h-9 items-center rounded-full border border-outline-strong px-3 text-xs font-semibold text-ink whitespace-nowrap"
                         >
                           {t.workspace.removeMember}
                         </button>
@@ -1737,7 +1747,7 @@ export function WorkspaceView({
                 <button
                   type="button"
                   onClick={handleExportAttendeesCsv}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-outline-strong bg-surface px-4 py-1.5 text-xs font-semibold text-ink hover:border-ink"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-outline-strong bg-surface px-4 text-xs font-semibold text-ink hover:border-ink whitespace-nowrap"
                 >
                   <Download className="size-3.5" aria-hidden="true" />
                   {t.workspace.exportCsv}
@@ -1752,14 +1762,14 @@ export function WorkspaceView({
                         setConfirmClearSamples(false);
                         setWorkspaceNotice(t.workspace.samplesDeleted);
                       }}
-                      className="rounded-full bg-coral px-3 py-1 font-semibold text-cream"
+                      className="min-h-9 rounded-full bg-coral px-3 py-1 font-semibold text-cream"
                     >
                       {t.workspace.confirmAction}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmClearSamples(false)}
-                      className="rounded-full border border-outline-strong px-3 py-1 font-semibold text-ink"
+                      className="min-h-9 rounded-full border border-outline-strong px-3 py-1 font-semibold text-ink"
                     >
                       {t.workspace.cancelAction}
                     </button>
@@ -1771,7 +1781,7 @@ export function WorkspaceView({
                       setWorkspaceNotice(null);
                       setConfirmClearSamples(true);
                     }}
-                    className="rounded-full border border-outline-strong bg-surface px-4 py-1.5 text-xs font-semibold text-ink hover:border-ink"
+                    className="min-h-9 rounded-full border border-outline-strong bg-surface px-4 text-xs font-semibold text-ink hover:border-ink whitespace-nowrap"
                   >
                     {t.workspace.clearSamples}
                   </button>
@@ -1814,20 +1824,22 @@ export function WorkspaceView({
 
           <div className="grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-outline bg-surface p-6">
-              <h2 className="text-lg font-semibold text-ink">
-                Verification Queue ({pendingStartups.length})
+              <h2 className="text-lg font-semibold text-ink tabular-nums">
+                {t.workspace.verificationQueueTitle} ({pendingStartups.length})
               </h2>
-              <div className="mt-4 space-y-3">
+              <div className="mt-3 divide-y divide-outline">
                 {pendingStartups.length === 0 ? (
-                  <p className="text-sm text-ink-subtle">{t.ui.allVerified}</p>
+                  <p className="pt-1 text-sm text-ink-subtle">{t.ui.allVerified}</p>
                 ) : (
                   pendingStartups.map((st) => (
                     <div
                       key={st.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-outline p-3.5"
+                      className="flex items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-0"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-ink">{st.nameEn}</p>
+                        <p className="text-sm font-semibold text-ink">
+                          {lang === "ar" ? st.nameAr : st.nameEn}
+                        </p>
                         <p className="text-xs text-ink-subtle">
                           {txLabel(CITIES, st.city, lang)} · {t.status[st.verification]}
                         </p>
@@ -1835,7 +1847,7 @@ export function WorkspaceView({
                       <button
                         type="button"
                         onClick={() => verifyStartup(st.id)}
-                        className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
+                        className="inline-flex min-h-9 items-center rounded-full bg-ink px-4 text-xs font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
                       >
                         {t.workspace.approveVerify}
                       </button>
@@ -1846,26 +1858,28 @@ export function WorkspaceView({
             </div>
 
             <div className="rounded-2xl border border-outline bg-surface p-6">
-              <h2 className="text-lg font-semibold text-ink">
-                Opportunity Moderation ({pendingOpps.length})
+              <h2 className="text-lg font-semibold text-ink tabular-nums">
+                {t.workspace.moderationTitle} ({pendingOpps.length})
               </h2>
-              <div className="mt-4 space-y-3">
+              <div className="mt-3 divide-y divide-outline">
                 {pendingOpps.length === 0 ? (
-                  <p className="text-sm text-ink-subtle">{t.ui.noPendingOpps}</p>
+                  <p className="pt-1 text-sm text-ink-subtle">{t.ui.noPendingOpps}</p>
                 ) : (
                   pendingOpps.map((op) => (
                     <div
                       key={op.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-outline p-3.5"
+                      className="flex items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-0"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-ink">{op.titleEn}</p>
+                        <p className="text-sm font-semibold text-ink">
+                          {lang === "ar" ? op.titleAr : op.titleEn}
+                        </p>
                         <p className="text-xs text-ink-subtle">{op.orgName}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => publishOpportunity(op.id)}
-                        className="rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
+                        className="inline-flex min-h-9 items-center rounded-full bg-ink px-4 text-xs font-semibold text-cream hover:bg-ink-muted whitespace-nowrap"
                       >
                         {t.workspace.publishOpp}
                       </button>
@@ -1878,7 +1892,7 @@ export function WorkspaceView({
 
           {/* Email & WhatsApp Outbox */}
           <div className="rounded-2xl border border-outline bg-surface p-6">
-            <h2 className="text-lg font-semibold text-ink">
+            <h2 className="text-lg font-semibold text-ink tabular-nums">
               {t.workspace.outboxTitle} ({outbox.length})
             </h2>
             <div className="mt-4 divide-y divide-outline">
@@ -1908,14 +1922,14 @@ export function WorkspaceView({
 
           {inquiries.length > 0 && (
             <div className="rounded-2xl border border-outline bg-surface p-6">
-              <h2 className="text-lg font-semibold text-ink">
-                Partner Inquiries ({inquiries.length})
+              <h2 className="text-lg font-semibold text-ink tabular-nums">
+                {t.workspace.partnerInquiriesTitle} ({inquiries.length})
               </h2>
               <div className="mt-3 divide-y divide-outline">
                 {inquiries.map((inq) => (
                   <div key={inq.id} className="py-3 text-sm">
                     <p className="font-semibold text-ink">
-                      {inq.orgName} · {inq.contactName} ({inq.email})
+                      {inq.orgName} · {inq.contactName} (<span dir="ltr">{inq.email}</span>)
                     </p>
                     <p className="mt-1 text-ink-muted">{inq.message}</p>
                   </div>

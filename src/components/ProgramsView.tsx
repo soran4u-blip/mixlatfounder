@@ -16,6 +16,8 @@ export function ProgramsView() {
     readinessChecked,
     requestMentorship,
     toggleReadinessItem,
+    setActiveTab,
+    setWorkspaceSubTab,
   } = useEcosystem();
   const t = getDict(lang);
 
@@ -145,9 +147,24 @@ export function ProgramsView() {
               })}
             </div>
 
-            <p className="text-xs font-medium text-ink-muted tabular-nums">
-              {t.programs.activeCapNote} <strong className="text-ink">{activeCount} / 2</strong>
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-xs font-medium text-ink-muted tabular-nums">
+                {t.programs.activeCapNote} <strong className="text-ink">{activeCount} / 2</strong>
+              </p>
+              {activeCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWorkspaceSubTab("intros");
+                    setActiveTab("workspace");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className="text-xs font-semibold text-coral-text underline-offset-4 hover:underline whitespace-nowrap"
+                >
+                  {t.programs.manageRequests}
+                </button>
+              )}
+            </div>
           </div>
 
           {mentorMsg && (

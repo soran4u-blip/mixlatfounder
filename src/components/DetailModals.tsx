@@ -299,11 +299,22 @@ export function StartupDetailModal({
                 {t.directory.requestIntroCta}
               </button>
               <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                {startup.website && /^https?:\/\//i.test(startup.website) && (
+                  <a
+                    href={startup.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-outline-strong/50 bg-cream px-3.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-ink whitespace-nowrap"
+                  >
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                    <span>{t.directory.visitWebsite}</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   aria-pressed={isSaved}
                   onClick={() => toggleWatchlist(startup.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     isSaved
                       ? "border-coral bg-coral-tint text-coral-text"
                       : "border-outline-strong/50 bg-cream text-ink hover:border-ink"
@@ -322,7 +333,7 @@ export function StartupDetailModal({
           </p>
 
           {(startup.fundraising === "raising" || startup.tractionSummaryEn) && (
-            <div className="rounded-2xl border border-coral-border bg-coral-tint/40 p-4 text-sm">
+            <div className="rounded-2xl bg-coral-tint/45 p-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 font-semibold text-coral-text">
                   <TrendingUp className="size-4" aria-hidden="true" />
@@ -352,23 +363,23 @@ export function StartupDetailModal({
             </div>
           )}
 
-          <div className="grid grid-cols-3 gap-4 rounded-2xl border border-outline bg-cream/60 p-4 text-sm">
+          <dl className="grid grid-cols-3 gap-4 border-t border-outline pt-5 text-sm">
             <div>
-              <p className="text-xs text-ink-subtle">{txLabel(BUSINESS_MODELS, startup.model, lang)}</p>
-              <p className="mt-0.5 font-semibold text-ink">{t.ui.model}</p>
+              <dt className="text-xs text-ink-subtle">{t.ui.model}</dt>
+              <dd className="mt-0.5 font-semibold text-ink">{txLabel(BUSINESS_MODELS, startup.model, lang)}</dd>
             </div>
             <div>
-              <p className="text-xs text-ink-subtle">{txLabel(TEAM_SIZES, startup.teamSize, lang)}</p>
-              <p className="mt-0.5 font-semibold text-ink">{t.ui.team}</p>
+              <dt className="text-xs text-ink-subtle">{t.ui.team}</dt>
+              <dd className="mt-0.5 font-semibold text-ink">{txLabel(TEAM_SIZES, startup.teamSize, lang)}</dd>
             </div>
             <div>
-              <p className="text-xs text-ink-subtle tabular-nums">{startup.foundedYear}</p>
-              <p className="mt-0.5 font-semibold text-ink">{t.ui.founded}</p>
+              <dt className="text-xs text-ink-subtle">{t.ui.founded}</dt>
+              <dd className="mt-0.5 font-semibold text-ink tabular-nums">{startup.foundedYear}</dd>
             </div>
-          </div>
+          </dl>
 
           {/* Verification criteria (§4.3) */}
-          <div className="rounded-2xl border border-outline p-5">
+          <div className="border-t border-outline pt-5">
             <h3 className="text-sm font-semibold text-ink">{t.directory.verificationTitle}</h3>
             <ul className="mt-3 space-y-2 text-sm text-ink-muted">
               <li className="flex items-center gap-2">
@@ -400,17 +411,17 @@ export function StartupDetailModal({
               </li>
             </ul>
             {startup.verificationDocNote && (
-              <p className="mt-3 border-t border-outline pt-3 text-xs text-ink-muted">
+              <p className="mt-3 text-xs text-ink-muted">
                 <strong className="text-ink">{t.directory.verificationDocLabel}:</strong>{" "}
                 {startup.verificationDocNote}
               </p>
             )}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-outline p-4">
+          <div className="grid gap-6 border-t border-outline pt-5 sm:grid-cols-2">
+            <div>
               <h3 className="text-sm font-semibold text-ink">{t.directory.teamTitle}</h3>
-              <ul className="mt-2 space-y-2">
+              <ul className="mt-2.5 space-y-2">
                 {startup.members.map((m) => (
                   <li key={m.name} className="text-sm">
                     <p className="font-medium text-ink">{m.name}</p>
@@ -421,31 +432,31 @@ export function StartupDetailModal({
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border border-outline p-4">
+            <div>
               <h3 className="text-sm font-semibold text-ink">{t.directory.updatesTitle}</h3>
               {startup.updates.length > 0 ? (
-                <ul className="mt-2 space-y-2">
+                <ul className="mt-2.5 space-y-2">
                   {startup.updates.map((u) => (
                     <li key={u.id} className="text-xs leading-relaxed text-ink-muted">
-                      <span className="font-mono text-ink-subtle">{u.date} — </span>
+                      <span className="font-mono text-ink-subtle tabular-nums">{u.date} — </span>
                       {lang === "ar" ? u.textAr : u.textEn}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-xs text-ink-subtle">—</p>
+                <p className="mt-2.5 text-xs text-ink-subtle">{t.directory.noUpdates}</p>
               )}
             </div>
           </div>
 
           {startupOpenRoles.length > 0 && (
-            <div className="rounded-2xl border border-outline p-4">
+            <div className="border-t border-outline pt-5">
               <h3 className="text-sm font-semibold text-ink">{t.directory.openRolesTitle}</h3>
-              <div className="mt-2 space-y-2">
+              <div className="mt-2.5 divide-y divide-outline">
                 {startupOpenRoles.map((op) => (
                   <div
                     key={op.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream/60 px-3 py-2 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
                   >
                     <span className="font-semibold text-ink">
                       {lang === "ar" ? op.titleAr : op.titleEn}
@@ -467,7 +478,7 @@ export function StartupDetailModal({
           )}
 
           {/* Watermarked Expiring Deck Access (§4.9) — gated to Vetted Investors / Founders */}
-          <div className="rounded-2xl border border-outline p-5">
+          <div className="border-t border-outline pt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <Lock className="size-4 text-coral-text" aria-hidden="true" />
@@ -482,13 +493,13 @@ export function StartupDetailModal({
             <p className="mt-1 text-xs text-ink-muted">{t.directory.deckHint}</p>
 
             {!investorProfile.vetted ? (
-              <div className="mt-3 rounded-xl border border-outline bg-panel/70 p-4 text-xs">
+              <div className="mt-3 rounded-2xl bg-panel/70 p-4 text-xs">
                 <p className="font-semibold text-ink">{t.directory.deckGatedTitle}</p>
                 <p className="mt-1 text-ink-muted">{t.directory.deckGatedBody}</p>
                 <button
                   type="button"
                   onClick={() => setInvestorProfile({ vetted: true })}
-                  className="mt-3 rounded-full border border-ink px-4 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-ink hover:text-cream"
+                  className="mt-3 inline-flex min-h-9 items-center rounded-full border border-ink px-4 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-ink hover:text-cream"
                 >
                   {t.directory.unlockInvestorPreview}
                 </button>
@@ -513,11 +524,11 @@ export function StartupDetailModal({
                   </button>
                 </form>
                 {startupDeckLinks.length > 0 && (
-                  <div className="mt-3 space-y-2">
+                  <div className="mt-3 divide-y divide-outline">
                     {startupDeckLinks.map((dl) => (
                       <div
                         key={dl.id}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-cream/80 px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
                       >
                         <span className={`font-mono font-semibold ${dl.revoked ? "line-through text-ink-subtle" : "text-ink"}`}>
                           {dl.token}
@@ -661,8 +672,15 @@ export function EventDetailModal({
           <div className="flex flex-wrap items-start justify-between gap-3 pe-10">
             <div>
               <p className="text-xs font-semibold text-coral-text">
-                {txLabel(EVENT_TYPES, event.type, lang)} · {txLabel(EVENT_FORMATS, event.format, lang)} ·{" "}
-                {txLabel(CITIES, event.city, lang)}
+                {[
+                  txLabel(EVENT_TYPES, event.type, lang),
+                  txLabel(CITIES, event.city, lang),
+                  event.city === "online" && event.format === "online"
+                    ? null
+                    : txLabel(EVENT_FORMATS, event.format, lang),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
               <h2 className="mt-1 text-2xl font-bold text-ink">
                 {lang === "ar" ? event.titleAr : event.titleEn}
@@ -688,8 +706,8 @@ export function EventDetailModal({
             {lang === "ar" ? event.summaryAr : event.summaryEn}
           </p>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-outline p-4">
+          <div className="grid gap-6 border-t border-outline pt-5 sm:grid-cols-2">
+            <div>
               <h3 className="text-sm font-semibold text-ink">{t.events.agendaTitle}</h3>
               <ul className="mt-3 space-y-2.5 text-sm">
                 {event.agenda.map((item) => (
@@ -702,7 +720,7 @@ export function EventDetailModal({
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border border-outline p-4">
+            <div>
               <h3 className="text-sm font-semibold text-ink">{t.events.speakersTitle}</h3>
               <ul className="mt-3 space-y-2.5 text-sm">
                 {event.speakers.map((sp) => (

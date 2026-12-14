@@ -1,4 +1,4 @@
-import { isOpenOpportunity, isUpcomingEvent, normalizeArabic } from "../utils/format";
+import { isOpenOpportunity, isUpcomingEvent, normalizeArabic, formatPluralCount } from "../utils/format";
 import React, { useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
@@ -8,7 +8,7 @@ import { CITIES, SECTORS, STAGES, txLabel } from "../data/taxonomy";
 import type { EventItem, Opportunity, Startup } from "../types/mixlat";
 import { EventCard, OpportunityCard, StartupCard } from "./EcosystemCards";
 import { LivingEcosystemHero } from "./LivingEcosystemHero";
-import { CountUp, TOLAN_EASE, TolanReveal } from "./TolansMotion";
+import { TOLAN_EASE } from "./TolansMotion";
 
 interface HomeAndDirProps {
   onSelectStartup: (s: Startup) => void;
@@ -55,8 +55,6 @@ export function HomeView({
         .slice(0, 3),
     [opportunities]
   );
-
-  void CountUp;
 
   const routes = [
     {
@@ -149,37 +147,49 @@ export function HomeView({
       {/* Verified Startups Grid */}
       <section className="mx-auto max-w-7xl border-t border-outline px-4 py-14 sm:px-8 lg:py-16">
         {sectionHead(t.home.featuredTitle, () => setActiveTab("startups"))}
-        <div className="grid gap-6 md:grid-cols-3">
-          {featuredStartups.map((st, idx) => (
-            <TolanReveal key={st.id} delay={idx * 0.05}>
-              <StartupCard startup={st} onSelect={onSelectStartup} />
-            </TolanReveal>
-          ))}
-        </div>
+        {featuredStartups.length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-3">
+            {featuredStartups.map((st) => (
+              <StartupCard key={st.id} startup={st} onSelect={onSelectStartup} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-dashed border-outline-strong bg-surface p-10 text-center text-sm text-ink-muted">
+            {t.directory.empty}
+          </div>
+        )}
       </section>
 
       {/* Upcoming Gatherings */}
       <section className="mx-auto max-w-7xl border-t border-outline px-4 py-14 sm:px-8 lg:py-16">
         {sectionHead(t.home.upcomingTitle, () => setActiveTab("events"))}
-        <div className="grid gap-6 md:grid-cols-2">
-          {upcomingEvents.map((ev, idx) => (
-            <TolanReveal key={ev.id} delay={idx * 0.05}>
-              <EventCard event={ev} onSelect={onSelectEvent} showImage />
-            </TolanReveal>
-          ))}
-        </div>
+        {upcomingEvents.length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-2">
+            {upcomingEvents.map((ev) => (
+              <EventCard key={ev.id} event={ev} onSelect={onSelectEvent} showImage />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-dashed border-outline-strong bg-surface p-10 text-center text-sm text-ink-muted">
+            {t.events.empty}
+          </div>
+        )}
       </section>
 
       {/* Vetted Opportunities */}
       <section className="mx-auto max-w-7xl border-t border-outline px-4 py-14 sm:px-8 lg:py-16">
         {sectionHead(t.home.latestOppsTitle, () => setActiveTab("opportunities"))}
-        <div className="grid gap-6 md:grid-cols-3">
-          {activeOpps.map((op, idx) => (
-            <TolanReveal key={op.id} delay={idx * 0.05}>
-              <OpportunityCard opp={op} onSelect={onSelectOpportunity} />
-            </TolanReveal>
-          ))}
-        </div>
+        {activeOpps.length > 0 ? (
+          <div className="grid gap-6 md:grid-cols-3">
+            {activeOpps.map((op) => (
+              <OpportunityCard key={op.id} opp={op} onSelect={onSelectOpportunity} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-dashed border-outline-strong bg-surface p-10 text-center text-sm text-ink-muted">
+            {t.opportunities.empty}
+          </div>
+        )}
       </section>
 
       {/* Editorial Photography Split: Built to Amplify Iraq's Hubs */}
@@ -322,8 +332,8 @@ export function DirectoryView({
         <p className="mt-3 text-base text-ink-muted sm:text-lg">{t.directory.intro}</p>
       </div>
 
-      {/* Governorate Segmented Tabs with shared layoutId indicator */}
-      <div className="mt-8 flex flex-wrap items-center gap-2 rounded-2xl border border-outline bg-surface p-1.5 w-fit">
+      {/* Governorate Segmented Tabs with horizontal scroll fallback on narrow mobile */}
+      <div className="mt-8 flex max-w-full flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-outline bg-surface p-1.5 sm:w-fit sm:flex-wrap">
         {cityTabs.map((c) => {
           const active = directoryCityFilter === c;
           const labelText = c === "all" ? t.home.allCities : txLabel(CITIES, c, lang);
@@ -332,7 +342,7 @@ export function DirectoryView({
               key={c}
               type="button"
               onClick={() => setDirectoryCityFilter(c)}
-              className={`relative rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`relative min-h-9 shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 active ? "text-cream" : "text-ink-muted hover:text-ink"
               }`}
             >
@@ -401,7 +411,7 @@ export function DirectoryView({
           <button
             type="button"
             onClick={() => setVerifiedOnly(false)}
-            className={`flex-1 rounded-lg py-2 text-xs font-semibold transition-colors ${
+            className={`flex-1 rounded-lg py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
               !verifiedOnly ? "bg-panel text-ink" : "text-ink-subtle"
             }`}
           >
@@ -410,7 +420,7 @@ export function DirectoryView({
           <button
             type="button"
             onClick={() => setVerifiedOnly(true)}
-            className={`flex-1 rounded-lg py-2 text-xs font-semibold transition-colors ${
+            className={`flex-1 rounded-lg py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
               verifiedOnly ? "bg-ink text-cream" : "text-ink-subtle"
             }`}
           >
@@ -421,11 +431,14 @@ export function DirectoryView({
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs font-semibold text-ink-subtle tabular-nums">
+            {formatPluralCount(filtered.length, lang, t.directory.countPlural)}
+          </span>
           <button
             type="button"
             aria-pressed={raisingOnly}
             onClick={() => setRaisingOnly((v) => !v)}
-            className={`inline-flex h-9 items-center rounded-full border px-4 text-xs font-semibold transition-colors ${
+            className={`inline-flex h-9 items-center rounded-full border px-4 text-xs font-semibold transition-colors whitespace-nowrap ${
               raisingOnly
                 ? "border-coral bg-coral text-cream"
                 : "border-outline-strong/60 bg-surface text-ink-muted hover:border-ink hover:text-ink"
@@ -437,7 +450,7 @@ export function DirectoryView({
             <button
               type="button"
               onClick={resetAll}
-              className="text-xs font-semibold text-coral-text underline-offset-4 hover:underline"
+              className="text-xs font-semibold text-coral-text underline-offset-4 hover:underline whitespace-nowrap"
             >
               {t.directory.resetFilters}
             </button>
