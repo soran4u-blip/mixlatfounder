@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 const BASE = (process.env.BASE_URL || "http://localhost:3000").replace(/\/$/, "");
 const get = (path, init = {}) => fetch(BASE + path, { redirect: "manual", ...init });
 
-const PUBLIC_PAGES = ["", "/startups", "/events", "/opportunities", "/programs", "/partners", "/investors", "/people", "/news", "/about", "/login", "/register", "/legal/privacy", "/legal/terms"];
+const PUBLIC_PAGES = ["", "/search", "/startups", "/events", "/opportunities", "/programs", "/partners", "/investors", "/people", "/news", "/about", "/login", "/register", "/legal/privacy", "/legal/terms"];
 
 for (const lang of ["en", "ar"]) {
   test(`public pages load in ${lang}`, async () => {
@@ -20,6 +20,16 @@ for (const lang of ["en", "ar"]) {
     }
   });
 }
+
+
+test("unified search is available in both languages", async () => {
+  for (const lang of ["en", "ar"]) {
+    const res = await get(`/${lang}/search?q=founder`);
+    assert.equal(res.status, 200, `/${lang}/search returned ${res.status}`);
+    const html = await res.text();
+    assert.match(html, new RegExp(`<html[^>]*lang="${lang}"[^>]*dir="${lang === "ar" ? "rtl" : "ltr"}"`));
+  }
+});
 
 test("the site root sends visitors to a language", async () => {
   const res = await get("/");

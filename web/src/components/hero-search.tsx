@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, MapPin, Search } from "lucide-react";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { CITIES, SECTORS, label } from "@/lib/taxonomy";
@@ -25,6 +25,8 @@ export function HeroSearch({
   const t = getDictionary(lang);
   const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
   const listId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
 
@@ -48,17 +50,32 @@ export function HeroSearch({
   const row = "flex items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-start hover:bg-panel focus-visible:bg-panel";
 
   return (
-    <div className="relative">
-      <form action={`/${lang}/startups`} method="GET" role="search" className="flex flex-col gap-2 sm:flex-row">
+    <div
+      ref={rootRef}
+      className="relative"
+      onBlur={(event) => {
+        // Keep suggestions open while keyboard focus moves from the input into a result link.
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+      }}
+    >
+      <form action={`/${lang}/search`} method="GET" role="search" className="flex flex-col gap-2 sm:flex-row">
         <div className="relative min-w-0 flex-1">
           <label htmlFor="hero-q" className="sr-only">{t.home.searchPlaceholder}</label>
           <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-on-surface-subtle" aria-hidden />
           <input
+            ref={inputRef}
             id="hero-q" name="q" type="search" autoComplete="off" value={query}
             aria-expanded={showList} aria-controls={listId}
             onFocus={() => setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 150)}
-            onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setOpen(false);
+                inputRef.current?.focus();
+              } else if (e.key === "ArrowDown" && showList) {
+                e.preventDefault();
+                rootRef.current?.querySelector<HTMLAnchorElement>("[data-search-suggestion]")?.focus();
+              }
+            }}
             onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
             placeholder={t.home.searchPlaceholder}
             className="h-12 w-full rounded-full border border-outline-strong/60 bg-surface ps-12 pe-4 text-body-md text-on-surface placeholder:text-on-surface-subtle focus:border-on-surface focus:outline-none"
@@ -80,14 +97,14 @@ export function HeroSearch({
       </form>
 
       {showList && (
-        <div id={listId} className="absolute inset-x-0 top-full z-30 mt-2 rounded-2xl border border-outline bg-surface p-2 shadow-xl">
+        <div id={listId} aria-label={lang === "ar" ? "اقتراحات البحث" : "Search suggestions"} className="absolute inset-x-0 top-full z-30 mt-2 rounded-2xl border border-outline bg-surface p-2 shadow-xl">
           {empty ? (
             <p className="px-3 py-2 text-body-md text-on-surface-subtle">{t.common.noResults}</p>
           ) : (
             <ul className="divide-y divide-outline">
               {matches!.startups.map((s) => (
                 <li key={`s${s.id}`}>
-                  <Link href={`/${lang}/startups/${s.slug}`} onMouseDown={(e) => e.preventDefault()} className={row}>
+                  <Link href={`/${lang}/startups/${s.slug}`} data-search-suggestion onMouseDown={(ev) => ev.preventDefault()} className={row}>
                     <span>
                       <span className="block text-label-lg font-semibold">{name(s.name_en, s.name_ar)}</span>
                       <span className="text-label-md text-on-surface-subtle">{label(SECTORS, s.sector, lang)}, {label(CITIES, s.city, lang)}</span>
@@ -98,7 +115,7 @@ export function HeroSearch({
               ))}
               {matches!.events.map((e) => (
                 <li key={`e${e.id}`}>
-                  <Link href={`/${lang}/events/${e.slug}`} onMouseDown={(ev) => ev.preventDefault()} className={row}>
+                  <Link href={`/${lang}/events/${e.slug}`} data-search-suggestion onMouseDown={(ev) => ev.preventDefault()} className={row}>
                     <span>
                       <span className="block text-label-lg font-semibold">{name(e.title_en, e.title_ar)}</span>
                       <span className="text-label-md text-coral-text">{t.nav.events}, {label(CITIES, e.city, lang)}</span>
