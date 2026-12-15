@@ -52,6 +52,21 @@ test("unknown pages return 404", async () => {
   assert.equal((await get("/en/this-page-does-not-exist")).status, 404);
 });
 
+test("sensitive API endpoints reject unauthenticated requests", async () => {
+  // Scheduled maintenance must never run without the configured bearer secret.
+  assert.equal((await get("/api/v1/cron/reminders", { method: "POST" })).status, 401);
+
+  // Pitch-deck access is intentionally non-disclosing for signed-out visitors.
+  assert.equal((await get("/api/v1/deck/not-a-real-token")).status, 404);
+  assert.equal((await get("/api/v1/startups/1/deck")).status, 404);
+
+  // Media uploads are restricted to signed-in admins and editors.
+  const form = new FormData();
+  form.set("lang", "en");
+  form.set("alt_en", "Unauthorized upload attempt");
+  assert.equal((await get("/api/v1/media", { method: "POST", body: form })).status, 403);
+});
+
 test("security headers are sent", async () => {
   const res = await get("/en");
   const h = (k) => res.headers.get(k) ?? "";
