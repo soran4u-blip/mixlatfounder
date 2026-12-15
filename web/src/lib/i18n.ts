@@ -1084,7 +1084,7 @@ export function plural(n: number, lang: Locale, forms: PluralForms) {
   return (forms[rule] ?? forms.other).replace("{n}", formatNumber(n, lang));
 }
 
-export const COUNTS: Record<Locale, Record<"daysLeft" | "seatsLeft" | "startups" | "opportunities" | "deals" | "people", PluralForms>> = {
+export const COUNTS: Record<Locale, Record<"daysLeft" | "seatsLeft" | "startups" | "opportunities" | "deals" | "people" | "results", PluralForms>> = {
   en: {
     daysLeft: { one: "1 day left", other: "{n} days left" },
     seatsLeft: { one: "1 seat left", other: "{n} seats left" },
@@ -1092,6 +1092,7 @@ export const COUNTS: Record<Locale, Record<"daysLeft" | "seatsLeft" | "startups"
     opportunities: { one: "1 opportunity", other: "{n} opportunities" },
     deals: { one: "1 fundraising startup", other: "{n} fundraising startups" },
     people: { one: "1 person", other: "{n} people" },
+    results: { one: "1 result", other: "{n} results" },
   },
   ar: {
     daysLeft: { one: "يوم واحد متبقٍ", two: "يومان متبقيان", few: "{n} أيام متبقية", many: "{n} يومًا متبقيًا", other: "{n} يوم متبقٍ" },
@@ -1100,6 +1101,7 @@ export const COUNTS: Record<Locale, Record<"daysLeft" | "seatsLeft" | "startups"
     opportunities: { zero: "لا فرص", one: "فرصة واحدة", two: "فرصتان", few: "{n} فرص", many: "{n} فرصة", other: "{n} فرصة" },
     deals: { zero: "لا شركات تبحث عن تمويل", one: "شركة واحدة تبحث عن تمويل", two: "شركتان تبحثان عن تمويل", few: "{n} شركات تبحث عن تمويل", many: "{n} شركة تبحث عن تمويل", other: "{n} شركة تبحث عن تمويل" },
     people: { zero: "لا أحد", one: "شخص واحد", two: "شخصان", few: "{n} أشخاص", many: "{n} شخصًا", other: "{n} شخص" },
+    results: { zero: "لا نتائج", one: "نتيجة واحدة", two: "نتيجتان", few: "{n} نتائج", many: "{n} نتيجة", other: "{n} نتيجة" },
   },
 };
 

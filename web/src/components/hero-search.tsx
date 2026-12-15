@@ -104,7 +104,7 @@ export function HeroSearch({
             <ul className="divide-y divide-outline">
               {matches!.startups.map((s) => (
                 <li key={`s${s.id}`}>
-                  <Link href={`/${lang}/startups/${s.slug}`} data-search-suggestion className={row}>
+                  <Link href={`/${lang}/startups/${s.slug}`} data-search-suggestion onMouseDown={(ev) => ev.preventDefault()} className={row}>
                     <span>
                       <span className="block text-label-lg font-semibold">{name(s.name_en, s.name_ar)}</span>
                       <span className="text-label-md text-on-surface-subtle">{label(SECTORS, s.sector, lang)}, {label(CITIES, s.city, lang)}</span>
@@ -115,7 +115,7 @@ export function HeroSearch({
               ))}
               {matches!.events.map((e) => (
                 <li key={`e${e.id}`}>
-                  <Link href={`/${lang}/events/${e.slug}`} data-search-suggestion className={row}>
+                  <Link href={`/${lang}/events/${e.slug}`} data-search-suggestion onMouseDown={(ev) => ev.preventDefault()} className={row}>
                     <span>
                       <span className="block text-label-lg font-semibold">{name(e.title_en, e.title_ar)}</span>
                       <span className="text-label-md text-coral-text">{t.nav.events}, {label(CITIES, e.city, lang)}</span>
